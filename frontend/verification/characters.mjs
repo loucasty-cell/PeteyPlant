@@ -16,6 +16,7 @@ const representativeExpansion = [
   'swiss-cheese-vine', 'maidenhair-fern', 'polka-dot-begonia', 'rabbits-foot-fern',
   'moth-orchid', 'golden-barrel', 'echeveria',
   'mini-monstera', 'dieffenbachia', 'birds-nest-fern', 'rubber-plant', 'thanksgiving-cactus',
+  'english-ivy', 'venus-flytrap',
 ];
 const authoredSpecies = process.env.PETEY_TEST_EXPANSION === '1'
   ? SPECIES_ASSET_MANIFEST.filter(entry => entry.modelUrl)

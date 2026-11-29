@@ -15,7 +15,7 @@
 | Screen | What is built and working |
 |---|---|
 | **Home** | One plant, one next action. A care surface states what the recorded observation supports, the estimated next check, and the current garden weather context. |
-| **My Garden** | Save plants from 84 catalog identities, keep them in a hydration cart, and open any plant's profile with its care ledger and companion. The Blender roster covers 58 identities. |
+| **My Garden** | Save plants from 84 catalog identities, keep them in a hydration cart, and open any plant's profile with its care ledger and companion. The Blender roster covers 60 identities. |
 | **Care & Alerts** | Prioritized care queue with acknowledgeable alerts, explicit "care schedule unavailable" and "nothing scheduled yet" states. No invented water volumes. |
 | **Plant checkup** | Four physical questions — soil feel, inspection depth, drainage, standing water — resolved by a deterministic policy that refuses to recommend water without evidence. |
 | **Plant Health** | A symptom and environment interview that returns source-cited, advisory next steps. It never writes to the saved garden record. |
@@ -137,7 +137,7 @@ Each companion has an editable Blender source, an exported GLB, a transparent We
 
 ![The eight live Plant Pals rendered in the garden](docs/images/petey-live-plant-pals.png)
 
-The eight flagships and 50 V5 additions are all registered in the app. The [shared model index](assets/characters/README.md) links every editable Blender master and its spec. Each spec records its GLB, WebP preview and owner review status. The registry holds camera framing and animation mappings. Owner visual approval is pending.
+The 60 registered companions include the eight flagships, 50 V5 additions, English Ivy and Venus Flytrap. The [shared model index](assets/characters/README.md) links each editable Blender master and spec. The specs record GLBs, WebP previews and owner review status. The registry holds camera framing and animation mappings.
 
 Loading is deliberate: a GLB is fetched on demand, cloned with `SkeletonUtils`, and the clone shares GPU geometry, materials and textures with its cached source. Failures degrade to the procedural companion, so a missing or blocked asset never blocks the care journey.
 

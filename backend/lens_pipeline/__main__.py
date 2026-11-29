@@ -29,6 +29,10 @@ def run():
     parser.add_argument("--images", required=True)
     parser.add_argument("--taxonomy", required=True, help="JSON array of permitted species IDs")
     parser.add_argument("--output", required=True, help="new JSON file")
+    parser.add_argument(
+        "--holdout-source", action="append", default=[],
+        help="source ID that must appear in test only (repeat for multiple sources)",
+    )
     parser.add_argument("--predictions")
     parser.add_argument("--artifact")
     parser.add_argument("--model-config", help="JSON with labels, input_height, input_width, mean, std")
@@ -40,7 +44,7 @@ def run():
     taxonomy = read_json(args.taxonomy)
     if not isinstance(taxonomy, list) or not all(isinstance(label, str) for label in taxonomy):
         parser.error("taxonomy must be a JSON array of species IDs")
-    integrity = audit(rows, args.images, taxonomy)
+    integrity = audit(rows, args.images, taxonomy, holdout_sources=args.holdout_source)
     if args.command == "audit":
         write_report(args.output, integrity)
         return 0 if integrity["ok"] else 1

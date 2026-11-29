@@ -139,12 +139,12 @@ export function GardenCollectionView({ ws }: { ws: ReturnType<typeof useGardenWo
               {ws.filteredGarden.map((plant) => {
                 const intel = buildWateringIntelligence(plant, { unit: ws.waterUnit });
                 return (
-                  <article key={plant.id} className="hs-garden-list-row" role="listitem">
+                  <article key={plant.id} className="hs-garden-list-row" role="listitem" aria-labelledby={`garden-name-${plant.id}`}>
                     <div className="hs-garden-list-main">
                       <BotanicalThumbnail speciesId={plant.species_id} size={46} />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-body font-semibold text-[#202923] m-0 truncate">
+                          <h2 id={`garden-name-${plant.id}`} className="petey-card-title petey-plant-name">
                             {plant.name}
                           </h2>
                           <span className="hs-urgency-tag" data-severity={intel.urgency}>
@@ -195,14 +195,14 @@ export function GardenCollectionView({ ws }: { ws: ReturnType<typeof useGardenWo
               {ws.filteredGarden.map((plant) => {
                 const intel = buildWateringIntelligence(plant, { unit: ws.waterUnit });
                 return (
-                  <article key={plant.id} className="petey-plant-card">
+                  <article key={plant.id} className="petey-plant-card" aria-labelledby={`garden-name-${plant.id}`}>
                     <div className="petey-plant-card-head">
                       <BotanicalThumbnail speciesId={plant.species_id} size={52} />
                       <div className="min-w-0 flex-1">
                         <span className="hs-urgency-tag" data-severity={intel.urgency}>
                           {STATUS_LABELS[plant.status]}
                         </span>
-                        <h2 className="petey-card-title mt-1 truncate">{plant.name}</h2>
+                        <h2 id={`garden-name-${plant.id}`} className="petey-card-title petey-plant-name mt-1">{plant.name}</h2>
                         <p className="petey-scientific truncate">
                           {plant.species_id ?? plant.common_name ?? 'Unidentified'}
                         </p>

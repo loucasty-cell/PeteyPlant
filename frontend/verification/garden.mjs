@@ -148,7 +148,9 @@ try {
   await conditions.getByText('Owner reported', { exact: true }).waitFor();
   await navigation.getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: /Window Monstera says: You spotted water collecting/ }).waitFor();
-  await page.getByText('Hold off on watering', { exact: true }).waitFor();
+  const holdHeading = page.getByRole('heading', { name: 'Hold off on watering', exact: true });
+  await holdHeading.waitFor();
+  assert(await holdHeading.evaluate(heading => parseFloat(getComputedStyle(heading).fontSize) >= 18));
   assert.equal(await page.getByRole('button', { name: 'Begin watering', exact: true }).count(), 0);
   const holdPage = await browser.newPage({
     viewport: { width: 375, height: 812 },
@@ -301,6 +303,73 @@ try {
 
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (shots) await page.screenshot({ path: resolve(shots, 'petey-care-mobile.png'), fullPage: true });
+
+  const gardenNav = navigation.getByRole('button', { name: 'My Garden', exact: true });
+  const palmNames = [
+    'Living room areca beside the windows — facing the door',
+    'Living room areca beside the windows — facing the sofa',
+  ];
+  for (const [index, name] of palmNames.entries()) {
+    await gardenNav.click();
+    await page.getByRole('button', { name: 'Add plant', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Search species' }).fill('Areca Palm');
+    await page.getByRole('button', { name: 'Areca Palm Dypsis lutescens', exact: true }).click();
+    await nickname.fill(name);
+    await page.getByRole('radio', { name: index === 0 ? 'Yes' : 'No', exact: true }).check();
+    await page.getByRole('button', { name: 'Save plant' }).click();
+    await nickname.waitFor({ state: 'hidden' });
+  }
+  await gardenNav.click();
+  const search = page.getByRole('textbox', { name: 'Search your plants' });
+  await search.fill('living room areca');
+  const bothPalms = page.getByRole('listitem', { name: /^Living room areca/ });
+  assert.equal(await bothPalms.count(), 2);
+  await page.setViewportSize({ width: 320, height: 812 });
+  const firstPalm = page.getByRole('listitem', { name: palmNames[0], exact: true });
+  const secondPalm = page.getByRole('listitem', { name: palmNames[1], exact: true });
+  for (const row of [firstPalm, secondPalm]) {
+    const heading = row.getByRole('heading');
+    assert(await heading.evaluate(node => node.scrollWidth <= node.clientWidth));
+    assert(await heading.evaluate(node => parseFloat(getComputedStyle(node).fontSize) >= 18));
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Long nicknames overflow My Garden');
+  await page.getByRole('button', { name: 'Grid view' }).click();
+  const cards = page.getByRole('article', { name: /^Living room areca/ });
+  assert.equal(await cards.count(), 2);
+  for (const card of await cards.all()) {
+    assert(await card.getByRole('heading').evaluate(node => node.scrollWidth <= node.clientWidth));
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Long nicknames overflow Garden grid');
+  await page.getByRole('button', { name: 'List view' }).click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await secondPalm.getByRole('button', { name: 'Profile' }).click();
+  await page.getByRole('heading', { name: palmNames[1], exact: true }).waitFor();
+  await page.locator('.profile-hero-left img[src*="areca-palm"]').waitFor();
+  await potContext.getByText('No drainage holes (extra caution)', { exact: true }).waitFor();
+  await gardenNav.click();
+  await firstPalm.getByRole('button', { name: 'Inspect' }).click();
+  const palmStage = page.locator('canvas[data-stage-model="areca-palm"]');
+  await palmStage.waitFor();
+  const activePalmName = page.getByRole('heading', { name: palmNames[0], exact: true });
+  await activePalmName.waitFor();
+  assert(await activePalmName.evaluate(node => node.scrollWidth <= node.clientWidth));
+  const switcher = page.getByRole('button', { name: palmNames[0], exact: true });
+  await switcher.click();
+  const options = page.getByRole('group', { name: 'Switch active plant' });
+  const sofaPalm = options.getByText(palmNames[1], { exact: true });
+  assert(await sofaPalm.evaluate(node => node.scrollWidth <= node.clientWidth));
+  await switcher.press('Escape');
+  await options.waitFor({ state: 'hidden' });
+  assert(await switcher.evaluate(node => document.activeElement === node));
+  if (shots) await page.screenshot({ path: resolve(shots, 'petey-areca-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await palmStage.waitFor();
+  await page.getByRole('heading', { name: palmNames[0], exact: true }).waitFor();
+  if (shots) await page.screenshot({ path: resolve(shots, 'petey-areca-desktop.png'), fullPage: true });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 375, height: 812 });
 
   await navigation.getByRole('button', { name: 'More', exact: true }).click();
   const roster = page.getByRole('region', { name: 'Botanical Companion Roster' });

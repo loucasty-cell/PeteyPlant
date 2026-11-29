@@ -1,10 +1,10 @@
 {
   "id": "areca-palm",
   "speciesId": "Dypsis lutescens",
-  "acceptedName": "Dypsis lutescens",
+  "acceptedName": "Chrysalidocarpus lutescens",
   "rank": "species",
   "version": 1,
-  "design": "Clustered canes, layered pinnate fronds, and a woven rattan sleeve",
+  "design": "Nine arching fronds with attached, raised-midrib pinnae on five ringed canes with yellow-green crownshafts. The original woven rattan sleeve and face remain.",
   "source": "assets/characters/areca-palm/source/areca-palm.blend",
   "runtime": "frontend/public/characters/areca-palm-v1.glb",
   "thumbnail": "frontend/public/characters/areca-palm-v1-preview.webp",
@@ -17,9 +17,14 @@
     "Curious"
   ],
   "status": "INTEGRATED",
-  "visualReview": "awaiting-owner-review",
-  "provenance": "Original Blender geometry, materials and keyframes. The user reference informed the character direction.",
+  "visualReview": "Blender front, side, rear and close review. Owner approval pending.",
+  "provenance": "Original editable Blender geometry, pigments, materials and NLA keyframes. The saved Garden ID retains the historical species synonym.",
   "blender": "5.2.2 LTS",
-  "glbBytes": 973548,
-  "triangles": 45956
+  "glbBytes": 1005500,
+  "triangles": 46362,
+  "runtimePrimitives": 58,
+  "morphologySources": [
+    "https://plants.ces.ncsu.edu/plants/chrysalidocarpus-lutescens/",
+    "https://www.nparks.gov.sg/florafaunaweb/flora/2/6/2622"
+  ]
 }

@@ -117,6 +117,15 @@
     "fallback": 4
   },
   {
+    "assetId": "english-ivy",
+    "speciesId": "Hedera helix",
+    "acceptedName": "Hedera helix",
+    "commonName": "English Ivy",
+    "design": "Juvenile trailing shoots with alternating, leathery lobed leaves and palmate pale veins.",
+    "stageScale": 1.1791,
+    "fallback": 1
+  },
+  {
     "assetId": "fishbone-prayer-plant",
     "speciesId": "Ctenanthe burle-marxii",
     "acceptedName": "Ctenanthe burle-marxii",
@@ -393,6 +402,15 @@
     "commonName": "Thanksgiving Cactus",
     "design": "Arching chains of claw-toothed pads and oblique tubular pink flowers with projecting stamens",
     "stageScale": 1.0357,
+    "fallback": 4
+  },
+  {
+    "assetId": "venus-flytrap",
+    "speciesId": "Dionaea muscipula",
+    "acceptedName": "Dionaea muscipula",
+    "commonName": "Venus Flytrap",
+    "design": "Low rosette with flattened stalks, hinged leaves, crimson interiors and comb-like cilia.",
+    "stageScale": 0.9943,
     "fallback": 4
   },
   {

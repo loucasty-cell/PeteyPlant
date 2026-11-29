@@ -8,6 +8,8 @@ Each JSONL record identifies one original image. Supply `id`, `path` relative to
 
 The audit checks decoded oriented RGB hashes, perceptual dHash candidates, dimensions, rights declarations and split grouping. Address candidate overlaps manually and run the embedding audit before training. Explicit group IDs keep views of a single plant and near-duplicate clusters together. Freeze the manifest and image hashes early. Keep the untouched holdout away from training, threshold tuning, conformal fitting and ablations.
 
+On the evaluator's frozen manifest, repeat `--holdout-source <source-id>` for each source reserved exclusively for test. The audit reports its split counts and fails if a nominated source is missing from test or appears in training or validation. Keep the source list with the evaluated revision. [Evidence intake runbook](../../docs/connect/EVIDENCE_INTAKE.md)
+
 Candidate sources have concrete limitations.
 
 - The Mendeley V2 record reports 787 nursery photos and a CC BY 4.0 deposit. The original archive is actually named `01_raw_dataset.zip`. The public metadata lacks independent physical-plant IDs, so these alone cannot establish holdout independence. [DOI metadata](https://api.datacite.org/dois/10.17632/7wbstnfpjy.2) · [Deposit files](https://data.mendeley.com/public-api/datasets/7wbstnfpjy/files?folder_id=root&version=2)

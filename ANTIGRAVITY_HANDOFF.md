@@ -4,17 +4,17 @@ Start each resumed or delegated work package with the [repo instructions](AGENTS
 
 [Project Connect](docs/connect/MASTER_PLAN.md#four-week-execution-plan) contains the four-week dependency plan, all 24 work packages, workstream ownership and release evidence requirements. Use the botanical art plan for per-species construction and the milestone log for completed checks.
 
-The [current build week](docs/connect/MASTER_PLAN.md#current-build-week--november-30december-6-2026) starts with returning Garden care, an at-the-pot owner dry run, and an Areca Palm review. Use the [owner research](docs/connect/OWNER_RESEARCH.md) to run the dry run and keep independent evidence for actual household use.
+The [current build week](docs/connect/MASTER_PLAN.md#current-build-week--november-30december-6-2026) has the returning care and two-pot software journeys. Use the [owner research](docs/connect/OWNER_RESEARCH.md) for the consented at-the-pot study and the [intake runbook](docs/connect/EVIDENCE_INTAKE.md) for Lens rights, split isolation and physical measurements.
 
 The [engineering integrity plan](docs/connect/ENGINEERING_INTEGRITY.md) maps the new engineering and ML work to each week, with a feature-to-test map and [GitHub software workflow](.github/workflows/project-connect.yml). Week 1 automation runs the existing 648-case watering matrix and CPU ONNX release-denial fixtures. Next, obtain a reviewed private indoor corpus and verify its group isolation before any new baseline, and resume the first three remaining botanical models in parallel with that evidence collection.
 
-The [58-asset detail plan](docs/botanical-art-plan.md) now records 37 deeper botanical passes, including the 24 from Project Connect. All 58 have editable Blender sources, animated GLBs and transparent previews. The Garden saves owner-entered pot capacity and potting mix. [PLANS.md](PLANS.md) records verification and remaining work.
+The [botanical detail plan](docs/botanical-art-plan.md) records 38 deeper passes across the original 58 models, including Areca Palm, plus two new models. All 60 have editable Blender sources, animated GLBs and transparent previews. [PLANS.md](PLANS.md) records verification and remaining work.
 
 Continue in `C:/Users/ASUS/Downloads/PeteyPlant`. Project Connect started on the verified GitHub `main` commit `a6a790a`. Check `git status --short -b` and GitHub `main` before carrying the current work forward. The original V4/V5 stash remains available as a reference.
 
 ## Blender assets
 
-The 8 original companions and 50 V5 expansion species have editable Blender 5.2.2 sources. Read [the model index](assets/characters/README.md) before creating or replacing an asset. Each species folder has its own source and metadata. The spec points to the corresponding animated GLB and transparent WebP. New work belongs in the same structure. Add the model to the index so future agents can locate it.
+Read the [model index](assets/characters/README.md) before creating or replacing an asset. Each species folder has an editable Blender source and metadata. The spec points to the corresponding animated GLB and transparent WebP. Add new models to the same structure and index.
 
 | Prior owner | Scope | Builder |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ The app uses the existing single live Three.js stage and lazy WebP thumbnails on
 
 ## Verification commands
 
-Run FastAPI from `backend` against a disposable SQLite database, for example on port 18148. Set `PETEY_BACKEND_URL=http://127.0.0.1:18148` for Vite preview or dev and `PETEY_BROWSER_CHANNEL=msedge` for local Edge. The default character journey covers 20 representatives. Set `PETEY_TEST_EXPANSION=1` for the full 58-model journey.
+Run FastAPI from `backend` against a disposable SQLite database, for example on port 18148. Set `PETEY_BACKEND_URL=http://127.0.0.1:18148` for Vite preview or dev and `PETEY_BROWSER_CHANNEL=msedge` for local Edge. The default character journey covers 22 representatives. Set `PETEY_TEST_EXPANSION=1` for the full 60-model journey.
 
 ```text
 python tools/blender/sync_expansion_registry.py
@@ -47,7 +47,7 @@ Checkup now binds advice to the plant species and drainage as well as the care h
 
 ## Work still open
 
-- Apply the calibrated geometry and material techniques to the remaining 21 Blender sources, using identity-specific references and front, rear and detail views. Start with Areca Palm, Peacock Plant and Split-Leaf Philodendron. The complete remaining roster is in the [art plan](docs/botanical-art-plan.md#remaining-roster--21-detailed-passes).
+- Refine the remaining 20 original Blender models, starting with Peacock Plant and Split-Leaf Philodendron. Four additional exact companions would bring the art roster to 64. Start reference review with Spineless Yucca. [Remaining original roster](docs/botanical-art-plan.md#remaining-roster--20-detailed-passes)
 
 - If a GLB is ever regenerated, rerun its budget, actual clip motion, idle seam, and browser stage checks before calling it integrated.
 - Profile GPU frame time, responsiveness and energy on a physical phone. Edge emulation verifies renderer behavior and responsive layout.

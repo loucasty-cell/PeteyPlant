@@ -240,7 +240,6 @@ export function HomeCareSurface({
         )}
       </div>
 
-      {/* Main Duolingo-inspired Rounded Care Card */}
       <motion.div
         key={`${plant.id}-${plant.status}-${showSoilTiles ? 'soil' : 'main'}`}
         initial={reducedMotion ? false : { opacity: 0, y: 10 }}
@@ -251,7 +250,7 @@ export function HomeCareSurface({
       >
         <div className="lv-care-card-head">
           <div className="lv-care-title-group">
-            <motion.span
+            <motion.h2
               key={variant.tone}
               className="lv-status-pill"
               data-tone={variant.tone}
@@ -273,7 +272,7 @@ export function HomeCareSurface({
                 )}
               </span>
               <span className="lv-status-pill-label">{variant.heading}</span>
-            </motion.span>
+            </motion.h2>
 
             {intel.volumeGuidance.hasQuantitativeVolume && intel.volumeGuidance.formattedAmount && (
               <span className="lv-volume-badge">{intel.volumeGuidance.formattedAmount}</span>
@@ -301,7 +300,6 @@ export function HomeCareSurface({
           </div>
         )}
 
-        {/* Impactful Duolingo-Inspired Contextual Action Area */}
         <div className="lv-action-zone">
           {showSoilTiles && !isPreviewMode() ? (
             <button type="button" className="care-action care-action-primary" disabled={busy}

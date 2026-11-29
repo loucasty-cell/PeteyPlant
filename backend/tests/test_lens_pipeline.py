@@ -1,4 +1,6 @@
 import hashlib
+import json
+import sys
 
 import numpy as np
 import pytest
@@ -34,6 +36,44 @@ def test_audit_checks_bytes_and_groups(tmp_path):
     failures = " ".join(audit(rows, tmp_path, ["Monstera deliciosa"])["errors"])
     for expected in ("exact image duplicate", "near duplicate", "plant_instance_id crosses", "cluster_id crosses"):
         assert expected in failures
+
+
+def test_audit_cli_checks_nominated_holdout_sources(tmp_path, monkeypatch):
+    from lens_pipeline.__main__ import run
+
+    rows = [manifest_row(split, split) for split in ("train", "val", "test")]
+    rows[-1]["source_id"] = "held-households"
+    rng = np.random.default_rng(67)
+    for row in rows:
+        Image.fromarray(rng.integers(0, 255, (180, 180, 3), dtype=np.uint8)).save(tmp_path / row["path"])
+    manifest = tmp_path / "manifest.jsonl"
+    taxonomy = tmp_path / "taxonomy.json"
+    taxonomy.write_text(json.dumps(["Monstera deliciosa"]), encoding="utf-8")
+
+    def check(name, *sources):
+        output = tmp_path / f"{name}.json"
+        argv = [
+            "lens_pipeline", "audit", "--manifest", str(manifest), "--images", str(tmp_path),
+            "--taxonomy", str(taxonomy), "--output", str(output),
+        ]
+        for source in sources:
+            argv.extend(("--holdout-source", source))
+        monkeypatch.setattr(sys, "argv", argv)
+        manifest.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+        result = run()
+        return result, json.loads(output.read_text(encoding="utf-8"))
+
+    status, report = check("clean", "held-households")
+    assert status == 0
+    assert report["holdout_sources"] == {"held-households": {"test": 1}}
+
+    rows[1]["source_id"] = "held-households"
+    status, report = check("leak", "held-households", "absent-source")
+    assert status == 1
+    assert report["holdout_sources"]["held-households"] == {"test": 1, "val": 1}
+    assert any("held-households" in error and "val" in error for error in report["errors"])
+    assert any("absent-source" in error for error in report["errors"])
+    assert check("legacy")[0] == 0
 
 
 def test_predictions_match_holdout_ids_and_hash():

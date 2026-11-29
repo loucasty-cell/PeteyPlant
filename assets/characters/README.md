@@ -19,6 +19,7 @@ This is the shared model folder. Open the editable Blender file for geometry, ma
 | Dracaena reflexa var. angustifolia | [Open dragon-tree](<dragon-tree/source/dragon-tree.blend>) | [Spec](dragon-tree/spec.json) |
 | Heptapleurum arboricola | [Open dwarf-umbrella-tree](<dwarf-umbrella-tree/source/dwarf-umbrella-tree.blend>) | [Spec](dwarf-umbrella-tree/spec.json) |
 | Echeveria elegans | [Open echeveria](<echeveria/source/echeveria.blend>) | [Spec](echeveria/spec.json) |
+| Hedera helix | [Open english-ivy](<english-ivy/source/english-ivy.blend>) | [Spec](english-ivy/spec.json) |
 | Ficus lyrata | [Open ficus](<ficus/source/ficus.blend>) | [Spec](ficus/spec.json) |
 | Ctenanthe burle-marxii | [Open fishbone-prayer-plant](<fishbone-prayer-plant/source/fishbone-prayer-plant.blend>) | [Spec](fishbone-prayer-plant/spec.json) |
 | Kalanchoe blossfeldiana | [Open flaming-katy](<flaming-katy/source/flaming-katy.blend>) | [Spec](flaming-katy/spec.json) |
@@ -56,6 +57,7 @@ This is the shared model folder. Open the editable Blender file for geometry, ma
 | Stromanthe thalia | [Open stromanthe](<stromanthe/source/stromanthe.blend>) | [Spec](stromanthe/spec.json) |
 | Monstera adansonii | [Open swiss-cheese-vine](<swiss-cheese-vine/source/swiss-cheese-vine.blend>) | [Spec](swiss-cheese-vine/spec.json) |
 | Schlumbergera truncata | [Open thanksgiving-cactus](<thanksgiving-cactus/source/thanksgiving-cactus.blend>) | [Spec](thanksgiving-cactus/spec.json) |
+| Dionaea muscipula | [Open venus-flytrap](<venus-flytrap/source/venus-flytrap.blend>) | [Spec](venus-flytrap/spec.json) |
 | Hoya carnosa | [Open wax-plant](<wax-plant/source/wax-plant.blend>) | [Spec](wax-plant/spec.json) |
 | Ficus benjamina | [Open weeping-fig](<weeping-fig/source/weeping-fig.blend>) | [Spec](weeping-fig/spec.json) |
 | Dracaena masoniana | [Open whale-fin](<whale-fin/source/whale-fin.blend>) | [Spec](whale-fin/spec.json) |

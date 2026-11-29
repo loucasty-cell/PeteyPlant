@@ -1,6 +1,6 @@
 # Blender botanical detail plan
 
-Petey's 58 characters keep their expressive pots. The plant above each pot should read as the named indoor specimen with the face and label hidden. The live stage, a 116 px roster portrait, and a Blender close-up need different levels of detail. Build for the first two and use the close-up to catch weak construction, poor material separation and disconnected parts.
+The 60 animated companions keep their expressive pots. The plant above each pot should read as the named specimen with the face and label hidden. The live stage, a 116 px roster portrait, and a Blender close-up need different levels of detail. Build for the first two and use the close-up to catch weak construction, poor material separation and disconnected parts.
 
 ## Reference pass
 
@@ -116,7 +116,7 @@ Each row is keyed by the editable asset ID. Where the column names a root or bra
 - For each of the 58, record **references attached → model revised → front/back/macro reviewed → runtime export verified**. For art review check recognizable silhouette without the name, documented pigment placement and face difference, continuous joints in orbit, and credible growth at the soil line. Keep a known issue open if any check still fails.
 - Run the Blender source and Three.js asset verifiers. Preserve named clips and their Idle seam, keep each GLB at or below 2,000,000 bytes and 50,000 triangles, and each preview at or below 100,000 bytes. Log geometry and primitive deltas. Keep a single live canvas and keep shelf portraits lazy.
 - Capture the motion and reduced-motion paths at phone and desktop widths, including missing GLB and WebGL loss. On a physical phone, measure render frame time and GPU/thermal behavior for the eight benchmarks before shipping heavier maps broadly. Record the device, resolution, build and comparison under the same lighting and animation.
-- All 58 companions have an authored source and runtime asset. The delivered tables track 37 deeper anatomy and surface passes. The other 21 rows in the roster matrix are the remaining detail backlog.
+- All 58 original companions have an authored source and runtime asset. The delivered tables track 38 deeper anatomy and surface passes. The other 20 original rows are the remaining detail backlog.
 
 
 ## Calibration assets delivered
@@ -147,9 +147,9 @@ Editable files, runtime exports and thumbnails are listed in the [shared charact
 
 ## Next production batches
 
-1. Start the next wave with **Areca Palm, Peacock Plant and Split-Leaf Philodendron**. Verify tapered pinnae on attached axes, paired markings with a purple reverse, and lobed blades grounded at a compact crown.
-2. Continue by growth habit. Pair one structural model with one pigment-heavy model for each review. Start with the 21 IDs in the remaining roster. Work in small batches so the model builder, canonical exports, registry and stage captures land together. Each art agent owns distinct IDs and writes candidate builds to a separate folder before integration.
-3. After the 58 species are reviewed, confirm the additional six Garden identities and their references for the 64-species roadmap. Choose cultivar variants based on documented distinguishable anatomy or pigments. Preserve the existing Garden record's species key and plan any per-plant skin as a separate owner-controlled setting whose default is the species artwork.
+1. Continue with **Peacock Plant and Split-Leaf Philodendron**. Verify paired markings with a purple reverse and lobed blades grounded at a compact crown. The Areca Palm pass established attached, tapered pinnae on shared axes.
+2. Continue by growth habit. Pair one structural model with one pigment-heavy model for each review. Start with the 20 IDs in the remaining original roster. Work in small batches so the model builder, canonical exports, registry and stage captures land together. Each art agent owns distinct IDs and writes candidate builds to a separate folder before integration.
+3. Review remaining additions toward 64 exact models alongside the original detail backlog. Start by scoping Spineless Yucca's woody cane, spiral crown and smooth-edged leathery leaves. Keep the existing `Yucca elephantipes` Garden ID and record the accepted `Yucca gigantea` name in the spec. Choose other candidates for distinct architecture or documented cultivar differences. [Kew](https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A543700-1) · [NC State Extension](https://plants.ces.ncsu.edu/plants/yucca-gigantea/)
 
 ## Build and integrate one replica
 
@@ -202,16 +202,28 @@ The four-week dependency plan and acceptance evidence are recorded in [Project C
 
 [Spider Plant in the live 375 px Garden stage](images/petey-spider-plant-mobile.png)
 
-### Remaining roster · 21 detailed passes
+### Areca Palm · November 29, 2026
 
-areca-palm, arrowhead-plant, chinese-evergreen, cylindrical-snake, dragon-tree, fishbone-prayer-plant, flamingo-flower, kentia-palm, lady-palm, money-tree, monstera, peace-lily, peacock-plant, pothos, split-leaf-philodendron, stromanthe, wax-plant, weeping-fig, whale-fin, white-bird-of-paradise, zz-plant.
+The editable Areca master has five ringed canes, yellow-green crownshafts, and nine arching fronds with 137 leaflet pairs. Relative leaflet lengths, shallow V-folds, raised midribs, and quieter lower surfaces follow the potted-palm form. The botanical references describe denser mature fronds. The model uses a smaller leaflet count to keep both the leaflet silhouette and the existing runtime budget. The companion retains its woven sleeve, face, six clips and saved `Dypsis lutescens` Garden ID. [Areca spec](../assets/characters/areca-palm/spec.json) · [NC State Extension](https://plants.ces.ncsu.edu/plants/chrysalidocarpus-lutescens/) · [NParks](https://www.nparks.gov.sg/florafaunaweb/flora/2/6/2622)
+
+Blender 5.2.2 reopened the saved source and checked frond-to-cane joins, blade roots, closed topology, color data and Idle motion with a matching loop pose. All nine frond-and-rachis groups passed render-profile QA. The warnings describe vertex-colored surfaces without UV maps and frond groups elevated above the pot. Cycles front, side, rear and close views were inspected. The GLB uses 1,005,500 bytes, 46,362 triangles and 58 primitives, down from 70 primitives. The transparent WebP uses 28,408 bytes. Owner art approval remains open.
+
+### New exact companions · November 29, 2026
+
+- **English Ivy** represents juvenile trailing growth. Alternating lobed leaves vary in size and bend, with pale veins following each blade and a quieter underside. The editable source keeps leaves and stems separate while the GLB groups foliage for playback. [Asset spec](../assets/characters/english-ivy/spec.json) · [UF/IFAS](https://ask.ifas.ufl.edu/publication/ep243)
+- **Venus Flytrap** has a low rosette with flared stalks and hinged trap lobes. Marginal cilia, trigger hairs and interior pigment are modeled separately from the pot character. The Notice clip moves the lobes around their shared axis. [Asset spec](../assets/characters/venus-flytrap/spec.json) · [NC State Extension](https://plants.ces.ncsu.edu/plants/dionaea-muscipula/)
+
+The plants use original editable geometry and vertex pigments supported by the GLB renderer. The Blender review uses front, side, rear and close views. Art is assigned only to the confirmed Garden ID.
+
+### Remaining roster · 20 detailed passes
+
+arrowhead-plant, chinese-evergreen, cylindrical-snake, dragon-tree, fishbone-prayer-plant, flamingo-flower, kentia-palm, lady-palm, money-tree, monstera, peace-lily, peacock-plant, pothos, split-leaf-philodendron, stromanthe, wax-plant, weeping-fig, whale-fin, white-bird-of-paradise, zz-plant.
 
 ### Next batch source checkpoint
 
-Blender 5.2.2 reopened all three editable masters on November 28. The files had no unpacked external images. These counts describe the source scene before modifiers and export. Each model still awaits its detail pass and visual review.
+Blender 5.2.2 reopened these editable masters on November 28. The files had no unpacked external images. These counts describe the source scene before modifiers and export. Each model still awaits its detail pass and visual review.
 
 | Model | Source mesh objects | Detail to review first |
 | --- | ---: | --- |
-| Areca Palm | 31 | Keep the current cane rings and woven sleeve. Compare the clustered crowns, attachment angles and spacing of paired pinnae with the documented recurving fronds and yellow-green axes. [NC State Extension](https://plants.ces.ncsu.edu/plants/chrysalidocarpus-lutescens/) · [NParks](https://www.nparks.gov.sg/florafaunaweb/flora/2/6/2622) |
 | Peacock Plant | 33 | Preserve the named petiole joints and their controls. Review the feather markings at normal stage size and the burgundy reverse at an oblique angle. |
 | Split-Leaf Philodendron | 23 | The source separates petioles from the laminae. Inspect the crown joins from the rear and compare lobe lengths before changing the gloss. |

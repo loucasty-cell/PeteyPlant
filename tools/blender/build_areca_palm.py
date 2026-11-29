@@ -9,49 +9,64 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_monstera import empty, material, mesh, pose_track, sphere, stem
 from build_aloe import deliver, planter
+from expansion_foliage import finish, linear, tube
 
 TAU = math.tau
 
 
-def leaflet(center, direction, length, width, droop):
+def leaflet(center, direction, length, width, droop, green, vein, phase):
     across = Vector((-direction.y, direction.x, 0)).normalized()
-    verts = []
-    steps = 8
-    for i in range(steps + 1):
-        t = i / steps
-        p = center + direction * (length * t) + Vector((0, 0, -droop*t*t+.065*math.sin(math.pi*t)))
-        spread = width * (.04 + .96*math.sin(math.pi*t)**.75)
-        verts.extend((tuple(p-across*spread), tuple(p+Vector((0,0,.013*math.sin(math.pi*t)))),
-                      tuple(p+across*spread), tuple(p-Vector((0,0,.012)))))
-    faces = [(i*4+j,i*4+(j+1)%4,(i+1)*4+(j+1)%4,(i+1)*4+j)
-             for i in range(steps) for j in range(4)]
-    faces.extend([(3,2,1,0),tuple(range(steps*4,steps*4+4))])
-    return verts, [tuple(reversed(face)) for face in faces]
+    normal = direction.cross(across).normalized()
+    verts, pigment = [], []
+    stations = (0, .12, .29, .45, .63, .79, .92)
+    for t in stations:
+        arch = math.sin(math.pi * t)
+        p = center + direction * (length * t) + Vector((0, 0, .024 * arch - droop * t * t))
+        spread = width * (.09 + .91 * arch ** .74) * (1 - .27 * t)
+        camber = .002 + .007 * arch
+        twist = normal * (.0035 * math.sin(phase) * arch)
+        verts.extend((p - across * spread + twist, p + normal * camber,
+                      p + across * spread - twist, p - normal * camber * .40))
+        blade = green * (.94 + .11 * arch + .027 * math.sin(t * 13 + phase))
+        pigment.extend((blade * .90, blade.lerp(vein, .23 - .12 * t),
+                        blade * .93, blade.lerp(vein, .12) * .76))
+    faces = [(i*4+j, i*4+(j+1)%4, (i+1)*4+(j+1)%4, (i+1)*4+j)
+             for i in range(len(stations) - 1) for j in range(4)]
+    faces.append((3, 2, 1, 0))
+    tip = len(verts)
+    verts.append(center + direction * length - Vector((0, 0, droop)))
+    pigment.append(green * .92)
+    faces.extend((tip - 4 + j, tip - 4 + (j+1)%4, tip) for j in range(4))
+    return verts, faces, pigment
 
 
-def frond(pivot, name, length, rise, fall, rng, colors, rachis):
+def frond(pivot, name, length, rise, fall, index, blade_mat, rachis):
     def spline(t):
-        return Vector((length*t, .12*t*t*math.sin(rng), rise*t-fall*t*t))
+        return Vector((length*t, .12*t*t*math.sin(index), rise*t-fall*t*t))
 
-    stem(f"{name} tapered rachis", [spline(i/6) for i in range(7)], .018, rachis, pivot,
-         (1,.88,.75,.62,.48,.31,.13))
+    count = round(10 + 5.2 * length)
+    pairs = [.19 + .75 * (i / (count - 1)) ** .92 for i in range(count)]
+    joins = sorted((t + (.007 + .004 * math.sin(i * 1.8 + index) if side > 0 else 0), side)
+                   for i, t in enumerate(pairs) for side in (-1, 1))
+    stations = (0, .07, .13, *(t for t, _ in joins), 1)
+    tube(pivot, f"{name} tapered rachis", [spline(t) for t in stations], .018, rachis, 7,
+         taper=[1 - .89 * t for t in stations])
     verts, faces, pigment = [], [], []
-    for i in range(11):
-        t = .16 + i*.078
-        for side in (-1,1):
-            base = spline(t + (.013 if side > 0 else 0))
-            span = (.27 + .22*math.sin(math.pi*t)) * (1 - .64*t*t)
-            direction = Vector((.50 + .25*t, side*(.87-.26*t), .10 + .08*math.sin(i+rng)))
-            lv, lf = leaflet(base, direction, span, (.036+.016*math.sin(math.pi*t))*(1-.62*t), .073+.026*t)
-            start = len(verts)
-            verts.extend(lv)
-            faces.extend(tuple(start+j for j in face) for face in lf)
-            pigment.extend([(i + (side > 0) + rng) % len(colors)]*len(lf))
-    obj = mesh(f"{name} · paired feather leaflets", verts, faces, colors[0], pivot)
-    for color in colors[1:]:
-        obj.data.materials.append(color)
-    for face, index in zip(obj.data.polygons, pigment):
-        face.material_index = index
+    mature, young, vein = (linear(code) for code in ("386a3d", "78a346", "a8b961"))
+    for pair, (t, side) in enumerate(joins):
+        phase = pair * 1.27 + index * 2.1
+        envelope = math.sin(math.pi * t) ** .65
+        span = length * (.10 + .33 * envelope) * (1 - .29 * t) * (1 + .045 * math.sin(phase))
+        direction = Vector((.48 + .32*t, side*(.88-.34*t), .23 + .11*math.sin(phase))).normalized()
+        green = mature.lerp(young, .31 + .31 * math.sin(index * 1.6) ** 2 + .13 * math.cos(phase))
+        lv, lf, lp = leaflet(spline(t), direction, span,
+                              (.012 + .026 * envelope) * (1 - .34 * t),
+                              span * (.18 + .12 * t), green, vein, phase)
+        start = len(verts)
+        verts.extend(lv)
+        faces.extend(tuple(start+j for j in face) for face in lf)
+        pigment.extend(lp)
+    finish(f"{name} · paired feather leaflets", verts, faces, blade_mat, pivot, pigment)
 
 
 def wicker(root, light, medium, dark):
@@ -104,38 +119,50 @@ def make():
     olive=material("Golden split cane", "a0a25b", .57)
     nodes=material("Ochre growth nodes", "777044", .62)
     petiole=material("Chartreuse rachis", "92ad64", .48)
-    colors=[material(f"Palm leaflet tone {i}", tone, .47, .12)
-            for i,tone in enumerate(("789b45","517839","a1b85b","648d49"))]
+    blade = material("Satin areca cuticle", "ffffff", .51, .10)
+    pigment = blade.node_tree.nodes.new("ShaderNodeVertexColor")
+    pigment.layer_name = "Leaf pigments"
+    shader = next(node for node in blade.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    blade.node_tree.links.new(pigment.outputs["Color"], shader.inputs["Base Color"])
     rattan=[material(f"Basket reed {i}", tone, .63)
             for i,tone in enumerate(("c89553","a9733c","b88146"))]
     planter(root,band,clay,rim)
     wicker(root,*rattan)
     sphere("Soil surface",(0,0,1.013),(.68,.62,.044),soil,root)
+    cane_tops = []
     for k,(x,y,h) in enumerate(((-.18,.08,1.22),(.14,.10,1.36),(-.02,-.12,1.06),(.21,-.08,.88),(-.24,.18,.93))):
-        pts=[(x*.58,y*.6,-.04),(x*.73,y*.8,h*.32),(x*.95,y,h*.67),(x*1.36,y*1.3,h)]
-        radius=.063-.005*k
-        stem(f"Cluster cane {k}",pts,radius,olive,crown,(1,.9,.75,.41))
-        for i in (3, 6):
-            t=i/8
-            center=Vector(pts[0]).lerp(Vector(pts[-1]),t)
-            # Keep these nodes close to the local spine as the stems taper.
-            segment=min(2,int(t*3))
-            center=Vector(pts[segment]).lerp(Vector(pts[segment+1]),t*3-segment)
-            sphere(f"Cane growth ring {k}-{i}",center,(radius*(.97-.31*t),radius*(.97-.31*t),.0145),nodes,crown)
+        stations = (0, .16, .33, .5, .68, .84, 1)
+        axis = [Vector((x * (.58 + .78*t**1.55), y * (.60 + .70*t**1.55), -.05 + (h + .05)*t))
+                for t in stations]
+        radius = .063 - .005*k
+        taper = [1 - .48*t for t in stations]
+        tube(crown, f"Cluster cane {k}", axis, radius, olive, 11, taper=taper)
+        for i in (2, 4):
+            center = axis[i]
+            tangent = (axis[i+1] - axis[i-1]).normalized()
+            tube(crown, f"Cane growth ring {k}-{i}", [center - tangent*.011, center, center + tangent*.011],
+                 radius * taper[i], nodes, 11, taper=(.96, 1.095, .95))
+        top = axis[-1]
+        tangent = (top - axis[-2]).normalized()
+        tube(crown, f"Crownshaft {k}", [axis[-2], axis[-2].lerp(top, .40), top, top + tangent*.025],
+             radius * taper[-2], petiole, 11, taper=(.96, 1.08, .84, .49))
+        cane_tops.append(top)
     layouts=[
-        ("Broad left split",(-.244,.104,1.22),2.95,1.18,.76,.96),
-        ("Forward left spray",(-.027,-.156,1.06),3.76,1.04,.64,1.07),
-        ("Tall center sweep",(.19,.13,1.36),1.28,1.11,1.01,1.17),
-        ("Broad right split",(.19,.13,1.36),.22,1.25,.58,1.05),
-        ("Right foreground fan",(.285,-.104,.88),-.53,1.15,.65,.97),
-        ("Back left silhouette",(-.326,.234,.93),2.00,1.06,.71,1.09),
-        ("Soft near curtain",(-.027,-.156,1.06),4.92,.84,.52,.90),
+        ("Broad left split", 0, 2.95, 1.18, .76, .96),
+        ("Forward left spray", 2, 3.76, 1.04, .64, 1.07),
+        ("Tall center sweep", 1, 1.28, 1.11, 1.01, 1.17),
+        ("Broad right split", 1, .22, 1.25, .58, 1.05),
+        ("Right foreground fan", 3, -.53, 1.15, .65, .97),
+        ("Back left silhouette", 4, 2.00, 1.06, .71, 1.09),
+        ("Soft near curtain", 2, 4.92, .84, .52, .90),
+        ("Young center sweep", 2, 4.10, .64, 1.19, .59),
+        ("Rear arch", 3, .90, .92, .86, 1.04),
     ]
-    for idx,(name,at,rotation,length,rise,fall) in enumerate(layouts):
+    for idx,(name,cane,rotation,length,rise,fall) in enumerate(layouts):
         pivot=empty(name,crown)
-        pivot.location=at
+        pivot.location=cane_tops[cane]
         pivot.rotation_euler.z=rotation
-        frond(pivot,name,length,rise,fall,idx,colors,petiole)
+        frond(pivot,name,length,rise,fall,idx,blade,petiole)
     ink=material("Coffee face pigment","352821",.36)
     ivory=material("Cream porcelain highlights","fff2d8",.33)
     petal=material("Cotton flower petals","f2dbb5",.67)

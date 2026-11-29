@@ -1,0 +1,33 @@
+{
+  "id": "english-ivy",
+  "speciesId": "Hedera helix",
+  "acceptedName": "Hedera helix",
+  "commonName": "English Ivy",
+  "rank": "species",
+  "version": 1,
+  "design": "Juvenile trailing shoots with alternating, leathery lobed leaves and palmate pale veins.",
+  "source": "assets/characters/english-ivy/source/english-ivy.blend",
+  "runtime": "frontend/public/characters/english-ivy-v1.glb",
+  "thumbnail": "frontend/public/characters/english-ivy-v1-preview.webp",
+  "clips": [
+    "Idle",
+    "Notice",
+    "Curious",
+    "Concerned",
+    "Relieved",
+    "Celebrate"
+  ],
+  "status": "INTEGRATED",
+  "visualReview": "Blender front, side, rear and close views inspected. Owner approval pending.",
+  "provenance": "Original Blender geometry, materials, and keyframes.",
+  "blender": "5.2.2 LTS",
+  "glbBytes": 1045932,
+  "triangles": 41926,
+  "fallback": 1,
+  "stageScale": 1.1791,
+  "runtimePrimitives": 14,
+  "identitySources": [
+    "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A90723-1/general-information",
+    "https://ask.ifas.ufl.edu/publication/ep243"
+  ]
+}

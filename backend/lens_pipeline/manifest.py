@@ -57,7 +57,7 @@ def photo_fingerprints(path):
         return exact, difference
 
 
-def audit(rows, image_root, species, *, splits=SPLITS):
+def audit(rows, image_root, species, *, splits=SPLITS, holdout_sources=()):
     """Return reproducible counts and errors. Pairs use decoded orientation and dHash."""
     image_root = Path(image_root).resolve()
     species = set(species)
@@ -69,6 +69,7 @@ def audit(rows, image_root, species, *, splits=SPLITS):
     groups, clusters, exact_hashes = {}, {}, {}
     signatures, errors, digest_rows = [], [], []
     counts, split_groups, support = Counter(), defaultdict(set), defaultdict(Counter)
+    holdout_counts = {source: Counter() for source in sorted(set(holdout_sources))}
     symptoms = defaultdict(Counter)
     for row in rows:
         label = row.get("id", "<missing id>")
@@ -113,6 +114,8 @@ def audit(rows, image_root, species, *, splits=SPLITS):
                 errors.append(f"{label}: {key} crosses {previous} and {split}")
 
         counts[split] += 1
+        if row["source_id"] in holdout_counts:
+            holdout_counts[row["source_id"]][split] += 1
         split_groups[split].add(row["plant_instance_id"])
         support[split][row["species_id"]] += 1
         try:
@@ -135,6 +138,12 @@ def audit(rows, image_root, species, *, splits=SPLITS):
     for split in splits:
         if not counts[split]:
             errors.append(f"missing {split} records")
+    for source, partitions in holdout_counts.items():
+        if not partitions["test"]:
+            errors.append(f"holdout source {source!r} is missing from test")
+        leaked = ", ".join(sorted(partitions.keys() - {"test"}))
+        if leaked:
+            errors.append(f"holdout source {source!r} also occurs in {leaked}")
     return {
         "ok": not errors,
         "manifest_sha256": fingerprint(sorted(rows, key=lambda row: str(row.get("id", "")))),
@@ -142,6 +151,7 @@ def audit(rows, image_root, species, *, splits=SPLITS):
         "images": dict(counts),
         "physical_plants": {key: len(value) for key, value in split_groups.items()},
         "species_support": {key: dict(value) for key, value in support.items()},
+        "holdout_sources": {source: dict(partitions) for source, partitions in holdout_counts.items()},
         "positive_symptom_images": {key: dict(value) for key, value in symptoms.items()},
         "errors": errors,
     }

@@ -61,20 +61,22 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 ws.plantSwitcherTrigger.current?.focus();
               }}
             >
-              <button
-                type="button"
-                className="lv-plant-switcher-btn"
-                aria-expanded={ws.switcherOpen}
-                ref={ws.plantSwitcherTrigger}
-                aria-controls={ws.switcherOpen ? 'petey-plant-switcher' : undefined}
-                onClick={() => {
-                  ws.setSwitcherOpen((open) => !open);
-                  ws.setWeatherMenuOpen(false);
-                }}
-              >
-                <h1 className="hs-toolbar-plant-name m-0">{ws.activePlant.name}</h1>
-                <ChevronDown className="h-3.5 w-3.5 text-[#515D55] shrink-0" aria-hidden="true" />
-              </button>
+              <h1 className="hs-toolbar-plant-name min-w-0 m-0">
+                <button
+                  type="button"
+                  className="lv-plant-switcher-btn"
+                  aria-expanded={ws.switcherOpen}
+                  ref={ws.plantSwitcherTrigger}
+                  aria-controls={ws.switcherOpen ? 'petey-plant-switcher' : undefined}
+                  onClick={() => {
+                    ws.setSwitcherOpen((open) => !open);
+                    ws.setWeatherMenuOpen(false);
+                  }}
+                >
+                  <span className="min-w-0">{ws.activePlant.name}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#515D55] shrink-0" aria-hidden="true" />
+                </button>
+              </h1>
 
               {ws.switcherOpen && (
                 <div className="lv-switcher-popover" id="petey-plant-switcher" role="group" aria-label="Switch active plant">
@@ -95,7 +97,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                       >
                         <BotanicalThumbnail speciesId={p.species_id} size={28} />
                         <span className="min-w-0 flex-1 text-left">
-                          <strong className="block text-caption text-[#202923] truncate">{p.name}</strong>
+                          <strong className="petey-plant-name block text-body text-[#202923]">{p.name}</strong>
                           <small className="block text-caption text-[#5C6860] truncate">
                             {STATUS_LABELS[p.status]}
                           </small>

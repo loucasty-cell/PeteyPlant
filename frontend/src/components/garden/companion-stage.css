@@ -1029,6 +1029,10 @@
   margin: 0;
 }
 
+.petey-plant-name {
+  overflow-wrap: anywhere;
+}
+
 .petey-section-heading {
   font-size: 0.92rem;
   font-weight: 700;
@@ -1884,11 +1888,9 @@
   background: var(--petey-ivory);
 }
 
-/* Region A: Compact 48px Native Application Toolbar */
 .hs-toolbar {
-  height: 48px;
   min-height: 48px;
-  padding: 0 12px;
+  padding: 4px 12px;
   background: rgba(248, 248, 244, 0.94);
   border-bottom: 1px solid var(--petey-border);
   display: flex;
@@ -1927,12 +1929,12 @@
 }
 
 .hs-toolbar-plant-name {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--petey-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  text-align: left;
 }
 
 .hs-toolbar-species {
@@ -2059,6 +2061,7 @@
   border: 1.5px solid transparent;
   background: transparent;
   color: var(--petey-ink);
+  text-align: left;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
@@ -2072,7 +2075,9 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  width: min(296px, calc(100vw - 24px));
+  width: min(296px, calc(100vw - 64px));
+  max-height: 60dvh;
+  overflow-y: auto;
   z-index: 60;
   background: var(--petey-white);
   border: 1.5px solid #D5DED2;
@@ -2086,6 +2091,7 @@
 
 .lv-switcher-item {
   width: 100%;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2417,6 +2423,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .lv-care-title-group {
@@ -2433,12 +2440,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin: 0;
   padding: 5px 12px;
   border-radius: 12px;
   border: 1.5px solid transparent;
-  font-size: 0.82rem;
+  font-size: 1.15rem;
   font-weight: 750;
   letter-spacing: -0.01em;
+  line-height: 1.25;
   background: #EDF4EE;
   color: #1F4E35;
   isolation: isolate;
@@ -2583,7 +2592,7 @@
 
 .lv-care-summary {
   margin: 2px 0 0;
-  font-size: 0.94rem;
+  font-size: 1rem;
   font-weight: 550;
   line-height: 1.42;
   color: #1D2821;
@@ -2591,7 +2600,7 @@
 
 .lv-care-timing {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #5A685F;
 }
@@ -2924,6 +2933,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .hs-decision-title-wrap {
@@ -2934,8 +2944,10 @@
 }
 
 .hs-decision-title {
-  font-size: 1.02rem;
-  font-weight: 600;
+  font-family: var(--petey-font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--petey-ink);
   margin: 0;
@@ -3056,7 +3068,7 @@
   background: var(--petey-warning-bg);
   border: 1px solid var(--petey-warning-border);
   color: var(--petey-warning-text);
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   line-height: 1.42;
 }
 

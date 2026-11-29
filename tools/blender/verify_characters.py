@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -141,6 +142,83 @@ def verify_spider_plant(scene):
         assert len({tuple(round(channel, 3) for channel in sample.color) for sample in colors.data}) > 40
 
 
+def verify_areca_palm(scene):
+    crown = scene.objects["Palm cane performance"]
+    cane_tips = []
+    for index in range(5):
+        cane = scene.objects[f"Cluster cane {index}"]
+        shaft = scene.objects[f"Crownshaft {index}"]
+        assert cane.parent == shaft.parent == crown
+        tip = cane.data.vertices[-1].co
+        shaft_at_cane_tip = sum((vertex.co for vertex in shaft.data.vertices[22:33]), Vector()) / 11
+        assert (shaft_at_cane_tip - tip).length < 1e-5, f"{shaft.name} no longer meets its cane"
+        cane_tips.append(tip)
+
+    fronds = [obj for obj in crown.children if obj.type == "EMPTY"]
+    assert len(fronds) == 9, "Expected nine fronds on the five-cane cluster"
+    for pivot in fronds:
+        rachis = scene.objects[f"{pivot.name} tapered rachis"]
+        leaflets = scene.objects[f"{pivot.name} · paired feather leaflets"]
+        assert rachis.parent == leaflets.parent == pivot
+        assert min((pivot.location - tip).length for tip in cane_tips) < 1e-5
+        assert rachis.data.vertices[-2].co.length < 1e-5
+
+        # The seven-sided rachis has three basal rings, then one ring at each blade root.
+        rings = rachis.data.vertices[:-2]
+        blade_positions = [sum((vertex.co for vertex in rings[i:i+7]), Vector()) / 7
+                           for i in range(21, len(rings) - 7, 7)]
+        assert len(leaflets.data.vertices) == len(blade_positions) * 29
+        for index, position in enumerate(blade_positions):
+            base = leaflets.data.vertices[index*29:index*29+4]
+            center = sum((vertex.co for vertex in base), Vector()) / 4
+            assert (center - position).length < .001, f"{leaflets.name} has a detached blade"
+
+        colors = leaflets.data.color_attributes["Leaf pigments"]
+        assert colors.domain == "POINT" and len(colors.data) == len(leaflets.data.vertices)
+        topology = bmesh.new()
+        try:
+            topology.from_mesh(leaflets.data)
+            assert all(edge.is_manifold for edge in topology.edges), f"{leaflets.name} has an open blade"
+            assert topology.calc_volume(signed=True) > 0, f"{leaflets.name} has inverted normals"
+        finally:
+            topology.free()
+
+
+def verify_flytrap(scene):
+    moving = []
+    for index in range(1, 8):
+        hinge = scene.objects[f"Trap hinge {index:02}"]
+        midrib = scene.objects[f"Shared trap midrib {index:02}"]
+        assert midrib.parent == hinge, f"{midrib.name} has a different pivot"
+        for side in (1, -1):
+            lobe = scene.objects[f"Trap {index:02} lobe {side:+}"]
+            mesh = scene.objects[f"Trap blade {index:02} {side:+} and cilia"]
+            assert lobe.parent == hinge and mesh.parent == lobe
+            assert min(side * (lobe.matrix_basis @ mesh.matrix_basis @ v.co).y for v in mesh.data.vertices) > 0, (
+                f"{lobe.name} crosses its hinge seam at rest"
+            )
+            if index == 2:
+                animation = lobe.animation_data
+                notice, = [strip for track in animation.nla_tracks if track.name == "Notice" for strip in track.strips]
+                animation.use_nla = False
+                animation.action = notice.action
+                animation.action_slot = notice.action_slot
+                moving.append((lobe, mesh, side, tuple(notice.action.frame_range), lobe.rotation_euler.x))
+
+    for lobe, mesh, side, (start, end), initial in moving:
+        peak = 0
+        for step in range(19):
+            frame = start + (end - start) * step / 18
+            scene.frame_set(int(frame), subframe=frame - int(frame))
+            peak = max(peak, side * (lobe.rotation_euler.x - initial))
+            assert min(side * (lobe.matrix_basis @ mesh.matrix_basis @ v.co).y for v in mesh.data.vertices) > 0, (
+                f"{lobe.name} crosses its hinge seam at frame {frame}"
+            )
+        assert peak > .25 and abs(lobe.rotation_euler.x - initial) < 1e-5, (
+            f"{lobe.name} does not close and reopen in Notice"
+        )
+
+
 def main():
     specs = sorted((ROOT / "assets/characters").glob("*/spec.json"))
     assert specs, "Missing character specs"
@@ -160,6 +238,10 @@ def main():
                 verify_thanksgiving_cactus(scene)
             if spec["id"] == "spider-plant":
                 verify_spider_plant(scene)
+            if spec["id"] == "areca-palm":
+                verify_areca_palm(scene)
+            if spec["id"] == "venus-flytrap":
+                verify_flytrap(scene)
         except AssertionError as error:
             raise AssertionError(f"{spec['id']}: {error}") from error
         print(f"{spec['id']}: Idle seam {seam:.7f}, sampled motion {motion:.5f}", flush=True)

@@ -1,0 +1,33 @@
+{
+  "id": "venus-flytrap",
+  "speciesId": "Dionaea muscipula",
+  "acceptedName": "Dionaea muscipula",
+  "commonName": "Venus Flytrap",
+  "rank": "species",
+  "version": 1,
+  "design": "Low rosette with flattened stalks, hinged leaves, crimson interiors and comb-like cilia.",
+  "source": "assets/characters/venus-flytrap/source/venus-flytrap.blend",
+  "runtime": "frontend/public/characters/venus-flytrap-v1.glb",
+  "thumbnail": "frontend/public/characters/venus-flytrap-v1-preview.webp",
+  "clips": [
+    "Idle",
+    "Notice",
+    "Curious",
+    "Concerned",
+    "Relieved",
+    "Celebrate"
+  ],
+  "status": "INTEGRATED",
+  "visualReview": "Blender front, side, rear and close views inspected. Owner approval pending.",
+  "provenance": "Original Blender geometry, materials, and keyframes.",
+  "blender": "5.2.2 LTS",
+  "glbBytes": 589792,
+  "triangles": 25288,
+  "fallback": 4,
+  "stageScale": 0.9943,
+  "runtimePrimitives": 39,
+  "identitySources": [
+    "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A275898-2/general-information",
+    "https://plants.ces.ncsu.edu/plants/dionaea-muscipula/"
+  ]
+}

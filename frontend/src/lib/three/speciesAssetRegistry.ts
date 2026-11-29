@@ -206,7 +206,7 @@ export const FLAGSHIP_SPECIES_MANIFEST: SpeciesAssetManifestEntry[] = [
   },
   {
     speciesId: 'Dypsis lutescens',
-    scientificName: 'Dypsis lutescens',
+    scientificName: 'Chrysalidocarpus lutescens',
     commonName: 'Areca Palm',
     assetId: 'areca-palm',
     modelUrl: `${publicRoot}characters/areca-palm-v1.glb`,
@@ -224,7 +224,7 @@ export const FLAGSHIP_SPECIES_MANIFEST: SpeciesAssetManifestEntry[] = [
     assetStatus: 'authored',
     proceduralVariantIndex: 5,
     traitLabel: 'The sunny socialite',
-    botanicalSilhouetteNote: 'Clustered ringed bamboo-like canes rising into graceful pinnate fronds with paired feathery leaflets.',
+    botanicalSilhouetteNote: 'Ringed canes and yellow-green crownshafts support arching fronds with paired, shallow V-shaped leaflets.',
   },
   {
     speciesId: 'Goeppertia makoyana',
