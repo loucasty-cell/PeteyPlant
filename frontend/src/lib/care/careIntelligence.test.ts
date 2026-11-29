@@ -8,16 +8,15 @@ import {
 } from './conditionRegistry.ts';
 import {
   buildHydrationCartSummary,
+  currentCarePresentation,
   buildPlantAlerts,
   buildWateringIntelligence,
   filterEligibleCartIds,
   formatWaterVolume,
   formatWaterVolumeRange,
   getHydrationEligibility,
-  isWithinQuietHours,
   sortPlantsByActionPriority,
   type ExtendedGardenPlant,
-  type NotificationPreferences,
 } from './careIntelligence.ts';
 
 function makePlant(overrides: Partial<ExtendedGardenPlant> = {}): ExtendedGardenPlant {
@@ -39,6 +38,28 @@ function makePlant(overrides: Partial<ExtendedGardenPlant> = {}): ExtendedGarden
     ...overrides,
   };
 }
+
+test('rest and moist observations return to a soil check at the server check date', () => {
+  const nextCheck = '2026-11-29T08:00:00Z';
+  const due = Date.parse(nextCheck);
+  for (const status of ['rest', 'wait'] as const) {
+    const plant = makePlant({ status, next_check_at: nextCheck, active_conditions: [] });
+    assert.equal(currentCarePresentation(plant, due - 1, true), plant);
+    const expired = currentCarePresentation(plant, due, true);
+    assert.equal(expired.status, 'check');
+    assert.equal(expired.message, plant.check_prompt);
+    assert.equal(getHydrationEligibility(expired), 'check_first');
+  }
+});
+
+test('cached dry advice cannot authorize watering until the returning garden is confirmed', () => {
+  const plant = makePlant({ status: 'ready', watering_advice_expires_at: '2026-11-29T08:00:00Z' });
+  const now = Date.parse('2026-11-29T07:00:00Z');
+  assert.equal(currentCarePresentation(plant, now, true), plant);
+  assert.equal(getHydrationEligibility(currentCarePresentation(plant, now, false)), 'check_first');
+  const wet = makePlant({ status: 'wait', watering_locked: true, next_check_at: plant.watering_advice_expires_at });
+  assert.equal(currentCarePresentation(wet, now, false), wet);
+});
 
 test('condition registry covers 25+ documented backend identifiers and handles unknown safely', () => {
   assert.ok(getRegisteredConditionCount() >= 25, 'expected at least 25 registered backend condition states');
@@ -149,28 +170,6 @@ test('priority sorting and alert generation preserve urgency order and acknowled
   const acked = buildPlantAlerts([resting, ready, locked], { [alertsInitial[1].fingerprint]: '2026-01-01T00:00:00Z' });
   assert.equal(acked.length, 2);
   assert.equal(acked[1].acknowledged, true);
-});
-
-test('quiet hours handles overnight and daytime spans accurately', () => {
-  const overnight: NotificationPreferences = {
-    enabled: true,
-    routineReminders: true,
-    urgentOnly: false,
-    quietHoursEnabled: true,
-    quietStartHour: 21,
-    quietEndHour: 8,
-  };
-  assert.equal(isWithinQuietHours(overnight, 22), true);
-  assert.equal(isWithinQuietHours(overnight, 3), true);
-  assert.equal(isWithinQuietHours(overnight, 14), false);
-
-  const daytime: NotificationPreferences = {
-    ...overnight,
-    quietStartHour: 12,
-    quietEndHour: 15,
-  };
-  assert.equal(isWithinQuietHours(daytime, 13), true);
-  assert.equal(isWithinQuietHours(daytime, 16), false);
 });
 
 test('hydration cart enforces safety eligibility and prunes non-ready or locked plants', () => {

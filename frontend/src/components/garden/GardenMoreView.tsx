@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import {
   ArrowRight,
-  Bell,
-  BellOff,
   Box,
   ClipboardCheck,
   FlaskConical,
@@ -13,7 +11,6 @@ import {
 } from '../../lib/three/speciesAssetRegistry';
 import { BotanicalThumbnail } from '../../lib/three/BotanicalThumbnails';
 import { PeteyLogo } from './PeteyLogo';
-import { formatHour } from './gardenShellShared';
 import type { useGardenWorkspace } from './useGardenWorkspace';
 
 export function GardenMoreView({ ws }: { ws: ReturnType<typeof useGardenWorkspace> }) {
@@ -25,7 +22,7 @@ export function GardenMoreView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
         <div className="flex items-center gap-3">
           <PeteyLogo size={42} />
           <div>
-            <span className="petey-small-label">Preferences, Notifications & Botanical Roster</span>
+            <span className="petey-small-label">Care, companion settings & botanical roster</span>
             <h1 id="more-heading" className="petey-page-title">
               More from Petey Plant
             </h1>
@@ -33,132 +30,22 @@ export function GardenMoreView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
         </div>
       </header>
 
-      <section className="petey-card petey-stack" aria-labelledby="notif-prefs-heading">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="petey-small-label">Notification preferences</span>
-            <h2 id="notif-prefs-heading" className="petey-card-title mt-0.5">
-              In-session care reminders & quiet hours
-            </h2>
-          </div>
-          <span className="hs-prov-tag">
-            {ws.notifPermission === 'granted'
-              ? 'Browser permission granted'
-              : ws.notifPermission === 'denied'
-                ? 'Permission blocked in browser'
-                : ws.notifPermission === 'unsupported'
-                  ? 'Unsupported browser'
-                  : 'Permission not requested'}
-          </span>
-        </div>
-
+      <section className="petey-card petey-stack" aria-labelledby="care-reminders-heading">
+        <h2 id="care-reminders-heading" className="petey-card-title">Care reminders</h2>
         <p className="petey-body-muted">
-          Preferences are saved on this device. Petey Plant currently shows care alerts inside the app.
+          Open Care to see which pots need checking. To save a future check in your calendar,
+          open the plant’s profile and download its estimated check date.
         </p>
-
-        <div className="hs-pref-grid">
-          <label className="hs-toggle-row">
-            <span>
-              <strong>Routine watering & check cues</strong>
-              <small>Surface due checks and watering actions during your session</small>
-            </span>
-            <input
-              type="checkbox"
-              checked={ws.notifPrefs.routineReminders}
-              onChange={(e) => ws.updateNotifPref({ routineReminders: e.target.checked })}
-            />
-          </label>
-
-          <label className="hs-toggle-row">
-            <span>
-              <strong>Urgent alerts only</strong>
-              <small>Prioritize root-rot brakes and urgent plant risks</small>
-            </span>
-            <input
-              type="checkbox"
-              checked={ws.notifPrefs.urgentOnly}
-              onChange={(e) => ws.updateNotifPref({ urgentOnly: e.target.checked })}
-            />
-          </label>
-
-          <label className="hs-toggle-row">
-            <span>
-              <strong>
-                Quiet hours ({formatHour(ws.notifPrefs.quietStartHour)} – {formatHour(ws.notifPrefs.quietEndHour)})
-              </strong>
-              <small>
-                {ws.inQuietHoursNow
-                  ? 'Quiet hours are active right now — routine reminders paused.'
-                  : 'Pause routine reminders during evening/night hours.'}
-              </small>
-            </span>
-            <input
-              type="checkbox"
-              checked={ws.notifPrefs.quietHoursEnabled}
-              onChange={(e) => ws.updateNotifPref({ quietHoursEnabled: e.target.checked })}
-            />
-          </label>
-
-          {ws.notifPrefs.quietHoursEnabled && (
-            <div className="petey-two-col">
-              <label className="petey-field">
-                Quiet hours start
-                <select
-                  value={ws.notifPrefs.quietStartHour}
-                  onChange={(e) => ws.updateNotifPref({ quietStartHour: Number(e.target.value) })}
-                >
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>
-                      {formatHour(h)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="petey-field">
-                Quiet hours end
-                <select
-                  value={ws.notifPrefs.quietEndHour}
-                  onChange={(e) => ws.updateNotifPref({ quietEndHour: Number(e.target.value) })}
-                >
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h}>
-                      {formatHour(h)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
-        </div>
-
         <div className="hs-action-inline">
-          {ws.notifPermission === 'default' && (
-            <button
-              type="button"
-              className="hs-btn-subtle"
-              onClick={() => void ws.requestBrowserNotificationPermission()}
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              Allow browser reminders
-            </button>
-          )}
-          {ws.notifPermission === 'granted' && (
-            <button
-              type="button"
-              className="hs-btn-subtle"
-              onClick={() => ws.updateNotifPref({ enabled: !ws.notifPrefs.enabled })}
-            >
-              {ws.notifPrefs.enabled ? (
-                <>
-                  <BellOff className="h-4 w-4" aria-hidden="true" /> Pause browser reminders
-                </>
-              ) : (
-                <>
-                  <Bell className="h-4 w-4" aria-hidden="true" /> Resume browser reminders
-                </>
-              )}
-            </button>
-          )}
+          <button type="button" className="hs-btn-primary" onClick={() => ws.setView('care')}>
+            Open Care <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <section className="petey-card petey-stack" aria-labelledby="companion-display-heading">
+        <h2 id="companion-display-heading" className="petey-card-title">Companion display</h2>
+        <div className="hs-action-inline">
           <button
             type="button"
             className="hs-btn-ghost"

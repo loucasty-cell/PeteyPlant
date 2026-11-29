@@ -24,19 +24,17 @@ import {
 } from '../../lib/weatherService';
 import {
   acknowledgeAlertFingerprint,
+  careExpiresAt,
+  currentCarePresentation,
   buildPlantAlerts,
   buildWateringIntelligence,
   clearAlertAcknowledgement,
   filterEligibleCartIds,
   getHydrationEligibility,
-  isWithinQuietHours,
   readAcknowledgedAlerts,
-  readNotificationPreferences,
   readWaterUnitPreference,
-  saveNotificationPreferences,
   saveWaterUnitPreference,
   sortPlantsByActionPriority,
-  type NotificationPreferences,
   type WaterVolumeUnit,
 } from '../../lib/care/careIntelligence';
 import { DRAFT_KEY } from './AddPlantFlow';
@@ -74,18 +72,6 @@ function readStoredSelectedPlantId(): string | null {
   }
 }
 
-function careExpiresAt(plant: GardenPlant): number | null {
-  if (plant.status === 'ready') {
-    const expires = Date.parse(plant.watering_advice_expires_at ?? plant.next_check_at ?? '');
-    return Number.isFinite(expires) ? expires : -Infinity;
-  }
-  if (plant.status === 'wait' && plant.active_conditions?.length && plant.next_check_at) {
-    const expires = Date.parse(plant.next_check_at);
-    if (Number.isFinite(expires)) return expires;
-  }
-  return null;
-}
-
 export function useGardenWorkspace() {
   const initialQuery = useMemo(() => new URLSearchParams(window.location.search), []);
 
@@ -97,26 +83,17 @@ export function useGardenWorkspace() {
   });
 
   const [storedPlants, setPlants] = useState<GardenPlant[]>([]);
+  const [refreshState, setRefreshState] = useState<'current' | 'checking' | 'unavailable'>('current');
+  const refreshCare = useRef<(() => void) | null>(null);
+  const refreshWrites = useRef<Set<string> | null>(null);
   const [careClock, setCareClock] = useState(Date.now);
   const [checkupPlantId, setCheckupPlantId] = useState<string | null>(null);
   const plantSwitcherTrigger = useRef<HTMLButtonElement>(null);
   const pendingCareIds = useRef(new Map<string, string>());
 
   const plants = useMemo(
-    () =>
-      storedPlants.map((plant) => {
-        const expires = careExpiresAt(plant);
-        if (expires === null || expires > careClock) return plant;
-        return {
-          ...plant,
-          status: 'check' as const,
-          message: 'The previous soil observation has expired. Check the mix again before watering.',
-          active_conditions: [],
-          watering_locked: false,
-          lock_reason: null,
-        };
-      }),
-    [storedPlants, careClock],
+    () => storedPlants.map((plant) => currentCarePresentation(plant, careClock, refreshState === 'current')),
+    [storedPlants, careClock, refreshState],
   );
   const checkupPlant = plants.find((plant) => plant.id === checkupPlantId);
 
@@ -127,7 +104,10 @@ export function useGardenWorkspace() {
       .map(careExpiresAt)
       .filter((time): time is number => time !== null && time > careClock);
     const timer = expires.length
-      ? window.setTimeout(refreshClock, Math.max(0, Math.min(...expires) - Date.now()) + 1)
+      ? window.setTimeout(() => {
+          refreshClock();
+          refreshCare.current?.();
+        }, Math.max(0, Math.min(...expires) - Date.now()) + 1)
       : undefined;
     return () => {
       document.removeEventListener('visibilitychange', refreshClock);
@@ -151,13 +131,6 @@ export function useGardenWorkspace() {
   const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<Record<string, string>>(() =>
     readAcknowledgedAlerts(),
   );
-  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>(() =>
-    readNotificationPreferences(),
-  );
-  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
-    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported',
-  );
-
   const [healthModalOpen, setHealthModalOpen] = useState(false);
   const [healthPlantId, setHealthPlantId] = useState<string | null>(null);
   const [chooseSpecies, setChooseSpecies] = useState(false);
@@ -230,6 +203,7 @@ export function useGardenWorkspace() {
       setSelectedId((prev) =>
         prev && records.some((p) => p.id === prev) ? prev : prioritized[0]?.id ?? null,
       );
+      setRefreshState('current');
       setConnection('ready');
     } catch (err) {
       if (signal?.aborted) return;
@@ -247,6 +221,45 @@ export function useGardenWorkspace() {
     void loadGardenData(controller.signal);
     return () => controller.abort();
   }, [loadGardenData, previewActive]);
+
+  // A returning tab may predate care recorded in another tab. Preserve the open form
+  // and any plant saves that finish while this read is in flight.
+  useEffect(() => {
+    if (connection !== 'ready' || previewActive) return;
+    let controller: AbortController | undefined;
+    async function refresh() {
+      if (document.visibilityState !== 'visible') return;
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      const writes = new Set<string>();
+      refreshWrites.current = writes;
+      setRefreshState('checking');
+      try {
+        const records = await gardenApi.plants(signal);
+        if (signal.aborted) return;
+        setPlants((current) => [
+          ...records.filter((plant) => !writes.has(plant.id)),
+          ...current.filter((plant) => writes.has(plant.id)),
+        ]);
+        setRefreshState('current');
+      } catch {
+        if (!signal.aborted) setRefreshState('unavailable');
+      } finally {
+        if (refreshWrites.current === writes) refreshWrites.current = null;
+      }
+    }
+    refreshCare.current = refresh;
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      controller?.abort();
+      refreshWrites.current = null;
+      refreshCare.current = null;
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [connection, previewActive]);
 
   useEffect(() => {
     if (deepLinkApplied.current || plants.length === 0) return;
@@ -379,28 +392,6 @@ export function useGardenWorkspace() {
     });
   }
 
-  function updateNotifPref(patch: Partial<NotificationPreferences>) {
-    setNotifPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      saveNotificationPreferences(next);
-      return next;
-    });
-  }
-
-  async function requestBrowserNotificationPermission() {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      setNotifPermission('unsupported');
-      return;
-    }
-    try {
-      const result = await Notification.requestPermission();
-      setNotifPermission(result);
-      if (result === 'granted') updateNotifPref({ enabled: true });
-    } catch {
-      // Ignore permission dialog errors
-    }
-  }
-
   function handleAcknowledgeAlert(fingerprint: string) {
     setAcknowledgedAlerts(acknowledgeAlertFingerprint(fingerprint));
   }
@@ -417,7 +408,8 @@ export function useGardenWorkspace() {
 
   function retryBackendConnection() {
     resetBackendStatusCache();
-    void loadGardenData();
+    if (refreshCare.current) refreshCare.current();
+    else void loadGardenData();
   }
 
   function startWeatherRequest() {
@@ -498,6 +490,7 @@ export function useGardenWorkspace() {
   }
 
   function updatePlant(plant: GardenPlant) {
+    refreshWrites.current?.add(plant.id);
     setPlants((cur) =>
       cur.some((item) => item.id === plant.id)
         ? cur.map((item) => (item.id === plant.id ? plant : item))
@@ -526,14 +519,14 @@ export function useGardenWorkspace() {
   );
 
   useEffect(() => {
-    if (connection !== 'ready') return;
+    if (connection !== 'ready' || refreshState !== 'current') return;
     if (validCartPlantIds.length !== cartPlantIds.length) setCartPlantIds(validCartPlantIds);
     try {
       sessionStorage.setItem('petey-hydration-cart-v1', JSON.stringify(validCartPlantIds));
     } catch {
       // Ignore storage quota errors
     }
-  }, [cartPlantIds, connection, validCartPlantIds]);
+  }, [cartPlantIds, connection, refreshState, validCartPlantIds]);
 
   function toggleCartPlant(plantId: string) {
     const plant = plants.find((p) => p.id === plantId);
@@ -644,7 +637,6 @@ export function useGardenWorkspace() {
   }
 
   const checkedHealthPlant = plants.find((p) => p.id === healthPlantId);
-  const inQuietHoursNow = isWithinQuietHours(notifPrefs, new Date().getHours());
 
   return {
     view,
@@ -656,6 +648,7 @@ export function useGardenWorkspace() {
     catalog,
     connection,
     connectionError,
+    refreshState,
     previewActive,
     selectedId,
     setSelectedId,
@@ -712,12 +705,7 @@ export function useGardenWorkspace() {
     chooseSpecies,
     draft,
     setDraft,
-    notifPrefs,
-    notifPermission,
-    inQuietHoursNow,
     triggerCompanionGreet,
-    updateNotifPref,
-    requestBrowserNotificationPermission,
     handleAcknowledgeAlert,
     handleRestoreAlert,
     togglePreviewMode,

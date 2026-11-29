@@ -260,7 +260,7 @@ Use the [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-rel
 - **Care dates are estimates.** Next-check dates are follow-up suggestions derived from the last recorded observation. They are never moisture readings, sensor values or an automatic watering schedule.
 - **Verified guidance is narrow.** 31 of the 79 catalog species carry cited qualitative care data, and only Monstera and golden pothos have an actionable watering policy. Everything else asks for evidence rather than guessing.
 - **Plant Lab is synthetic.** Its telemetry, sensor walks and growth curves are generated to exercise the biophysics model, and they are labelled as such in the app.
-- **Reminders are preferences, not delivery.** Quiet hours and notification choices are stored locally; the app requests permission but does not run a scheduler.
+- **Soil-check reminders.** Open Care for current checks or export a future estimated check from the plant profile. The calendar file is a one-time event to import into your calendar. Petey-managed delivery remains planned.
 - **Open issues are tracked.** `PLANS.md` lists the current gaps, including duplicate care events on a retried write, client-side recommendation staleness in a long-open tab, and missing listbox focus behaviour in the plant switcher.
 - **No physical device, screen reader or deployment has been tested.** Browser verification ran in desktop Chromium and emulated mobile widths.
 

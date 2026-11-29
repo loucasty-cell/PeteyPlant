@@ -15,7 +15,6 @@
  * - Smart Watering Lifecycle states (action_recorded / reassessment_pending — never false recovery)
  * - Deterministic Companion Communication templates (grounded strictly in engine data)
  * - Alert priority & acknowledgement tracking (distinct from resolving plant conditions)
- * - Notification preferences & quiet hours helpers (honest about in-session browser scope)
  */
 
 import type { CareEventKind, CareKind, GardenPlant } from '../gardenApi';
@@ -28,6 +27,33 @@ import {
   type ConditionPresentation,
   type ConditionSeverity,
 } from './conditionRegistry.ts';
+
+export function careExpiresAt(plant: GardenPlant): number | null {
+  if (plant.status === 'ready') {
+    const expires = Date.parse(plant.watering_advice_expires_at ?? plant.next_check_at ?? '');
+    return Number.isFinite(expires) ? expires : -Infinity;
+  }
+  if ((plant.status === 'wait' || plant.status === 'rest') && plant.next_check_at) {
+    const expires = Date.parse(plant.next_check_at);
+    if (Number.isFinite(expires)) return expires;
+  }
+  return null;
+}
+
+/** Expired or unconfirmed cached advice may prompt a check, never watering. */
+export function currentCarePresentation(plant: GardenPlant, now: number, confirmed: boolean): GardenPlant {
+  const expires = careExpiresAt(plant);
+  const expired = expires !== null && expires <= now;
+  if (!expired && (plant.status !== 'ready' || confirmed)) return plant;
+  return {
+    ...plant,
+    status: 'check',
+    message: expired ? plant.check_prompt : 'Check the latest care record before watering.',
+    active_conditions: [],
+    watering_locked: false,
+    lock_reason: null,
+  };
+}
 
 export type WaterVolumeUnit = 'ml' | 'fl_oz';
 
@@ -122,18 +148,6 @@ export interface PlantAlertItem {
   assessmentTimestamp: string | null;
 }
 
-export interface NotificationPreferences {
-  enabled: boolean;
-  routineReminders: boolean;
-  urgentOnly: boolean;
-  quietHoursEnabled: boolean;
-  /** 0-23 local hour */
-  quietStartHour: number;
-  /** 0-23 local hour */
-  quietEndHour: number;
-}
-
-const PREF_STORAGE_KEY = 'petey-notification-prefs-v1';
 const ACK_STORAGE_KEY = 'petey-alert-acks-v1';
 const UNIT_STORAGE_KEY = 'petey-water-unit-v1';
 
@@ -166,50 +180,6 @@ export function saveWaterUnitPreference(unit: WaterVolumeUnit): void {
   } catch {
     // Ignore storage errors
   }
-}
-
-export const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
-  enabled: false,
-  routineReminders: true,
-  urgentOnly: false,
-  quietHoursEnabled: true,
-  quietStartHour: 21,
-  quietEndHour: 8,
-};
-
-export function readNotificationPreferences(): NotificationPreferences {
-  try {
-    const raw = localStorage.getItem(PREF_STORAGE_KEY);
-    if (!raw) return DEFAULT_NOTIFICATION_PREFS;
-    const parsed = JSON.parse(raw) as Partial<NotificationPreferences>;
-    return {
-      ...DEFAULT_NOTIFICATION_PREFS,
-      ...parsed,
-    };
-  } catch {
-    return DEFAULT_NOTIFICATION_PREFS;
-  }
-}
-
-export function saveNotificationPreferences(prefs: NotificationPreferences): void {
-  try {
-    localStorage.setItem(PREF_STORAGE_KEY, JSON.stringify(prefs));
-  } catch {
-    // Ignore storage restrictions
-  }
-}
-
-export function isWithinQuietHours(prefs: NotificationPreferences, nowHour: number): boolean {
-  if (!prefs.quietHoursEnabled) return false;
-  const h = ((Math.floor(nowHour) % 24) + 24) % 24;
-  const start = ((Math.floor(prefs.quietStartHour) % 24) + 24) % 24;
-  const end = ((Math.floor(prefs.quietEndHour) % 24) + 24) % 24;
-  if (start === end) return false;
-  if (start < end) {
-    return h >= start && h < end;
-  }
-  // Overnight span (e.g., 21:00 -> 08:00)
-  return h >= start || h < end;
 }
 
 export function readAcknowledgedAlerts(): Record<string, string> {

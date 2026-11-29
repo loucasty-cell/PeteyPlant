@@ -63,13 +63,6 @@ export function isDueNow(plant: GardenPlant): boolean {
   return new Date(plant.next_check_at).getTime() <= Date.now();
 }
 
-export function formatHour(hour: number): string {
-  const h = ((hour % 24) + 24) % 24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const twelve = h % 12 === 0 ? 12 : h % 12;
-  return `${twelve}:00 ${suffix}`;
-}
-
 export function useReducedMotion() {
   const [reduced, setReduced] = useState(
     () =>

@@ -69,6 +69,12 @@ export default function GardenApp() {
     <div className="petey-shell">
       {quotaBanner}
       {previewBanner}
+      {ws.refreshState === 'unavailable' && ws.connection === 'ready' && !ws.previewActive && (
+        <div className="petey-preview-banner" role="status">
+          <span>Showing your last saved garden. Reconnect to check the latest watering advice.</span>
+          <button type="button" onClick={ws.retryBackendConnection}>Refresh garden</button>
+        </div>
+      )}
 
       <a href="#petey-main" className="petey-skip-link">
         Skip to main content
@@ -94,6 +100,7 @@ export default function GardenApp() {
           {ws.view === 'detail' && ws.activePlant && ws.activeIntel && (
             <PlantDetailProfile
               plant={ws.activePlant}
+              canExportSoilCheck={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               intel={ws.activeIntel}
               weather={ws.weather}
               unit={ws.waterUnit}

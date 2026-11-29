@@ -3690,46 +3690,6 @@
   color: var(--petey-ink-muted);
 }
 
-/* Notification Preferences Toggles */
-.hs-pref-grid {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--petey-border);
-}
-
-.hs-toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--petey-border);
-  cursor: pointer;
-}
-
-.hs-toggle-row span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.hs-toggle-row strong {
-  font-size: 0.85rem;
-  color: var(--petey-ink);
-}
-
-.hs-toggle-row small {
-  font-size: 0.76rem;
-  color: var(--petey-ink-muted);
-}
-
-.hs-toggle-row input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--petey-forest);
-  flex-shrink: 0;
-}
-
 /* Individual Plant Detail Profile Styles */
 .profile-hero-card {
   display: flex;

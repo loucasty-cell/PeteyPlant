@@ -16,6 +16,7 @@ import {
   ArrowDownRight,
   ArrowLeft,
   Box,
+  CalendarDays,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -27,6 +28,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import type { CareKind, Drainage, GardenPlant, GardenSpecies, PlantUpdate } from '../../lib/gardenApi';
+import { soilCheckCalendar } from '../../lib/soilCheckCalendar';
 import { formatWeatherReading, type LiveWeatherState } from '../../lib/weatherService';
 import type {
   WateringIntelligenceModel,
@@ -58,6 +60,7 @@ const HISTORY_LABELS: Record<GardenPlant['history'][number]['kind'], string> = {
 
 export interface PlantDetailProfileProps {
   plant: GardenPlant;
+  canExportSoilCheck: boolean;
   intel: WateringIntelligenceModel;
   weather: LiveWeatherState;
   unit: WaterVolumeUnit;
@@ -79,6 +82,7 @@ export interface PlantDetailProfileProps {
 
 export function PlantDetailProfile({
   plant,
+  canExportSoilCheck,
   intel,
   weather,
   unit,
@@ -105,6 +109,8 @@ export function PlantDetailProfile({
   const [editMix, setEditMix] = useState('');
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState('');
+  const [expiredCalendar, setExpiredCalendar] = useState('');
+  const calendar = canExportSoilCheck ? soilCheckCalendar(plant) : null;
 
   function openEditor() {
     setEditSpeciesId(plant.species_id ?? '');
@@ -221,6 +227,30 @@ export function PlantDetailProfile({
             onOpenConditionCheck={onOpenConditionCheck}
             includeDisclosures={false}
           />
+
+          {calendar && (
+            <section className="petey-card petey-stack" aria-labelledby="calendar-check-heading">
+              <h2 id="calendar-check-heading" className="petey-card-title">Next soil check</h2>
+              <p className="petey-body-muted">
+                Estimated for {calendar.due.toLocaleDateString(undefined, { dateStyle: 'long' })}.
+                {' '}Import this one-time event into your calendar. It includes the plant’s name and keeps this date if the estimate changes.
+              </p>
+              <a className="petey-btn-secondary" download="petey-soil-check.ics"
+                href={`data:text/calendar;charset=utf-8,${encodeURIComponent(calendar.contents)}`}
+                onClick={(event) => {
+                  if (calendar.due.getTime() <= Date.now()) {
+                    event.preventDefault();
+                    setExpiredCalendar(plant.id);
+                  }
+                }}>
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                Download soil check (.ics)
+              </a>
+            </section>
+          )}
+          {!calendar && expiredCalendar === plant.id && (
+            <p role="status" className="petey-body-muted">This check is due. Open observations to check your plant.</p>
+          )}
 
           {/* Active Conditions Breakdown */}
           <section className="petey-card petey-stack" aria-labelledby="active-cond-heading">

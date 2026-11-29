@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
 import { SPECIES_ASSET_MANIFEST } from '../src/lib/three/speciesAssetRegistry.ts';
@@ -55,7 +56,8 @@ try {
     await weatherPage.close();
   }
 
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const gardenContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await gardenContext.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url);
   const firstPlant = page.getByRole('button', { name: 'Add your plant', exact: true });
@@ -128,6 +130,14 @@ try {
   await navigation.getByRole('button', { name: 'My Garden', exact: true }).click();
   await profileButton.click();
   await history.getByText('Reported wet potting mix', { exact: true }).waitFor();
+  const calendarLink = page.getByRole('link', { name: 'Download soil check (.ics)', exact: true });
+  const downloaded = page.waitForEvent('download');
+  await calendarLink.click();
+  const calendarFile = await downloaded;
+  assert.equal(calendarFile.suggestedFilename(), 'petey-soil-check.ics');
+  const calendar = (await readFile(await calendarFile.path(), 'utf8')).replace(/\r\n[ \t]/g, '');
+  assert.match(calendar, /DTSTART;VALUE=DATE:\d{8}\r\n/);
+  assert.match(calendar, /SUMMARY:Check the soil for Window Monstera\r\n/);
   assert.equal(await history.getByRole('listitem').count(), 1);
   assert.equal(await loggedWatering.count(), 0);
   assert.equal(await page.getByRole('button', { name: 'Begin watering', exact: true }).count(), 0);
@@ -228,6 +238,21 @@ try {
   await navigation.getByRole('button', { name: 'My Garden', exact: true }).click();
   await profileButton.click();
 
+  // Headless Chromium keeps background pages visible. Emit the mobile tab
+  // lifecycle explicitly while both pages use the real Garden API and owner.
+  const revisit = await gardenContext.newPage();
+  await revisit.setViewportSize({ width: 375, height: 812 });
+  await revisit.goto(url);
+  await revisit.getByRole('navigation', { name: 'Primary mobile navigation' })
+    .getByRole('button', { name: 'My Garden', exact: true }).click();
+  await revisit.getByRole('button', { name: 'Profile', exact: true }).click();
+  const cachedWatering = revisit.getByRole('button', { name: 'Begin watering', exact: true });
+  await cachedWatering.waitFor();
+  await revisit.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
   const carePath = /\/api\/v1\/garden\/plants\/[^/]+\/care$/;
   let committedCare;
   let committedStatus;
@@ -248,6 +273,25 @@ try {
   ]);
   assert.deepEqual(retry.postDataJSON(), committedCare);
   await loggedWatering.waitFor();
+  await calendarLink.waitFor();
+  // Here the second tab still has a ready decision. During a failed refresh it
+  // must withhold that action and only offer an estimate after reconciling.
+  await revisit.route(plantsPath, (route) => route.abort(), { times: 1 });
+  await revisit.evaluate(() => {
+    delete document.visibilityState;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const refresh = revisit.getByRole('button', { name: 'Refresh garden', exact: true });
+  await refresh.waitFor();
+  assert.equal(await cachedWatering.count(), 0, 'Failed refresh must withhold the cached watering action');
+  const revisitCalendar = revisit.getByRole('link', { name: 'Download soil check (.ics)', exact: true });
+  assert.equal(await revisitCalendar.count(), 0, 'Failed refresh must withhold calendar export');
+  await refresh.click();
+  await revisit.getByRole('region', { name: 'Care & observation history' })
+    .getByText('Owner logged watering', { exact: true }).waitFor({ timeout: 10000 });
+  assert.equal(await cachedWatering.count(), 0, 'Returning to the plant must clear the earlier watering action');
+  await revisitCalendar.waitFor();
+  await revisit.close();
   await page.reload();
   await navigation.getByRole('button', { name: 'My Garden', exact: true }).click();
   await profileButton.click();

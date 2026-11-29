@@ -4,6 +4,8 @@ Start each resumed or delegated work package with the [repo instructions](AGENTS
 
 [Project Connect](docs/connect/MASTER_PLAN.md#four-week-execution-plan) contains the four-week dependency plan, all 24 work packages, workstream ownership and release evidence requirements. Use the botanical art plan for per-species construction and the milestone log for completed checks.
 
+The [current build week](docs/connect/MASTER_PLAN.md#current-build-week--november-30december-6-2026) starts with returning Garden care, an at-the-pot owner dry run, and an Areca Palm review. Use the [owner research](docs/connect/OWNER_RESEARCH.md) to run the dry run and keep independent evidence for actual household use.
+
 The [engineering integrity plan](docs/connect/ENGINEERING_INTEGRITY.md) maps the new engineering and ML work to each week, with a feature-to-test map and [GitHub software workflow](.github/workflows/project-connect.yml). Week 1 automation runs the existing 648-case watering matrix and CPU ONNX release-denial fixtures. Next, obtain a reviewed private indoor corpus and verify its group isolation before any new baseline, and resume the first three remaining botanical models in parallel with that evidence collection.
 
 The [58-asset detail plan](docs/botanical-art-plan.md) now records 37 deeper botanical passes, including the 24 from Project Connect. All 58 have editable Blender sources, animated GLBs and transparent previews. The Garden saves owner-entered pot capacity and potting mix. [PLANS.md](PLANS.md) records verification and remaining work.
@@ -51,7 +53,7 @@ Checkup now binds advice to the plant species and drainage as well as the care h
 - Profile GPU frame time, responsiveness and energy on a physical phone. Edge emulation verifies renderer behavior and responsive layout.
 - Build per-plant appearance persistence and reviewed cultivar variants. Keep owner-controlled appearance linked to the plant ID and care history. The V5 request was species art, and the wider 64-species roadmap is a separate milestone.
 
-- Pot capacity and potting mix are optional owner inputs. Watering volume remains open until a validated dose model can use adequate context. Background reminders still need subscription delivery and a service worker.
+- Pot capacity and potting mix are optional owner inputs. Quantitative doses require held-out physical validation. Plant profiles offer a calendar file for a current future soil check. Native calendar import and household follow-through still need testing. Petey-managed reminders require delivery and revocation evidence.
 - Obtain a rights-reviewed, independently grouped indoor photo corpus. Then run the real Lens training and untouched holdout protocol in `backend/LENS.md`, followed by the hardware and calibration gates. The tiny ONNX test verified export compatibility. Lens production photo matching remains disabled.
 - Keep the live Google Weather provider check, production auth and account recovery, mobile packaging and owner visual review open until tested.
 
