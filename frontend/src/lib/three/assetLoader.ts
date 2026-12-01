@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export interface LoadedGltfAsset {
@@ -13,7 +14,7 @@ export interface LoadedGltfAsset {
 type SourceAsset = Omit<LoadedGltfAsset, 'release'>;
 type SharedAsset = { source: Promise<SourceAsset | null>; leases: number };
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const assets = new Map<string, SharedAsset>();
 
 function validateGltfAsset(gltf: GLTF) {

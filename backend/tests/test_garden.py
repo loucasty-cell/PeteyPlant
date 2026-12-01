@@ -88,6 +88,25 @@ def test_garden_identity_without_a_care_model(clock):
         assert saved.json()["watering_source"] is None
 
 
+def test_yangon_and_legacy_catalog_ids_keep_separate_saved_identities(clock):
+    key = {"X-Petey-Garden": str(uuid4())}
+    species_ids = [
+        "Fittonia albivenis", "Phalaenopsis amabilis", "Phalaenopsis aphrodite",
+        "Macodes petola", "Ludisia discolor", "Ravenea rivularis", "Dionaea muscipula",
+    ]
+    with TestClient(app) as client:
+        for species_id in species_ids:
+            saved = add(client, key, str(uuid4()), species_id)
+            assert saved.status_code == 200
+            assert saved.json()["species_id"] == species_id
+        plants = client.get(ROOT + "/plants", headers=key).json()
+        assert [plant["species_id"] for plant in plants] == species_ids
+        fittonia = plants[0]
+        assert fittonia["common_name"] == "Nerve Plant"
+        assert fittonia["watering_source"] is None
+        assert save_dry_checkup(client, key, fittonia["id"]).json()["status"] != "ready"
+
+
 def test_wet_mix_and_standing_water_stay_separate_until_observation_expires(clock):
     key = {"X-Petey-Garden": str(uuid4())}
     plant_id = str(uuid4())

@@ -45,7 +45,7 @@ def patterned_leaf_color(t, u, top, seed, upper, lower):
     return (*color, 1.0)
 
 
-def leaf(parent, name, at, toward, facing, length, width, seed, pigment_material, upper, lower):
+def leaf(parent, name, at, toward, facing, length, width, seed, pigment_material, upper, lower, unfurling=False):
     pivot = empty(f"{name} pulvinus", parent)
     pivot.location = at
     axis = Vector(toward).normalized()
@@ -67,7 +67,16 @@ def leaf(parent, name, at, toward, facing, length, width, seed, pigment_material
             folded = .065 * math.sin(math.pi * t) * u * u + .11 * t ** 2
             ridge = -.012 * math.exp(-((u / .15) ** 2)) * math.sin(math.pi * t)
             thickness = (.003 + .003 * (1 - u * u)) * math.sin(math.pi * (.09 + t * .86))
-            vertices.append((sweep + u * width * spread + waves, folded + ridge - direction * thickness, length * t))
+            across = u * width * spread
+            depth = folded + ridge - direction * thickness
+            if unfurling:
+                # Roll the young blade around its midrib, opening towards the tip.
+                curl = 2.45 - .85 * t
+                radius = width * spread / curl
+                angle = u * curl
+                across = (radius - direction * thickness) * math.sin(angle)
+                depth = folded - radius * (1 - math.cos(angle)) - direction * thickness * math.cos(angle)
+            vertices.append((sweep + across + waves, depth, length * t))
             colors.append(patterned_leaf_color(t, u, direction > 0, seed, upper, lower))
     vertices.extend(((0, 0, 0), (0, .11, length)))
     colors.extend(((*upper[2], 1.0), (*upper[2], 1.0)))
@@ -151,7 +160,8 @@ def make():
         bend = (x * .59 - .033, y * .66, z * .52)
         shoulder = (x * .84, y * .86, z * .88)
         stem(f"{name} petiole", (start, bend, shoulder, at), .029, petiole, crown, (1, .90, .69, .50))
-        blade = leaf(crown, name, at, toward, facing, length, width, index / 2.8, pigment_material, upper, lower)
+        blade = leaf(crown, name, at, toward, facing, length, width, index / 2.8, pigment_material, upper, lower,
+                     unfurling=name == "Young wine leaf")
         shaped_inlay(f"{name} petiole joint", (0, 0, .006), (.023, .017, .033), petiole, blade)
         blades.append(blade)
 
@@ -262,6 +272,17 @@ def main():
             camera.rotation_euler = (aim - camera.location).to_track_quat("-Z", "Y").to_euler()
             scene.render.filepath = str((args.review / f"peacock-plant-{view}.png").resolve())
             bpy.ops.render.render(write_still=True)
+        young = bpy.data.objects["Young wine leaf pulvinus"]
+        # Isolate the organ for the close-up; the three whole-plant views show its placement.
+        for obj in root.children_recursive:
+            if obj.type in {"MESH", "CURVE"} and not obj.name.startswith("Young wine leaf"):
+                obj.hide_render = True
+        aim = young.matrix_world @ Vector((0, 0, .34))
+        camera.data.ortho_scale = 1.12
+        camera.location = aim + young.matrix_world.to_quaternion() @ Vector((1.3, 3.5, .6))
+        camera.rotation_euler = (aim - camera.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = str((args.review / "peacock-plant-unfurling.png").resolve())
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":

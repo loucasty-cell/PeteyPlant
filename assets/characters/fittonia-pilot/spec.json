@@ -1,0 +1,41 @@
+{
+  "id": "fittonia-pilot",
+  "speciesId": "Fittonia albivenis",
+  "acceptedName": "Fittonia albivenis",
+  "commonName": "Pink-vein Nerve Plant",
+  "rank": "species",
+  "version": 1,
+  "archetype": "compact_terrestrial_bush",
+  "status": "AUTHORED",
+  "visualReview": "awaiting-owner-review",
+  "source": "assets/characters/fittonia-pilot/source/fittonia-pilot.blend",
+  "runtime": "assets/characters/fittonia-pilot/runtime/fittonia-pilot.glb",
+  "thumbnail": "assets/characters/fittonia-pilot/runtime/fittonia-pilot-preview.webp",
+  "identitySources": [
+    "https://powo.science.kew.org/taxon/105033-2",
+    "https://plants.ces.ncsu.edu/plants/fittonia-albivenis/"
+  ],
+  "provenance": "Original parametric geometry and texture art with Cycles-baked occlusion. Morph is illustrative.",
+  "clips": [
+    "Idle",
+    "Notice",
+    "Curious",
+    "Concerned",
+    "Relieved",
+    "Celebrate"
+  ],
+  "morphTargets": [
+    "wilt_droop"
+  ],
+  "glbBytes": 835652,
+  "triangles": 9152,
+  "runtimePrimitives": 2,
+  "textureDimensions": [
+    1024,
+    1024
+  ],
+  "textureFormat": "WebP",
+  "textureEncoding": "Blender glTF exporter, WebP quality 92",
+  "externalOptimizer": null,
+  "blender": "5.2.2 LTS"
+}

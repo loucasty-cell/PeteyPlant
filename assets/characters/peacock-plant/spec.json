@@ -4,7 +4,7 @@
   "acceptedName": "Goeppertia makoyana",
   "rank": "species",
   "version": 1,
-  "design": "Eight ovate leaves with paired feather markings, pale green upper surfaces, burgundy undersides, and articulated petiole joints above a rounded plum ceramic pot",
+  "design": "Seven open patterned blades and one unfurling young blade, with burgundy reverses and eight articulated petiole joints above a rounded plum ceramic pot",
   "morphologySources": [
     "https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/",
     "https://www.nparks.gov.sg/florafaunaweb/flora/1/7/1754"
@@ -17,6 +17,6 @@
   "visualReview": "rendered front, three-quarter, side and rear; awaiting owner review",
   "provenance": "Original Blender geometry, vertex pigments, ceramics and authored keyframes. Botanical references informed foliage and growth habit.",
   "blender": "5.2.2 LTS",
-  "glbBytes": 1204000,
+  "glbBytes": 1180132,
   "triangles": 43500
 }

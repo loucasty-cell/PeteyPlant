@@ -5,7 +5,7 @@
   "commonName": "Split-Leaf Philodendron",
   "rank": "species",
   "version": 1,
-  "design": "A self-heading rosette with deeply pinnatifid, broad leaves.",
+  "design": "A compact crown supports seven long petioles with deeply lobed blades, staggered sinuses and raised lower midribs.",
   "source": "assets/characters/split-leaf-philodendron/source/split-leaf-philodendron.blend",
   "runtime": "frontend/public/characters/split-leaf-philodendron-v1.glb",
   "thumbnail": "frontend/public/characters/split-leaf-philodendron-v1-preview.webp",
@@ -21,12 +21,12 @@
   "visualReview": "awaiting-owner-review",
   "provenance": "Original Blender geometry, materials, and keyframes.",
   "blender": "5.2.2 LTS",
-  "glbBytes": 459028,
-  "triangles": 20486,
+  "glbBytes": 642984,
+  "triangles": 25262,
   "fallback": 0,
-  "stageScale": 0.9883,
+  "stageScale": 0.9745,
+  "runtimePrimitives": 14,
   "identitySources": [
     "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A77306988-1/general-information"
-  ],
-  "runtimePrimitives": 25
+  ]
 }

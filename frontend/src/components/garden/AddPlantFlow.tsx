@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import {
   gardenApi,
+  gardenPlacementLabel,
   type Drainage,
   type GardenPlant,
   type GardenSpecies,
@@ -11,6 +12,36 @@ import { FLAGSHIP_SPECIES_MANIFEST } from '../../lib/three/speciesAssetRegistry'
 import { BotanicalThumbnail } from '../../lib/three/BotanicalThumbnails';
 
 export const DRAFT_KEY = 'petey-plant-draft-v1';
+
+function SpeciesChoice({ species, onChoose }: { species: GardenSpecies; onChoose: (species: GardenSpecies) => void }) {
+  const badgeId = `advice-${species.id.replace(/[^a-z0-9]/gi, '-')}`;
+  const placement = gardenPlacementLabel(species.placement);
+  return (
+    <div className="petey-stack gap-1">
+      <button
+        type="button"
+        className="petey-plant-card text-left w-full"
+        aria-describedby={species.advice_status || placement ? badgeId : undefined}
+        onClick={() => onChoose(species)}
+      >
+        <div className="petey-plant-card-head">
+          <BotanicalThumbnail speciesId={species.id} size={48} />
+          <div className="min-w-0">
+            <strong className="block truncate text-body text-[#202923]">{species.name}</strong>
+            <span className="petey-scientific block truncate">{species.acceptedName ?? species.id}</span>
+          </div>
+        </div>
+      </button>
+      {(species.advice_status || placement) && (
+        <span id={badgeId} className="text-caption px-1 text-[#526156]" data-advice-status={species.advice_status}>
+          {placement && <strong className="block">{placement}</strong>}
+          {species.advice_status === 'verified' && 'Verified watering guide'}
+          {species.advice_status === 'none' && 'Identity only (manual checks)'}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function AddPlantFlow({
   catalog,
@@ -34,10 +65,21 @@ export function AddPlantFlow({
   const [busy, setBusy] = useState(false);
   const submitLock = useRef(false);
 
-  const search = query.trim().toLowerCase();
+  const search = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const flagshipIds = useMemo(() => new Set(FLAGSHIP_SPECIES_MANIFEST.map((m) => m.speciesId)), []);
   const results = useMemo(() => {
-    const filtered = catalog.filter((sp) => `${sp.name} ${sp.id}`.toLowerCase().includes(search));
+    const filtered = catalog.filter((species) => {
+      if (species.discoverability === 'saved_only') return false;
+      if (!search) return species.discoverability !== 'search_only' && species.placement !== 'outdoor_warning';
+      const matches = (name: string) => name.toLowerCase().includes(search);
+      const identities = [species.id, species.acceptedName ?? '', species.cultivar, ...(species.aliases ?? [])];
+      if (species.discoverability === 'search_only') {
+        const lead = catalog.find((entry) => species.pickerGroup && entry.pickerGroup === species.pickerGroup
+          && entry.discoverability === undefined);
+        return identities.some(matches) && !(lead && [lead.name, lead.id].some(matches));
+      }
+      return [species.name, ...identities].some(matches);
+    });
     return [...filtered].sort((a, b) => {
       const aVerified = a.advice_status === 'verified' ? 0 : 1;
       const bVerified = b.advice_status === 'verified' ? 0 : 1;
@@ -50,6 +92,8 @@ export function AddPlantFlow({
       return a.name.localeCompare(b.name);
     });
   }, [catalog, search, flagshipIds]);
+  const selectedSpecies = catalog.find((species) => species.id === draft.species_id);
+  const selectedPlacement = gardenPlacementLabel(selectedSpecies?.placement);
 
   useEffect(() => {
     try {
@@ -110,8 +154,9 @@ export function AddPlantFlow({
         <p className="petey-page-sub">
           {step === 'species'
             ? 'Start with a real houseplant you already care for.'
-            : draft.species_id ?? 'Unidentified houseplant — you can update species details later.'}
+            : (selectedSpecies?.acceptedName ?? draft.species_id) ?? 'Unidentified houseplant — you can update species details later.'}
         </p>
+        {step === 'details' && selectedPlacement && <p className="petey-body-muted">{selectedPlacement}</p>}
       </header>
 
       {step === 'species' ? (
@@ -128,32 +173,20 @@ export function AddPlantFlow({
 
           <div className="petey-garden-grid">
             {results.map((species) => {
-              const badgeId = `advice-${species.id.replace(/[^a-z0-9]/gi, '-')}`;
-              const verifiedAdvice = species.advice_status === 'verified';
+              const alternates = search && species.pickerGroup && species.discoverability === undefined
+                ? catalog.filter((entry) => entry.pickerGroup === species.pickerGroup
+                    && entry.discoverability === 'search_only' && !results.includes(entry))
+                : [];
               return (
                 <div key={species.id} className="petey-stack gap-1">
-                  <button
-                    type="button"
-                    className="petey-plant-card text-left w-full"
-                    aria-describedby={species.advice_status ? badgeId : undefined}
-                    onClick={() => choose(species)}
-                  >
-                    <div className="petey-plant-card-head">
-                      <BotanicalThumbnail speciesId={species.id} size={48} />
-                      <div className="min-w-0">
-                        <strong className="block truncate text-body text-[#202923]">{species.name}</strong>
-                        <span className="petey-scientific block truncate">{species.id}</span>
-                      </div>
-                    </div>
-                  </button>
-                  {species.advice_status && (
-                    <span
-                      id={badgeId}
-                      className="text-caption px-1 text-[#526156]"
-                      data-advice-status={species.advice_status}
-                    >
-                      {verifiedAdvice ? 'Verified watering guide' : 'Identity only (manual checks)'}
-                    </span>
+                  <SpeciesChoice species={species} onChoose={choose} />
+                  {alternates.length > 0 && (
+                    <details className="petey-stack gap-1">
+                      <summary className="cursor-pointer text-caption px-1">Other {species.name} species</summary>
+                      {alternates.map((alternate) => (
+                        <SpeciesChoice key={alternate.id} species={alternate} onChoose={choose} />
+                      ))}
+                    </details>
                   )}
                 </div>
               );

@@ -2,6 +2,8 @@
 
 This is the shared model folder. Open the editable Blender file for geometry, materials, animation controls and studio camera. The nearby spec links the runtime GLB and transparent WebP preview. For every future model, save its Blender file under `assets/characters/<asset-id>/source/`, create its spec, and update this index. Use the [export and QA workflow](../../tools/blender/README.md).
 
+The [Fittonia pilot source](fittonia-pilot/source/fittonia-pilot.blend), [GLB and preview](fittonia-pilot/runtime/) and [spec](fittonia-pilot/spec.json) are available for the Yangon review. It can be exercised in the [Garden browser fixture](../../frontend/verification/yangon-companion.mjs).
+
 | Botanical identity | Blender source | Asset spec |
 | --- | --- | --- |
 | Streptocarpus ionanthus | [Open african-violet](<african-violet/source/african-violet.blend>) | [Spec](african-violet/spec.json) |

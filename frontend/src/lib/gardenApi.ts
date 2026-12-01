@@ -8,6 +8,16 @@ export interface GardenSpecies {
   name: string;
   cultivar: string;
   advice_status?: 'verified' | 'none';
+  acceptedName?: string;
+  aliases?: string[];
+  pickerGroup?: string;
+  placement?: 'indoor' | 'bright_balcony' | 'outdoor_warning';
+  discoverability?: 'search_only' | 'saved_only';
+}
+
+export function gardenPlacementLabel(placement?: GardenSpecies['placement']): string | undefined {
+  if (placement === 'outdoor_warning') return 'Outdoor or specialist setup';
+  if (placement === 'bright_balcony') return 'Bright window or sheltered balcony';
 }
 
 export interface PlantDraft {

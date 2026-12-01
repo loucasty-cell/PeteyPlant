@@ -8,7 +8,7 @@ The [current build week](docs/connect/MASTER_PLAN.md#current-build-week--novembe
 
 The [engineering integrity plan](docs/connect/ENGINEERING_INTEGRITY.md) maps the new engineering and ML work to each week, with a feature-to-test map and [GitHub software workflow](.github/workflows/project-connect.yml). Week 1 automation runs the existing 648-case watering matrix and CPU ONNX release-denial fixtures. Next, obtain a reviewed private indoor corpus and verify its group isolation before any new baseline, and resume the first three remaining botanical models in parallel with that evidence collection.
 
-The [botanical detail plan](docs/botanical-art-plan.md) records 38 deeper passes across the original 58 models, including Areca Palm, plus two new models. All 60 have editable Blender sources, animated GLBs and transparent previews. [PLANS.md](PLANS.md) records verification and remaining work.
+The [botanical detail plan](docs/botanical-art-plan.md) records 40 deeper passes across the original 58 models, including Peacock Plant and Split-Leaf Philodendron, plus two new models. All 60 have editable Blender sources, animated GLBs and transparent previews. [PLANS.md](PLANS.md) records verification and remaining work.
 
 Continue in `C:/Users/ASUS/Downloads/PeteyPlant`. Project Connect started on the verified GitHub `main` commit `a6a790a`. Check `git status --short -b` and GitHub `main` before carrying the current work forward. The original V4/V5 stash remains available as a reference.
 
@@ -28,7 +28,7 @@ The app uses the existing single live Three.js stage and lazy WebP thumbnails on
 
 ## Verification commands
 
-Run FastAPI from `backend` against a disposable SQLite database, for example on port 18148. Set `PETEY_BACKEND_URL=http://127.0.0.1:18148` for Vite preview or dev and `PETEY_BROWSER_CHANNEL=msedge` for local Edge. The default character journey covers 22 representatives. Set `PETEY_TEST_EXPANSION=1` for the full 60-model journey.
+Run FastAPI from `backend` against a disposable SQLite database, for example on port 18148. Set `PETEY_BACKEND_URL=http://127.0.0.1:18148` for Vite preview or dev and `PETEY_BROWSER_CHANNEL=msedge` for local Edge. The default character journey covers 23 representatives. Set `PETEY_TEST_EXPANSION=1` for the full 60-model journey.
 
 ```text
 python tools/blender/sync_expansion_registry.py
@@ -44,6 +44,10 @@ node tools/slop-audit.mjs
 Run `python -m pytest -q` in `backend` and `npm test`, `npm run build` and `npm run verify:contrast` in `frontend`.
 
 Checkup now binds advice to the plant species and drainage as well as the care history. Garden automatically migrates SQLite v0–v2 to v3. Preserve a v2 database backup before deploying over existing data. A rollback to the earlier backend requires that backup because it rejects the newer schema.
+
+## Yangon expansion
+
+Use the [Yangon work packages in Project Connect](docs/connect/MASTER_PLAN.md#yangon-botanical-expansion) and the [botanical expansion gate](docs/connect/YANGON_BOTANICAL_EXPANSION.md). Confirm Garden identifiers before creating more Blender variants. Keep placement and botanical sourcing in the catalog, and keep unmeasured room conditions out of care decisions. The app stage is already React Three Fiber. Verify the candidate's released geometry, texture memory and named care poses in that stage before increasing the model count.
 
 ## Work still open
 
@@ -72,3 +76,5 @@ Review artifacts are under `C:/Users/ASUS/Documents/Codex/2026-11-23/help-me-set
 - **Honest UI & structural split:** Removed the permissive preview `'ready'` fallback, gated `PeteyLens` camera/upload on backend availability, replaced `crypto.randomUUID()` / `AbortSignal.any()`, split [GardenApp.tsx](frontend/src/components/garden/GardenApp.tsx) into focused shell/view/hook modules and extracted [frontend/src/lib/weather/themes.ts](frontend/src/lib/weather/themes.ts), aligned `DEV_PREVIEW_SPECIES`, and fixed `CheckupDialog` + `PeteyLens` heading styling.
 - **3D polish & showcase:** Rebuilt Monstera lateral veins in [tools/blender/build_monstera.py](tools/blender/build_monstera.py), added dual saucer+pot contact shadows + aligned rim lighting in [InteractivePlantStage.tsx](frontend/src/components/garden/InteractivePlantStage.tsx), tuned camera presets in [speciesAssetRegistry.ts](frontend/src/lib/three/speciesAssetRegistry.ts), regenerated all `8` captures in [docs/images](docs/images), and kept `docs/flight_readiness.json` (`NO-GO`) intact.
 - **Open work remaining:** Real indoor-plant Lens dataset + held-out run (`backend/LENS.md`), physical mobile GPU/battery profiling, `64`-species expansion + cultivar variants, quantitative `mL` watering engine fields + background Web Push, live Google Weather quota verification, and owner visual art approval.
+
+The November 30 checkpoint delivers 105 catalog identities, two updated original companions and an unpublished Fittonia pilot. Review the [measured pilot](docs/connect/YANGON_BOTANICAL_EXPANSION.md#november-30-build-checkpoint) in the real Garden fixture. Check the half-wilt overlap, visual identity and graphics memory on a physical phone before promotion. Next Yangon reference is the hydroponic Lucky Bamboo cane. Eight cultivar finishes and seven further builder families are still queued. [This week's priorities](docs/connect/MASTER_PLAN.md#current-build-week--november-30december-6-2026) also cover returning owners and Lens evidence intake.

@@ -192,9 +192,6 @@ def width_at(t, shape):
         spread = math.sin(math.pi*t**.65)**.74
         if shape == 'arrow':
             spread *= 1.22-.55*t
-    elif shape == 'tree':
-        scallop = (.5+.5*math.cos(TAU*(t*5.15-.24)))**.78
-        spread *= (1-.68*scallop*(math.sin(math.pi*t)**.44))
     elif shape == 'spathe':
         spread = math.sin(math.pi*t**.88)**.90
     elif shape == 'obovate':
@@ -221,7 +218,7 @@ def blade(parent, name, origin, direction, facing, length, half_width, style, se
     elif incisions or pattern == 'cream-flame':
         rows, columns = 34, 14
     elif shape == 'tree':
-        rows, columns = 26, 16
+        rows, columns = 56, 10
     else:
         rows, columns = (13, 10) if length < .52 else (18, 12)
     vertices, faces, pigments, index_map = [], [], [], {}
@@ -239,6 +236,11 @@ def blade(parent, name, origin, direction, facing, length, half_width, style, se
                 u = 2*col/columns-1
                 width = half_width*width_at(t,shape)
                 width *= 1 + .036*math.sin(15*t+u+seed)
+                if shape == 'tree':
+                    # Deep sinuses vary across the midrib and shorten towards the tip.
+                    phase = t * 5.5 - .24 + .055 * math.sin(seed + t * 8) + .10 * u
+                    sinus = (.5 + .5 * math.cos(TAU * phase)) ** 1.45
+                    width *= 1 - .83 * sinus * math.sin(math.pi*t) ** .44
                 if pattern in ('silver-veins', 'silver-mottle', 'heartleaf-veins', 'peperomia-cuticle'):
                     width *= 1 + .16 * u * math.sin(seed + t * 2.1)
                 if incisions:
@@ -250,6 +252,8 @@ def blade(parent, name, origin, direction, facing, length, half_width, style, se
                 lamina = fold*u*u*math.sin(math.pi*t)+wave+bend*t*t
                 petiole_lobe = .51 if shape == 'arrow' else .27 if shape == 'heart' else 0
                 lobe = petiole_lobe*math.exp(-((t-.15)/.14)**2)*abs(u)**1.7
+                if shape == 'tree':
+                    lobe = -.16 * abs(u) ** 1.6 * width / half_width
                 ribs = .009*u*u*math.sin(t*44+u*4)*math.sin(math.pi*t) if pattern == 'veins' else 0
                 if pattern in ('silver-veins', 'velvet-veins'):
                     midrib, lateral = leaf_veins(t, u, seed, velvet=pattern == 'velvet-veins')
@@ -578,7 +582,10 @@ def silver(parent):
 
 
 def split_leaf(parent):
-    rosette(parent,'Split-Leaf Philodendron',('tree','plain',FOREST,-.13,.062,.013),
+    crown = material('Self-heading green crown','566c42',.55)
+    tube(parent, 'Short crown between petiole bases',
+         [(0,0,-.065),(0,0,.018),(.006,.004,.094)], .096, crown, 12, taper=(.90,1,.68))
+    rosette(parent,'Split-Leaf Philodendron',('tree','pinnate',FOREST,-.13,.047,.006),
             [(1.0,.43),(.98,.46),(1.04,.44),(.91,.39),(.86,.38),(.77,.42),(.76,.35)],.28,.82,.55,.4)
 
 
@@ -739,7 +746,7 @@ MODELS = [dict(id=slug,species=species,common=common,note=note,build=builder,fal
     ('swiss-cheese-vine','Monstera adansonii','Swiss Cheese Vine','Narrow climbing leaves with enclosed paired fenestrations and aerial roots.',swiss,0),
     ('mini-monstera','Rhaphidophora tetrasperma','Mini Monstera','Flexuous vine with scarred nodes, attached aerial roots, entire young leaves, and staggered marginal splits.',mini,0),
     ('silver-monstera','Monstera siltepecana','Silver Monstera','Unequal juvenile blades with dark reticulate veins on satin silver fields and connected climbing nodes.',silver,0),
-    ('split-leaf-philodendron','Thaumatophyllum bipinnatifidum','Split-Leaf Philodendron','A self-heading rosette with deeply pinnatifid, broad leaves.',split_leaf,0),
+    ('split-leaf-philodendron','Thaumatophyllum bipinnatifidum','Split-Leaf Philodendron','A compact crown supports seven long petioles with deeply lobed blades, staggered sinuses and raised lower midribs.',split_leaf,0),
     ('chinese-evergreen','Aglaonema commutatum','Chinese Evergreen','A silver-splashed lanceolate clump with deep green margins.',aglaonema,7),
     ('dieffenbachia','Dieffenbachia seguine','Dieffenbachia','Scarred upright cane with attached sheathing petioles and broad cream-variegated leaves.',dieffenbachia,7),
     ('flamingo-flower','Anthurium andraeanum','Flamingo Flower','Glossy heart foliage with rose-red heart-shaped spathes and projecting golden spadices.',anthurium,1),

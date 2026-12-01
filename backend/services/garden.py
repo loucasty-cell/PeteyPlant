@@ -11,6 +11,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, UUID4
 
 from data.seed_10k_species import SPECIES
+from data.yangon_catalog import YANGON_PLANTS, garden_metadata
 from services.care_policy import (
     AssessmentInput, AssessmentResult, CHECKUP_MAX_AGE, CheckupContext, DRAINAGE,
     SOIL_RECHECK_DELAY, assess_watering, validate_watering,
@@ -24,8 +25,10 @@ GARDEN_IDENTITIES = {
     "Alocasia micholitziana": "Green Velvet Alocasia",  # Kew: 84208-1
     "Begonia maculata": "Polka Dot Begonia",  # Kew: 105130-1
     "Ceropegia woodii": "String of Hearts",  # Kew: 95848-1
+    "Ludisia discolor": "Jewel Orchid",  # Kew: 641773-1
     "Schlumbergera truncata": "Thanksgiving Cactus",  # Kew: 229597-2
     "Syngonium podophyllum": "Arrowhead Plant",  # Kew: 89152-1
+    **{key: entry["name"] for key, entry in YANGON_PLANTS.items()},
 }
 CARE_KIND = Literal["dry", "moist", "unsure", "watered"]
 SCHEMA_VERSION = 3
@@ -322,17 +325,21 @@ def plant_view(plant, history, timestamp):
 
 @router.get("/species")
 def garden_species():
-    entries = [
-        {
+    entries = []
+    for species in SPECIES:
+        metadata = garden_metadata(species.scientific_name)
+        aliases = dict.fromkeys((*metadata.get("aliases", ()), *(species.verified_common_names or ())))
+        if aliases:
+            metadata["aliases"] = [alias for alias in aliases if alias.casefold() != species.common_name.casefold()]
+        entries.append({
             "id": species.scientific_name,
             "name": species.common_name,
             "cultivar": species.cultivar,
             "advice_status": "verified" if verified_care_source(species) else "none",
-        }
-        for species in SPECIES
-    ]
+            **metadata,
+        })
     entries.extend(
-        {"id": key, "name": name, "cultivar": "", "advice_status": "none"}
+        {"id": key, "name": name, "cultivar": "", "advice_status": "none", **garden_metadata(key)}
         for key, name in GARDEN_IDENTITIES.items()
         if key not in SpeciesCatalog
     )

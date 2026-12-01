@@ -27,7 +27,7 @@ import {
   Pencil,
   ShieldAlert,
 } from 'lucide-react';
-import type { CareKind, Drainage, GardenPlant, GardenSpecies, PlantUpdate } from '../../lib/gardenApi';
+import { gardenPlacementLabel, type CareKind, type Drainage, type GardenPlant, type GardenSpecies, type PlantUpdate } from '../../lib/gardenApi';
 import { soilCheckCalendar } from '../../lib/soilCheckCalendar';
 import { formatWeatherReading, type LiveWeatherState } from '../../lib/weatherService';
 import type {
@@ -102,6 +102,8 @@ export function PlantDetailProfile({
   onUpdatePlant,
 }: PlantDetailProfileProps) {
   const { entry, exactMatch } = resolveSpeciesAsset(plant.species_id);
+  const catalogSpecies = catalog.find((species) => species.id === plant.species_id);
+  const placement = gardenPlacementLabel(catalogSpecies?.placement);
   const [editingDetails, setEditingDetails] = useState(false);
   const [editSpeciesId, setEditSpeciesId] = useState<string>(plant.species_id ?? '');
   const [editDrainage, setEditDrainage] = useState<Drainage>(plant.drainage);
@@ -185,9 +187,10 @@ export function PlantDetailProfile({
               {plant.name}
             </h1>
             <p className="petey-scientific mt-0.5">
-              {plant.species_id ?? 'Unidentified species'}
+              {catalogSpecies?.acceptedName ?? plant.species_id ?? 'Unidentified species'}
               {plant.common_name ? ` · ${plant.common_name}` : ''}
             </p>
+            {placement && <p className="text-body font-semibold m-0 mt-1">{placement}</p>}
             <p className="text-caption text-[#5C6D62] mt-1.5 flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               {intel.lastObservationAt
@@ -322,11 +325,16 @@ export function PlantDetailProfile({
                     onChange={(event) => setEditSpeciesId(event.target.value)}
                   >
                     <option value="">Unidentified species</option>
-                    {catalog.map((sp) => (
-                      <option key={sp.id} value={sp.id}>
-                        {sp.name} ({sp.id}){sp.advice_status === 'verified' ? ' — Verified care' : ''}
-                      </option>
-                    ))}
+                    {catalog.filter((sp) => sp.discoverability !== 'saved_only' || sp.id === plant.species_id).map((sp) => {
+                      const placementLabel = gardenPlacementLabel(sp.placement);
+                      return (
+                        <option key={sp.id} value={sp.id}>
+                          {sp.name} ({sp.acceptedName ?? sp.id})
+                          {placementLabel && ` · ${placementLabel}`}
+                          {sp.advice_status === 'verified' ? ' · Verified care' : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </label>
 

@@ -103,13 +103,14 @@ function SceneAtmosphereRig({ theme, enableFog, contextLost }: {
 }
 
 function AuthoredCompanion({
-  asset, entry, clips, mood, animationState, playCount, reactionKind, reduced, castShadow, onPet,
+  asset, entry, clips, mood, animationState, posturePreset, playCount, reactionKind, reduced, castShadow, onPet,
 }: {
   asset: LoadedGltfAsset;
   entry: SpeciesAssetManifestEntry;
   clips: NonNullable<SpeciesAssetManifestEntry['authoredClips']>;
   mood: PalMood;
   animationState: CompanionAnimationId;
+  posturePreset?: PosturePreset;
   playCount: number;
   reactionKind: 'pet' | 'water';
   reduced: boolean;
@@ -119,6 +120,17 @@ function AuthoredCompanion({
   const { gl, invalidate } = useThree();
   const mixer = useMemo(() => new THREE.AnimationMixer(asset.scene), [asset.scene]);
   const animations = useMemo(() => new Map(asset.animations.map(clip => [clip.name, clip])), [asset.animations]);
+  const wiltTargets = useMemo(() => {
+    const targets: { weights: number[]; index: number }[] = [];
+    asset.scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh) || !object.morphTargetInfluences) return;
+      const index = object.morphTargetDictionary?.wilt_droop;
+      if (index !== undefined) targets.push({ weights: object.morphTargetInfluences, index });
+    });
+    return targets;
+  }, [asset.scene]);
+  // The care presentation already distinguishes droop from urgency and wet-mix holds.
+  const wilt = posturePreset === 'thirsty_droop' ? 1 : 0;
   const lastPlayCount = useRef(playCount);
   const activeReaction = useRef<{ action: THREE.AnimationAction; after: THREE.AnimationAction } | null>(null);
   const idleName = (mood === 'curious' || mood === 'concerned' || mood === 'relieved' ? clips.moods[mood] : undefined) ?? clips.idle;
@@ -171,6 +183,12 @@ function AuthoredCompanion({
     };
   }, [animations, animationState, clips, idleName, invalidate, mixer, playCount, reactionKind, reduced]);
 
+  useEffect(() => {
+    if (!reduced || wiltTargets.length === 0) return;
+    for (const { weights, index } of wiltTargets) weights[index] = wilt;
+    invalidate();
+  }, [invalidate, reduced, wilt, wiltTargets]);
+
   useFrame((_, delta) => {
     if (reduced) return;
     mixer.update(Math.min(delta, 0.08));
@@ -180,6 +198,9 @@ function AuthoredCompanion({
       reaction.action.stop();
       reaction.after.play();
       mixer.update(0);
+    }
+    for (const { weights, index } of wiltTargets) {
+      weights[index] = THREE.MathUtils.damp(weights[index], wilt, 6, Math.min(delta, 0.08));
     }
   });
 
@@ -230,7 +251,7 @@ function SpeciesCompanionNode({
 
   if (loadedGltf && authoredClips) {
     return <AuthoredCompanion asset={loadedGltf} entry={entry} clips={authoredClips} mood={mood}
-      animationState={animationState} playCount={playCount} reactionKind={reactionKind}
+      animationState={animationState} posturePreset={posturePreset} playCount={playCount} reactionKind={reactionKind}
       reduced={reduced} castShadow={castShadow} onPet={onPet} />;
   }
 

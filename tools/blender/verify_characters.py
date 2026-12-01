@@ -142,6 +142,34 @@ def verify_spider_plant(scene):
         assert len({tuple(round(channel, 3) for channel in sample.color) for sample in colors.data}) > 40
 
 
+def verify_peacock(scene):
+    crown = scene.objects["Canopy tilt control"]
+    pivots = [obj for obj in crown.children if obj.name.endswith(" pulvinus")]
+    assert len(pivots) == 8
+    for pivot in pivots:
+        name = pivot.name.removesuffix(" pulvinus")
+        stalk = scene.objects[f"{name} petiole"]
+        tip = stalk.data.splines[0].bezier_points[-1].co
+        assert (stalk.matrix_world @ tip - pivot.matrix_world.translation).length < 1e-5
+        assert scene.objects[name].parent == pivot
+    blade = scene.objects["Young wine leaf"].data
+    middle = [v.co for v in blade.vertices if .32 < v.co.z < .38]
+    depth = max(v.y for v in middle) - min(v.y for v in middle)
+    width = max(v.x for v in middle) - min(v.x for v in middle)
+    assert depth > .44 * width, "Young blade lost its rolled profile"
+
+
+def verify_split_leaf(scene):
+    crown = scene.objects["Short crown between petiole bases"]
+    for number in range(1, 8):
+        stalk = scene.objects[f"Split-Leaf Philodendron petiole {number}"]
+        blade = scene.objects[f"Split-Leaf Philodendron lamina {number}"]
+        assert stalk.parent == blade.parent == crown.parent
+        start, tip = [v.co for v in stalk.data.vertices[-2:]]
+        assert (start.x ** 2 + start.y ** 2) ** .5 < .096 and -.065 < start.z < .094
+        assert min((v.co - tip).length for v in blade.data.vertices) < .025
+
+
 def verify_areca_palm(scene):
     crown = scene.objects["Palm cane performance"]
     cane_tips = []
@@ -240,6 +268,10 @@ def main():
                 verify_spider_plant(scene)
             if spec["id"] == "areca-palm":
                 verify_areca_palm(scene)
+            if spec["id"] == "peacock-plant":
+                verify_peacock(scene)
+            if spec["id"] == "split-leaf-philodendron":
+                verify_split_leaf(scene)
             if spec["id"] == "venus-flytrap":
                 verify_flytrap(scene)
         except AssertionError as error:

@@ -116,7 +116,7 @@ Each row is keyed by the editable asset ID. Where the column names a root or bra
 - For each of the 58, record **references attached → model revised → front/back/macro reviewed → runtime export verified**. For art review check recognizable silhouette without the name, documented pigment placement and face difference, continuous joints in orbit, and credible growth at the soil line. Keep a known issue open if any check still fails.
 - Run the Blender source and Three.js asset verifiers. Preserve named clips and their Idle seam, keep each GLB at or below 2,000,000 bytes and 50,000 triangles, and each preview at or below 100,000 bytes. Log geometry and primitive deltas. Keep a single live canvas and keep shelf portraits lazy.
 - Capture the motion and reduced-motion paths at phone and desktop widths, including missing GLB and WebGL loss. On a physical phone, measure render frame time and GPU/thermal behavior for the eight benchmarks before shipping heavier maps broadly. Record the device, resolution, build and comparison under the same lighting and animation.
-- All 58 original companions have an authored source and runtime asset. The delivered tables track 38 deeper anatomy and surface passes. The other 20 original rows are the remaining detail backlog.
+- All 58 original companions have an authored source and runtime asset. The delivered tables track 40 deeper anatomy and surface passes. The other 18 original rows are the remaining detail backlog.
 
 
 ## Calibration assets delivered
@@ -147,8 +147,8 @@ Editable files, runtime exports and thumbnails are listed in the [shared charact
 
 ## Next production batches
 
-1. Continue with **Peacock Plant and Split-Leaf Philodendron**. Verify paired markings with a purple reverse and lobed blades grounded at a compact crown. The Areca Palm pass established attached, tapered pinnae on shared axes.
-2. Continue by growth habit. Pair one structural model with one pigment-heavy model for each review. Start with the 20 IDs in the remaining original roster. Work in small batches so the model builder, canonical exports, registry and stage captures land together. Each art agent owns distinct IDs and writes candidate builds to a separate folder before integration.
+1. Review the new **Peacock Plant and Split-Leaf Philodendron** renders alongside the saved Garden plant. Next originals are Fishbone Prayer Plant and Arrowhead Plant. The Areca Palm pass established attached, tapered pinnae on shared axes.
+2. Continue by growth habit. Pair one structural model with one pigment-heavy model for each review. Start with the 18 IDs in the remaining original roster. Work in small batches so the model builder, canonical exports, registry and stage captures land together. Each art agent owns distinct IDs and writes candidate builds to a separate folder before integration.
 3. Review remaining additions toward 64 exact models alongside the original detail backlog. Start by scoping Spineless Yucca's woody cane, spiral crown and smooth-edged leathery leaves. Keep the existing `Yucca elephantipes` Garden ID and record the accepted `Yucca gigantea` name in the spec. Choose other candidates for distinct architecture or documented cultivar differences. [Kew](https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A543700-1) · [NC State Extension](https://plants.ces.ncsu.edu/plants/yucca-gigantea/)
 
 ## Build and integrate one replica
@@ -215,9 +215,14 @@ Blender 5.2.2 reopened the saved source and checked frond-to-cane joins, blade r
 
 The plants use original editable geometry and vertex pigments supported by the GLB renderer. The Blender review uses front, side, rear and close views. Art is assigned only to the confirmed Garden ID.
 
-### Remaining roster · 20 detailed passes
+### November 30 original-roster detail passes
 
-arrowhead-plant, chinese-evergreen, cylindrical-snake, dragon-tree, fishbone-prayer-plant, flamingo-flower, kentia-palm, lady-palm, money-tree, monstera, peace-lily, peacock-plant, pothos, split-leaf-philodendron, stromanthe, wax-plant, weeping-fig, whale-fin, white-bird-of-paradise, zz-plant.
+- Peacock Plant has a longitudinally rolled young leaf with a burgundy reverse. Its seven open blades show the adult markings. Blender checks that all eight hinges meet their petioles and that the young blade retains a rolled cross-section. [Close render](images/peacock-review/peacock-plant-unfurling.png) · [NC State botanical reference](https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/)
+- Split-Leaf Philodendron has seven attached petioles around a short crown, staggered deep sinuses and modeled midrib relief. The source check measures the stalk-to-blade distance and the location of each stalk base within the crown. [Crown render](images/split-leaf-review/split-leaf-crown.png) · [Spec and source](../assets/characters/split-leaf-philodendron/spec.json)
+
+### Remaining roster · 18 detailed passes
+
+arrowhead-plant, chinese-evergreen, cylindrical-snake, dragon-tree, fishbone-prayer-plant, flamingo-flower, kentia-palm, lady-palm, money-tree, monstera, peace-lily, pothos, stromanthe, wax-plant, weeping-fig, whale-fin, white-bird-of-paradise, zz-plant.
 
 ### Next batch source checkpoint
 

@@ -46,6 +46,7 @@ jobs:
 
       - name: Build and check frontend contracts
         run: |
+          python tools/blender_plants/validate_glb.py assets/characters/fittonia-pilot/runtime/fittonia-pilot.glb --morph wilt_droop
           npm run build
           npm --prefix frontend test
           npm --prefix frontend run verify:contrast

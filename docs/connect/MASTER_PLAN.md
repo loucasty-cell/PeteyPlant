@@ -6,7 +6,7 @@ The [engineering integrity plan](ENGINEERING_INTEGRITY.md) adds the EI and ML wo
 
 ## Where the project stands
 
-- Garden has 60 exact authored companions, including new English Ivy and Venus Flytrap models. The original 58-model roster has 38 deeper botanical passes, including the refined Areca Palm. The next original-roster candidates are Peacock Plant and Split-Leaf Philodendron. [Botanical art plan](../botanical-art-plan.md)
+- Garden has 60 exact authored companions, including new English Ivy and Venus Flytrap models. The original 58-model roster has 40 deeper botanical passes, including Areca Palm, Peacock Plant and Split-Leaf Philodendron. Fishbone Prayer Plant and Arrowhead Plant are next in the original roster. [Botanical art plan](../botanical-art-plan.md)
 - Garden stores pot capacity, potting mix and confirmed Checkups. The rules hold watering on fresh wet mix or standing water evidence. Quantitative dosing awaits independent physical validation. See [the frontend handoff](../../FRONTEND_HANDOFF.md) and [care policy](../../backend/services/care_policy.py).
 - Lens still requires an independent rights-reviewed indoor corpus, a frozen holdout and a qualifying artifact on representative hardware. The [Lens interface and bundle contract](../../backend/LENS.md), [pipeline](../../backend/lens_pipeline/README.md) and [release report](../FLIGHT_READINESS_REPORT.md) own those details.
 - The first owner workflow to validate is returning to a specific pot, checking the mix or saucer and recording one observation. Garden refreshes care on tab return, reconnect and care expiry. A confirmed future estimate can be exported as a one-time calendar event. [Owner research and pilot design](OWNER_RESEARCH.md)
@@ -19,10 +19,23 @@ Carry Week 1 verification forward and start Week 2 work that has its inputs. The
 | --- | --- | --- | --- |
 | 1 | PP-04/15/16 · Garden | Finish the returning-owner workflow. Refresh the saved decision, offer recovery after a failed read and export dated soil checks from current Garden data. | Browser test against disposable FastAPI/SQLite covers a second tab, a failed refresh, a successful retry and a downloaded inspection event. Existing Checkup, hold and care history checks still pass. |
 | 2 | PP-04/19/23 · Product and horticulture | Use the larger Garden nicknames and care headlines in the at-the-pot study. With consent and participants available, watch owners find the right plant and decide whether to inspect or wait. Compare with their usual routine. | Record attempts, unassisted completions, wrong-pot selections, interpretation of the next action and any instruction to water a known-wet pot. Keep the automated two-pot journey separate from household sessions. [Owner research](OWNER_RESEARCH.md) |
-| 3 | PP-01/10 · Integration and technical art | Use the Areca Palm pass as the next-batch reference. Continue with Peacock Plant and Split-Leaf Philodendron. Verify that a saved Garden plant and manually selected species resolve to the right companion. | Reference sheet, editable Blender source, close and rear views, budgeted animated GLB and the same identity on desktop and 375 px after reload. [Art plan](../botanical-art-plan.md) |
+| 3 | PP-01/10 · Integration and technical art | Use the Areca Palm pass as the next-batch reference. Review Peacock Plant and Split-Leaf Philodendron in the stage. Continue the Yangon pilot with Fittonia before expanding to Lucky Bamboo. Verify that a saved Garden plant and manually selected species resolve to the right companion. | Reference sheet, editable Blender source, close and rear views, budgeted animated GLB and the same identity on desktop and 375 px after reload. [Art plan](../botanical-art-plan.md) |
 | 4 | PP-05/07/18 · Data, Lens and independent QA | Use the intake runbook and source-isolation check. Assign the private source ledger and holdout to an evaluator. Review the separate scale and container measurement protocol before recording any pot measurements. | Rights and lineage recorded per source, no specimen overlap across splits, and nominated holdout sources stay in test. Physical results require consented, versioned measurements. [Evidence intake](EVIDENCE_INTAKE.md) |
 
 At the weekly review, compare completed owner tasks and failure reasons with the starting routine. Consider closed-app delivery if missed checks are the demonstrated barrier. Use the same evidence to choose between clearer plant selection, clearer care decisions and reminder delivery.
+
+## Yangon botanical expansion
+
+The Yangon work shares the existing Project Connect dependencies. The brief enumerates 20 plant entries and six cultivar families with eight named finishes. Keep both jewel Alocasias because their leaf relief and finish differ. The expansion can include cultivars, so its 20 entries are a count of Garden records.
+
+| Week | Package | Work and gate |
+| --- | --- | --- |
+| 1 · Catalog and placement | PP-01–05 | Audit the live Garden picker and save keys. Keep prior records loadable. Classify outdoor/specialist plants and brighter orchid placements. Use local climate records for seasonal context and independent plant sources for anatomy and care. Verify exact IDs, synonyms, pet-toxicity provenance and which entries are identity-only through the live API. |
+| 2 · Blender and living stage | PP-09–11 | Start with the common tier. Use Nerve Plant to verify the compact terrestrial template and a named wilt shape. Follow with the hydro cane, upright rosette, trailing vine, crawling rhizome, cactus, caudex and mounted epiphyte representatives. Require an editable scene, attached geometry, meter-scale rest pose, three-angle review, baked 1K PBR and a budget check on the shipped GLB. Queue cultivar finishes against the correct existing geometry. |
+| 3 · Care presentation | PP-12–17 | Validate care mechanics separately from the catalog. Exercise real pot observations, monsoon airflow and slow dry-down, hot-window stress and AC drafts. When an authored asset supports it, send the existing confirmed presentation state to the stage. Record evidence before activating a dormancy state, changing substrate or dosing policy, or showing a new symptom. |
+| 4 · Release | PP-18–24 | Test the saved identity, fallback, motion preference, cultivar isolation, and rapid plant switching on a phone. Record GPU/thermal measurements and recognized plant features. A desktop browser in a mobile viewport verifies layout and renderer behavior. Physical-device and local owner review are release dependencies. |
+
+Use the [Yangon build notes](YANGON_BOTANICAL_EXPANSION.md) for the catalog and asset acceptance details. Start each of the four phases after its preceding gate passes.
 
 ## Dependency and gap register
 
