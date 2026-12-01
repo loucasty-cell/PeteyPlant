@@ -36,10 +36,23 @@ def dimensions(payload, media_type):
             return 1 + (packed & 0x3FFF), 1 + ((packed >> 14) & 0x3FFF)
         require(chunk == b'VP8 ' and payload[23:26] == b'\x9d\x01\x2a', "Invalid embedded WebP frame")
         return tuple(value & 0x3FFF for value in struct.unpack_from('<HH', payload, 26))
-    if media_type == 'image/ktx2':
-        require(payload[:12] == b'\xabKTX 20\xbb\r\n\x1a\n', "Invalid embedded KTX2")
-        return struct.unpack_from('<II', payload, 20)
     raise ValueError(f"Unsupported PBR image format: {media_type}")
+
+
+def default_scene_nodes(doc):
+    nodes = doc['nodes']
+    scene_index = doc.get('scene', 0)
+    require(0 <= scene_index < len(doc['scenes']), "Invalid default scene")
+    pending = list(doc['scenes'][scene_index].get('nodes', []))
+    visited = set()
+    while pending:
+        index = pending.pop()
+        require(0 <= index < len(nodes), "Invalid scene node index")
+        require(index not in visited, "Default scene contains a repeated node")
+        visited.add(index)
+        node = nodes[index]
+        pending.extend(node.get('children', []))
+        yield node
 
 
 def validate(path, *, morph=None, sheen=False):
@@ -48,9 +61,9 @@ def validate(path, *, morph=None, sheen=False):
     require(size < 2_500_000, f"{size:,} bytes exceeds 2.5 MB")
     meshes = doc['meshes']
     accessors = doc['accessors']
-    instances = [meshes[node['mesh']] for node in doc['nodes'] if 'mesh' in node]
-    primitives = [primitive for mesh in instances for primitive in mesh['primitives']]
-    require(0 < len(primitives) <= 5, f"{len(primitives)} drawn primitives exceeds 5")
+    instances = [(node, meshes[node['mesh']]) for node in default_scene_nodes(doc) if 'mesh' in node]
+    primitives = [primitive for _, mesh in instances for primitive in mesh['primitives']]
+    require(0 < len(primitives) <= 5, f"{len(primitives)} drawn primitives outside the 1–5 target")
     triangles = 0
     for primitive in primitives:
         require(primitive.get('mode', 4) == 4, "Expected triangle topology")
@@ -65,24 +78,25 @@ def validate(path, *, morph=None, sheen=False):
     require(3_000 <= triangles <= 10_000, f"{triangles:,} triangles outside the 3,000–10,000 target")
 
     formats = set()
+    required_extensions = doc.get('extensionsRequired', [])
 
     def check_texture(texture):
         require(texture.get('texCoord', 0) == 0, "PBR texture does not use UV0")
         entry = doc['textures'][texture['index']]
-        sources = [entry['source']] if 'source' in entry else []
-        for name in ('EXT_texture_webp', 'KHR_texture_basisu'):
-            if name in entry.get('extensions', {}):
-                sources.append(entry['extensions'][name]['source'])
-        require(sources, "PBR texture has no image")
-        for index in sources:
-            image = doc['images'][index]
-            view = doc['bufferViews'][image['bufferView']]
-            start = view.get('byteOffset', 0)
-            end = start + view['byteLength']
-            require(view['buffer'] == 0 and 0 <= start < end <= len(payload), "Invalid embedded PBR image range")
-            media_type = image['mimeType']
-            require(dimensions(payload[start:end], media_type) == (1024, 1024), "PBR map is not 1024 × 1024")
-            formats.add(media_type.split('/')[1])
+        extensions = entry.get('extensions', {})
+        # Garden's GLTFLoader picks WebP before the core source and has no KTX2 decoder.
+        basisu = 'KHR_texture_basisu'
+        require(basisu not in extensions or basisu not in required_extensions, "Garden cannot decode required KTX2 textures")
+        source = extensions.get('EXT_texture_webp', entry)
+        require('source' in source, "PBR texture is missing a supported image source")
+        image = doc['images'][source['source']]
+        view = doc['bufferViews'][image['bufferView']]
+        start = view.get('byteOffset', 0)
+        end = start + view['byteLength']
+        require(view['buffer'] == 0 and 0 <= start < end <= len(payload), "Invalid embedded PBR image range")
+        media_type = image['mimeType']
+        require(dimensions(payload[start:end], media_type) == (1024, 1024), "PBR map is not 1024 × 1024")
+        formats.add(media_type.split('/')[1])
 
     has_sheen = False
     for index in {primitive['material'] for primitive in primitives}:
@@ -95,27 +109,29 @@ def validate(path, *, morph=None, sheen=False):
             check_texture(texture)
         has_sheen |= 'KHR_materials_sheen' in material.get('extensions', {})
     require(not sheen or has_sheen, "Requested velvet sheen extension is missing")
-    morphs = sorted({name for mesh in meshes for name in mesh.get('extras', {}).get('targetNames', [])})
-    if morph:
-        require(any(
-            morph in mesh.get('extras', {}).get('targetNames', []) and all(
-                len(primitive.get('targets', [])) > mesh['extras']['targetNames'].index(morph) and
-                'POSITION' in primitive['targets'][mesh['extras']['targetNames'].index(morph)]
-                for primitive in mesh['primitives']
-            ) for mesh in instances
-        ), f"Missing position morph {morph}")
-        for node in doc['nodes']:
-            if 'mesh' not in node:
-                continue
-            mesh = meshes[node['mesh']]
-            names = mesh.get('extras', {}).get('targetNames', [])
-            if morph in names:
-                weights = node.get('weights', mesh.get('weights', [0] * len(names)))
-                require(weights[names.index(morph)] == 0, f"{morph} must be neutral on load")
+    morphs = set()
+    for node, mesh in instances:
+        names = mesh.get('extras', {}).get('targetNames', [])
+        morphs.update(names)
+        if morph is None or morph not in names:
+            continue
+        morph_index = names.index(morph)
+        weights = node.get('weights', mesh.get('weights', [0] * len(names)))
+        require(len(weights) > morph_index and weights[morph_index] == 0, f"{morph} must be neutral on load")
+        for primitive in mesh['primitives']:
+            targets = primitive.get('targets', [])
+            require(len(targets) > morph_index and 'POSITION' in targets[morph_index], f"Missing position morph {morph}")
+            index = targets[morph_index]['POSITION']
+            require(0 <= index < len(accessors), f"{morph} references an invalid POSITION accessor")
+            target = accessors[index]
+            positions = accessors[primitive['attributes']['POSITION']]
+            require(target['type'] == 'VEC3' and target['count'] == positions['count'], f"{morph} POSITION accessor must match base vertices")
+    if morph is not None:
+        require(morph in morphs, f"Missing position morph {morph}")
 
     return {
         'triangles': triangles, 'draw_calls': len(primitives), 'glb_bytes': size,
-        'texture_formats': sorted(formats), 'sheen': has_sheen, 'morph_targets': morphs,
+        'texture_formats': sorted(formats), 'sheen': has_sheen, 'morph_targets': sorted(morphs),
         'size_warning': size > 1_500_000,
     }
 

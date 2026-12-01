@@ -173,7 +173,7 @@ export function AddPlantFlow({
 
           <div className="petey-garden-grid">
             {results.map((species) => {
-              const alternates = search && species.pickerGroup && species.discoverability === undefined
+              const alternates = species.pickerGroup && species.discoverability === undefined
                 ? catalog.filter((entry) => entry.pickerGroup === species.pickerGroup
                     && entry.discoverability === 'search_only' && !results.includes(entry))
                 : [];

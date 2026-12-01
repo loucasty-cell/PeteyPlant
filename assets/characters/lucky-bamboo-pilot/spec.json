@@ -1,0 +1,74 @@
+{
+  "id": "lucky-bamboo-pilot",
+  "speciesId": "Dracaena sanderiana",
+  "acceptedName": "Dracaena sanderiana",
+  "commonName": "Lucky Bamboo",
+  "rank": "species",
+  "version": 1,
+  "archetype": "upright_cane",
+  "status": "ANATOMY_STUDY",
+  "visualReview": "awaiting-owner-review",
+  "source": "assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend",
+  "buildScript": "tools/blender_plants/build_lucky_bamboo.py",
+  "reviewRender": "assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png",
+  "identitySources": [
+    "https://plants.ces.ncsu.edu/plants/dracaena-sanderiana/"
+  ],
+  "anatomySources": [
+    "https://extension.illinois.edu/houseplants/cuttings"
+  ],
+  "provenance": "Original procedural geometry and materials representing one illustrative water-grown cane. Submerged root placement follows the Yangon anatomy brief and the division between rooted and exposed nodes described by Illinois Extension for Dracaena cane cuttings. Dimensions describe the model.",
+  "measurements": {
+    "blender": "5.2.2 LTS",
+    "specimenDimensionsMeters": [
+      0.241824,
+      0.160419,
+      0.379595
+    ],
+    "specimenMeshes": 47,
+    "specimenTriangles": 16084,
+    "studySceneTriangles": 18798,
+    "nodeHeightsMeters": [
+      0.033,
+      0.061,
+      0.1,
+      0.139,
+      0.178,
+      0.215,
+      0.252
+    ],
+    "rootingNodeHeightsMeters": [
+      0.033,
+      0.061
+    ],
+    "waterlineMeters": 0.073,
+    "rootTopMeters": 0.06258,
+    "foliageMinimumMeters": 0.13577,
+    "rootMinimumMeters": 0.009991,
+    "vesselBaseMeters": 0,
+    "primaryRoots": 10,
+    "rootlets": 20,
+    "shoots": 2,
+    "leaves": 14,
+    "intersectingParentJoins": 46,
+    "reviewImagePixels": [
+      768,
+      768
+    ]
+  },
+  "verification": {
+    "reopenedSource": true,
+    "closedMeshes": true,
+    "positiveSignedVolume": true,
+    "assetQaProfile": "render",
+    "assetQaErrors": 0,
+    "acceptedQaWarning": "The lowest plant point is 0.010 m above ground because the roots are suspended in water. The vessel base is at ground level."
+  },
+  "pendingGates": [
+    "Review the plant anatomy and silhouette with the owner.",
+    "Reduce geometry for the 3,000 to 10,000 triangle runtime budget and add UV0 plus baked PBR textures.",
+    "Build and verify rig, motion and required care morphs.",
+    "Export and validate an embedded GLB within the package limits.",
+    "Verify the Garden fixture and physical phone performance before promotion."
+  ]
+}

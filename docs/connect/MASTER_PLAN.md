@@ -15,6 +15,8 @@ The [engineering integrity plan](ENGINEERING_INTEGRITY.md) adds the EI and ML wo
 
 Carry Week 1 verification forward and start Week 2 work that has its inputs. The Garden return fix is pulled forward from Week 3 because it affects a journey owners can use now.
 
+**December 1 update.** The Garden can now expose both Moth Orchid species from the initial picker. Peacock Plant and Split-Leaf Philodendron have passed the production-stage check. Fittonia has passed the mobile-width motion fixture. The [Lucky Bamboo anatomy study](../../assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png) is ready for silhouette review. Next, simplify its geometry and test an exported asset in the same stage. Field sessions and independent Lens data collection remain open.
+
 | Order | Work package and owner | Build or decision | Acceptance evidence |
 | --- | --- | --- | --- |
 | 1 | PP-04/15/16 · Garden | Finish the returning-owner workflow. Refresh the saved decision, offer recovery after a failed read and export dated soil checks from current Garden data. | Browser test against disposable FastAPI/SQLite covers a second tab, a failed refresh, a successful retry and a downloaded inspection event. Existing Checkup, hold and care history checks still pass. |

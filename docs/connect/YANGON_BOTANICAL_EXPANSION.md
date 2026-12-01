@@ -53,3 +53,13 @@ Start Vite dev and run the browser fixture from the root. Supply the final optio
 ```sh
 node frontend/verification/yangon-companion.mjs http://127.0.0.1:3000 assets/characters/fittonia-pilot/runtime/fittonia-pilot.glb
 ```
+
+## December 1 cane study
+
+The [Lucky Bamboo source](../../assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) measures 0.380 m tall. Ten primary roots and 20 rootlets grow from the two submerged attachment levels. Two shoots carry 14 blades above the 0.073 m waterline. Reopening the scene in Blender verified 46 intersecting joins. The 16,084 specimen triangles exceed the runtime budget. Review the [render](../../assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png), simplify, texture and animate before exporting for Garden.
+
+Recheck the saved source with Blender 5.2 from the repository root.
+
+```sh
+blender -b assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend --python-exit-code 1 -P tools/blender_plants/build_lucky_bamboo.py -- --verify
+```

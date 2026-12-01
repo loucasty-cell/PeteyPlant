@@ -56,6 +56,27 @@ try {
     await weatherPage.close();
   }
 
+  const orchidPage = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  try {
+    await orchidPage.goto(url);
+    await orchidPage.getByRole('button', { name: 'Add your plant', exact: true }).click();
+    assert.equal(await orchidPage.getByRole('textbox', { name: 'Search species' }).inputValue(), '');
+    await orchidPage.getByRole('button', { name: 'Moth Orchid Phalaenopsis amabilis', exact: true }).waitFor();
+    const orchidGroup = orchidPage.getByText('Other Moth Orchid species', { exact: true });
+    await orchidGroup.press('Enter', { timeout: 10000 });
+    await orchidPage.getByRole('button', { name: 'Moth Orchid Phalaenopsis aphrodite', exact: true }).click();
+    await orchidPage.getByLabel('Plant nickname').fill('Desk Orchid');
+    await orchidPage.getByRole('button', { name: 'Save plant' }).click();
+    await orchidPage.getByLabel('Plant nickname').waitFor({ state: 'hidden' });
+    await orchidPage.reload();
+    await orchidPage.getByRole('navigation', { name: 'Primary mobile navigation' })
+      .getByRole('button', { name: 'My Garden', exact: true }).click();
+    await orchidPage.getByRole('button', { name: 'Profile', exact: true }).click();
+    await orchidPage.getByText('Phalaenopsis aphrodite · Moth Orchid', { exact: true }).waitFor();
+  } finally {
+    await orchidPage.close();
+  }
+
   const gardenContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await gardenContext.newPage();
   page.on('pageerror', (error) => errors.push(error.message));

@@ -46,6 +46,7 @@ jobs:
 
       - name: Build and check frontend contracts
         run: |
+          python -m unittest tools.blender_plants.test_validate_glb
           python tools/blender_plants/validate_glb.py assets/characters/fittonia-pilot/runtime/fittonia-pilot.glb --morph wilt_droop
           npm run build
           npm --prefix frontend test
@@ -81,3 +82,13 @@ jobs:
           node frontend/verification/garden.mjs
           node frontend/verification/plant-tools.mjs
           node frontend/verification/characters.mjs
+
+      - name: Verify unpublished Fittonia in the Garden stage
+        working-directory: frontend
+        shell: bash
+        run: |
+          node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 3001 --strictPort > "$RUNNER_TEMP/petey-candidate.log" 2>&1 &
+          dev_pid=$!
+          trap 'kill "$dev_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 3 http://127.0.0.1:3001 -o /dev/null
+          node verification/yangon-companion.mjs http://127.0.0.1:3001 ../assets/characters/fittonia-pilot/runtime/fittonia-pilot.glb

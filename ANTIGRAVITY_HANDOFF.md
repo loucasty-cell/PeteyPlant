@@ -47,6 +47,8 @@ Checkup now binds advice to the plant species and drainage as well as the care h
 
 ## Yangon expansion
 
+**December 1 handoff.** Open the [Lucky Bamboo source](assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) and compare its [render](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png) before retopology. Preserve both submerged root attachment levels, both leafy shoots and the clear waterline. Reduce the source mesh to the 3,000–10,000 drawn-triangle range for export, bake the 1K maps, and verify the GLB and phone-width Garden view before registration. The [model sequence and measurements](docs/connect/YANGON_BOTANICAL_EXPANSION.md#december-1-cane-study) cover the handover.
+
 Use the [Yangon work packages in Project Connect](docs/connect/MASTER_PLAN.md#yangon-botanical-expansion) and the [botanical expansion gate](docs/connect/YANGON_BOTANICAL_EXPANSION.md). Confirm Garden identifiers before creating more Blender variants. Keep placement and botanical sourcing in the catalog, and keep unmeasured room conditions out of care decisions. The app stage is already React Three Fiber. Verify the candidate's released geometry, texture memory and named care poses in that stage before increasing the model count.
 
 ## Work still open

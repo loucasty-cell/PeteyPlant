@@ -235,3 +235,12 @@ The [Fittonia pilot](docs/connect/YANGON_BOTANICAL_EXPANSION.md#november-30-buil
 Integration reopened 61 Blender sources, including the unpublished pilot, and sampled their Idle loops. The runtime asset check matched all 60 registered companions to Garden and checked their clips. The production browser journey passed for 23 representatives at desktop and 375 px, including both revised originals, with a single canvas, context recovery and fallbacks. [Peacock in Garden](docs/images/peacock-review/garden-375.png) · [Split-Leaf in Garden](docs/images/split-leaf-review/garden-375.png)
 
 On the final Fittonia export, wilt changed 25.9% of sampled center pixels at 375 px. A standing-water hold restored the neutral pose. Ordinary motion, reduced motion and the authored 2D preview passed. The validator also rejected an intentionally altered GLB with a default wilt weight of one. [Pilot hold](assets/characters/fittonia-pilot/review/garden-hold-375.png) · [Pilot wilt](assets/characters/fittonia-pilot/review/garden-wilt-375.png)
+
+## December 1 · Garden discovery and the Yangon cane study
+
+Continued from `b416fcf`. Its [Project Connect run](https://github.com/loucasty-cell/PeteyPlant/actions/runs/46692619478) passed the backend, frontend, asset and Chromium journeys.
+
+- Reproduced the missing secondary orchid in an empty Garden search, then updated the disclosure. The mobile browser fixture opens the group with the keyboard, saves *Phalaenopsis aphrodite* and recovers the same identity after reload.
+- Added the unpublished Fittonia browser journey to CI using a separate Vite dev instance. Run Vite from `frontend` so Tailwind resolves the app configuration. Local Edge at 375 px measured a 25.8% change in the sampled region on wilt, restored the resting shape on the standing-water hold, and decoded the 2D preview.
+- Ran `python -m unittest tools.blender_plants.test_validate_glb`. Eight regressions passed, covering scene reachability, morph accessors and texture fallback compatibility. The published loader requires a supported alternative for KTX2 assets.
+- Blender 5.2.2 reopened the [Lucky Bamboo study](assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) and verified all 46 attachments. The vessel sits at ground level and the roots hang within it. The studio render was revised so roots and waterline remain visible. Finish runtime topology, texture maps, animation and browser/device review before promoting it. See the [Yangon measurements](docs/connect/YANGON_BOTANICAL_EXPANSION.md#december-1-cane-study).
