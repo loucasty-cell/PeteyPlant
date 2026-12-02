@@ -3,7 +3,7 @@
 import math
 from mathutils import Vector
 
-from build_monstera import material, mesh
+from build_monstera import empty, material, mesh, pose_track, sphere, stem
 from build_snake_plant import linear_color
 
 
@@ -306,6 +306,42 @@ def ctenanthe(crown):
         ((.32,.26,.62),(.84,.49,1.10),.24,-1), ((-.33,.31,.64),(-.81,.58,1.14),.23,-.6),
         ((.10,.22,.99),(.40,.54,1.65),.23,1), ((-.28,-.25,.46),(-.67,-.62,1.02),.21,1),
     ], "755a63", waviness=.045)
+
+
+def ctenanthe_expression_crown(crown):
+    prayer_layers(crown, "Ctenanthe", "fishbone", "8da887 b3c6a2 163b2b 658866 64364e", [
+        ((-.16,.12,.63),(-.55,.02,1.53),.245,1), ((.15,.02,.59),(.61,-.03,1.46),.23,.89),
+        ((-.30,.04,.48),(-.93,-.25,1.12),.233,1), ((.02,-.29,.38),(.24,-.79,1.05),.248,1),
+        ((.27,.26,.48),(.98,.44,1.00),.23,-1), ((-.28,.31,.54),(-.82,.73,1.21),.232,-.8),
+        ((.09,.22,.73),(.43,.65,1.60),.196,.9), ((-.32,-.29,.31),(-.72,-.67,.79),.201,.95),
+        ((.20,-.16,.30),(.70,-.53,.78),.179,.65),
+    ], "725464", kind="oval", waviness=.038, roughness=.50)
+
+
+def ctenanthe_face(root):
+    ink = material("Mulberry slip", "32242e", .53)
+    porcelain = material("Warm porcelain eyes", "fff0d9", .36)
+    hazel = material("Hazel iris", "725039", .44)
+    blush = material("Rose slip", "c27b83", .62)
+    eyes = []
+    for side in (-1, 1):
+        x = side * .207
+        eye = empty(f"Shy gaze {side:+}", root)
+        eye.location = (x, -.717, .654 + side * .021)
+        eyes.append(eye)
+        sphere("Warm white", (0, -.008, 0), (.134, .049, .114), porcelain, eye)
+        gaze = empty("Gaze offset", eye)
+        sphere("Hazel iris", (.038, -.045, .015), (.073, .034, .078), hazel, gaze)
+        sphere("Pupil", (.045, -.073, .018), (.049, .018, .054), ink, gaze)
+        sphere("Catchlight", (.027, -.088, .041), (.018, .007, .017), porcelain, gaze)
+        pose_track(gaze, "Curious", "location", [(1, (0, 0, 0)), (17, (.020, .005, .021)), (37, (0, 0, 0))])
+        stem("Lifted brow", [(x - .092, -.702, .826), (x, -.729, .867 + side * .031),
+                             (x + .091, -.697, .830 + side * .021)],
+             .023, ink, root, (.47, 1, .38))
+        sphere("Flushed cheek", (side * .369, -.657, .515), (.084, .027, .030), blush, root)
+    stem("Side smile", [(-.136, -.726, .462), (-.052, -.750, .432), (.062, -.748, .440),
+                         (.154, -.729, .505)], .023, ink, root, (.45, .94, 1, .41))
+    return eyes
 
 
 def stromanthe(crown):
@@ -750,6 +786,16 @@ def strelitzia(crown):
 def model(slug, species, common, note, build, fallback, pot, *, accepted=None, rank="species", sources=()):
     return {"id": slug, "species": species, "common": common, "note": note, "build": build,
             "fallback": fallback, "pot": pot, "accepted": accepted or species, "rank": rank, "sources": sources}
+
+
+def fishbone_expression_study(published_model):
+    return {
+        **published_model,
+        "note": "Layered oblong blades with dark fishbone bands, purple reverses, and a shy side-glancing pot.",
+        "build": ctenanthe_expression_crown,
+        "pot": ("a67680", "6b4b57"),
+        "face": ctenanthe_face,
+    }
 
 
 MODELS = [

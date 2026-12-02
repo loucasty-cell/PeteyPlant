@@ -74,18 +74,19 @@ function readStoredSelectedPlantId(): string | null {
 
 export function useGardenWorkspace() {
   const initialQuery = useMemo(() => new URLSearchParams(window.location.search), []);
+  const requestedProfileId = initialQuery.get('action') === 'profile' ? initialQuery.get('plant') : null;
 
   const [view, setView] = useState<PrimaryView>(() => {
     const v = initialQuery.get('view');
     if (v === 'lab' || v === 'garden' || v === 'lens' || v === 'care' || v === 'more') return v;
-    if (initialQuery.get('plant') && initialQuery.get('action') === 'profile') return 'detail';
+    if (requestedProfileId) return 'detail';
     return 'home';
   });
 
   const [storedPlants, setPlants] = useState<GardenPlant[]>([]);
   const [refreshState, setRefreshState] = useState<'current' | 'checking' | 'unavailable'>('current');
   const refreshCare = useRef<(() => void) | null>(null);
-  const refreshWrites = useRef<Set<string> | null>(null);
+  const localWriteVersion = useRef(0);
   const [careClock, setCareClock] = useState(Date.now);
   const [checkupPlantId, setCheckupPlantId] = useState<string | null>(null);
   const plantSwitcherTrigger = useRef<HTMLButtonElement>(null);
@@ -200,9 +201,8 @@ export function useGardenWorkspace() {
       const prioritized = sortPlantsByActionPriority(records);
       setPlants(records);
       setCatalog(species);
-      setSelectedId((prev) =>
-        prev && records.some((p) => p.id === prev) ? prev : prioritized[0]?.id ?? null,
-      );
+      setSelectedId((prev) => prev && (prev === requestedProfileId || records.some((p) => p.id === prev))
+        ? prev : prioritized[0]?.id ?? null);
       setRefreshState('current');
       setConnection('ready');
     } catch (err) {
@@ -214,7 +214,7 @@ export function useGardenWorkspace() {
           : 'Could not reach the Petey Plant backend.',
       );
     }
-  }, []);
+  }, [requestedProfileId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -222,8 +222,8 @@ export function useGardenWorkspace() {
     return () => controller.abort();
   }, [loadGardenData, previewActive]);
 
-  // A returning tab may predate care recorded in another tab. Preserve the open form
-  // and any plant saves that finish while this read is in flight.
+  // Re-read after an overlapping save because response order does not establish
+  // which snapshot reflects the latest committed plant.
   useEffect(() => {
     if (connection !== 'ready' || previewActive) return;
     let controller: AbortController | undefined;
@@ -232,21 +232,19 @@ export function useGardenWorkspace() {
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
-      const writes = new Set<string>();
-      refreshWrites.current = writes;
       setRefreshState('checking');
       try {
-        const records = await gardenApi.plants(signal);
-        if (signal.aborted) return;
-        setPlants((current) => [
-          ...records.filter((plant) => !writes.has(plant.id)),
-          ...current.filter((plant) => writes.has(plant.id)),
-        ]);
-        setRefreshState('current');
+        while (!signal.aborted) {
+          const writeVersion = localWriteVersion.current;
+          const records = await gardenApi.plants(signal);
+          if (signal.aborted) return;
+          if (writeVersion !== localWriteVersion.current) continue;
+          setPlants(records);
+          setRefreshState('current');
+          return;
+        }
       } catch {
         if (!signal.aborted) setRefreshState('unavailable');
-      } finally {
-        if (refreshWrites.current === writes) refreshWrites.current = null;
       }
     }
     refreshCare.current = refresh;
@@ -254,7 +252,6 @@ export function useGardenWorkspace() {
     window.addEventListener('online', refresh);
     return () => {
       controller?.abort();
-      refreshWrites.current = null;
       refreshCare.current = null;
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('online', refresh);
@@ -262,11 +259,11 @@ export function useGardenWorkspace() {
   }, [connection, previewActive]);
 
   useEffect(() => {
-    if (deepLinkApplied.current || plants.length === 0) return;
+    if (deepLinkApplied.current || connection !== 'ready') return;
+    deepLinkApplied.current = true;
     const requestedPlant = initialQuery.get('plant');
     const requestedAction = initialQuery.get('action');
     if (requestedPlant && plants.some((p) => p.id === requestedPlant)) {
-      deepLinkApplied.current = true;
       setSelectedId(requestedPlant);
       if (requestedAction === 'check') {
         setCheckupPlantId(requestedPlant);
@@ -274,7 +271,7 @@ export function useGardenWorkspace() {
         setView('detail');
       }
     }
-  }, [initialQuery, plants]);
+  }, [initialQuery, plants, connection]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -299,14 +296,18 @@ export function useGardenWorkspace() {
     setCareNotice('');
     setCareError('');
     setSwitcherOpen(false);
-    if (selectedId) {
+  }, [selectedId]);
+
+  const selectedPlantExists = storedPlants.some((plant) => plant.id === selectedId);
+  useEffect(() => {
+    if (selectedId && selectedPlantExists) {
       try {
         localStorage.setItem(SELECTED_PLANT_KEY, selectedId);
       } catch {
         // Ignore storage restrictions
       }
     }
-  }, [selectedId]);
+  }, [selectedId, selectedPlantExists]);
 
   const prioritizedPlants = useMemo(() => sortPlantsByActionPriority(plants), [plants]);
   const activeIndex = useMemo(() => {
@@ -316,6 +317,7 @@ export function useGardenWorkspace() {
   }, [prioritizedPlants, selectedId]);
 
   const activePlant = prioritizedPlants[activeIndex] ?? null;
+  const profilePlant = activePlant?.id === selectedId ? activePlant : null;
   const weatherTheme = WEATHER_THEMES[weather.atmosphere];
 
   const activeIntel = useMemo(
@@ -490,7 +492,7 @@ export function useGardenWorkspace() {
   }
 
   function updatePlant(plant: GardenPlant) {
-    refreshWrites.current?.add(plant.id);
+    localWriteVersion.current += 1;
     setPlants((cur) =>
       cur.some((item) => item.id === plant.id)
         ? cur.map((item) => (item.id === plant.id ? plant : item))
@@ -644,6 +646,7 @@ export function useGardenWorkspace() {
     plants,
     prioritizedPlants,
     activePlant,
+    profilePlant,
     activeIntel,
     catalog,
     connection,

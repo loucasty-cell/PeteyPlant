@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_monstera import empty, material, pose_track, pottery, sphere, stem, studio
@@ -37,18 +37,13 @@ def character(model):
     soil = material("Potting mix", "4a3829", .94)
     sphere("Soil", (0, 0, 1.055), (.65, .59, .055), soil, root)
 
-    dark = material("Espresso face", "30211c", .55)
-    ivory = material("Ivory catchlight", "ffedd1", .34)
-    cheek = material("Terracotta cheek", "cf7865", .58)
-    eyes = []
-    for side in (-1, 1):
-        eye = empty(f"Eye {side:+}", root)
-        eye.location = (side * .24, -.704, .66)
-        sphere("Eye", (0, -.024, 0), (.082, .048, .108), dark, eye)
-        sphere("Catchlight", (-.022, -.067, .033), (.024, .009, .022), ivory, eye)
-        sphere("Cheek", (side * .352, -.655, .49), (.085, .027, .035), cheek, root)
-        eyes.append(eye)
-    stem("Smile", [(-.106, -.728, .502), (0, -.749, .468), (.106, -.728, .502)], .017, dark, root)
+    face = model.get("face", standard_face)
+    eyes = face(root)
+    if face is not standard_face:
+        for obj in root.children_recursive:
+            if obj.type == "MESH" and tuple(obj.scale) != (1, 1, 1):
+                obj.data.transform(Matrix.Diagonal((*obj.scale, 1)))
+                obj.scale = (1, 1, 1)
     pose_track(crown, "Idle", "rotation_euler", [
         (1, (0, 0, 0)), (24, (.014, 0, .023)), (49, (-.016, 0, -.025)), (73, (0, 0, 0)),
     ])
@@ -69,6 +64,22 @@ def character(model):
             (1, (1, 1, 1)), (34, (1, 1, 1)), (36, (1, 1, .11)), (40, (1, 1, 1)), (73, (1, 1, 1)),
         ])
     return root
+
+
+def standard_face(root):
+    dark = material("Espresso face", "30211c", .55)
+    ivory = material("Ivory catchlight", "ffedd1", .34)
+    cheek = material("Terracotta cheek", "cf7865", .58)
+    eyes = []
+    for side in (-1, 1):
+        eye = empty(f"Eye {side:+}", root)
+        eye.location = (side * .24, -.704, .66)
+        sphere("Eye", (0, -.024, 0), (.082, .048, .108), dark, eye)
+        sphere("Catchlight", (-.022, -.067, .033), (.024, .009, .022), ivory, eye)
+        sphere("Cheek", (side * .352, -.655, .49), (.085, .027, .035), cheek, root)
+        eyes.append(eye)
+    stem("Smile", [(-.106, -.728, .502), (0, -.749, .468), (.106, -.728, .502)], .017, dark, root)
+    return eyes
 
 
 def glb_stats(path):
@@ -198,16 +209,26 @@ def export(model, repo, review_dir, samples, publish):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=("foliage", "architecture", "bloom"))
-    parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
+    repo = Path(__file__).resolve().parents[2]
+    parser.add_argument("--repo", type=Path, default=repo)
     parser.add_argument("--only", nargs="+")
     parser.add_argument("--review-dir", type=Path)
     parser.add_argument("--samples", type=int, default=5)
+    parser.add_argument("--fishbone-expression-study", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    models = importlib.import_module(f"expansion_{args.group}").MODELS
+    builder = importlib.import_module(f"expansion_{args.group}")
+    models = builder.MODELS
     if args.only:
         models = [model for model in models if model["id"] in args.only]
         if {model["id"] for model in models} != set(args.only):
             parser.error("unknown asset ID in --only")
+    if args.fishbone_expression_study:
+        if args.group != "architecture" or args.only != ["fishbone-prayer-plant"]:
+            parser.error("the Fishbone expression study requires architecture --only fishbone-prayer-plant")
+        target = args.repo.resolve()
+        if target == repo or (target / "assets/characters/fishbone-prayer-plant/spec.json").is_file():
+            parser.error("the Fishbone expression study requires a separate, fresh --repo output")
+        models = [builder.fishbone_expression_study(models[0])]
     if args.review_dir:
         args.review_dir = args.review_dir.resolve()
         args.review_dir.mkdir(parents=True, exist_ok=True)

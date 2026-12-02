@@ -87,13 +87,31 @@ try {
     assert.equal(await alternate.and(orchidPage.locator(':focus')).count(), 1, 'Tab must reach the revealed orchid');
     await orchidPage.keyboard.press('Enter');
     await orchidPage.getByLabel('Plant nickname').fill('Desk Orchid');
+    const orchidSave = orchidPage.waitForResponse((response) =>
+      response.request().method() === 'POST' && plantsPath.test(response.url()) && response.ok());
     await orchidPage.getByRole('button', { name: 'Save plant' }).click();
     await orchidPage.getByLabel('Plant nickname').waitFor({ state: 'hidden' });
+    const orchid = await (await orchidSave).json();
     await orchidPage.reload();
     await orchidPage.getByRole('navigation', { name: 'Primary mobile navigation' })
       .getByRole('button', { name: 'My Garden', exact: true }).click();
     await orchidPage.getByRole('button', { name: 'Profile', exact: true }).click();
     await orchidPage.getByText('Phalaenopsis aphrodite · Moth Orchid', { exact: true }).waitFor();
+
+    const profileLink = new URL(url);
+    profileLink.search = new URLSearchParams({ plant: orchid.id, action: 'profile' });
+    await orchidPage.goto(profileLink.href);
+    await orchidPage.getByRole('heading', { name: 'Desk Orchid', exact: true }).waitFor();
+
+    profileLink.searchParams.set('plant', '00000000-0000-4000-8000-000000000001');
+    await orchidPage.goto(profileLink.href);
+    const main = orchidPage.getByRole('main');
+    await main.getByRole('heading', { name: 'Plant link unavailable' }).waitFor({ timeout: 10000 });
+    assert.equal(await main.getByRole('heading', { name: 'Desk Orchid', exact: true }).count(), 0);
+    assert.equal(await main.getByRole('button', { name: 'Open soil checkup' }).count(), 0);
+    assert.equal(await orchidPage.evaluate(() => localStorage.getItem('petey-selected-plant-v1')), orchid.id);
+    await main.getByRole('button', { name: 'Open My Garden' }).click();
+    await main.getByRole('listitem', { name: 'Desk Orchid', exact: true }).waitFor();
   } finally {
     await orchidPage.close();
   }
@@ -447,6 +465,35 @@ try {
   await page.getByRole('heading', { name: palmNames[1], exact: true }).waitFor();
   await page.locator('.profile-hero-left img[src*="areca-palm"]').waitFor();
   await potContext.getByText('No drainage holes (extra caution)', { exact: true }).waitFor();
+
+  await potContext.getByRole('button', { name: 'Edit species & pot' }).click();
+  await potContext.getByLabel('Potting mix (optional)').fill('Coir and bark');
+  const resumeRead = Promise.withResolvers();
+  await page.route(plantsPath, async (route) => {
+    await resumeRead.promise;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    const pendingRead = page.waitForRequest(plantsPath, { timeout: 10000 });
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    const request = await pendingRead;
+    const localSave = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.ok());
+    await potContext.getByRole('button', { name: 'Save details' }).click();
+    const committed = await localSave;
+    await potContext.getByText('Coir and bark', { exact: true }).waitFor();
+
+    // A second client can commit while this tab is waiting on its original GET.
+    const laterSave = await page.request.patch(committed.url(), {
+      headers: { 'X-Petey-Garden': await request.headerValue('X-Petey-Garden') },
+      data: { potting_mix: 'Bark and pumice' },
+    });
+    assert.equal(laterSave.status(), 200);
+    resumeRead.resolve();
+    await potContext.getByText('Bark and pumice', { exact: true }).waitFor({ timeout: 10000 });
+  } finally {
+    resumeRead.resolve();
+  }
+
   await gardenNav.click();
   await firstPalm.getByRole('button', { name: 'Inspect' }).click();
   const palmStage = page.locator('canvas[data-stage-model="areca-palm"]');

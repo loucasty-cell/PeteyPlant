@@ -97,9 +97,36 @@ export default function GardenApp() {
         >
           {ws.view === 'home' && <GardenHomeView ws={ws} />}
 
-          {ws.view === 'detail' && ws.activePlant && ws.activeIntel && (
+          {ws.view === 'detail' && !ws.profilePlant && (
+            <section className="petey-page-container" aria-labelledby="plant-link-heading">
+              {ws.connection === 'loading' ? (
+                <p role="status">Opening plant profile…</p>
+              ) : (
+                <>
+                  <h1 id="plant-link-heading" className="petey-page-title">
+                    {ws.connection === 'offline' ? 'Plant profile unavailable offline' : 'Plant link unavailable'}
+                  </h1>
+                  <p className="petey-page-sub">
+                    {ws.connection === 'offline'
+                      ? 'Reconnect to open this plant’s profile.'
+                      : 'This plant is unavailable in your Garden.'}
+                  </p>
+                  {ws.connection === 'offline' && (
+                    <button type="button" className="petey-btn-primary" onClick={ws.retryBackendConnection}>
+                      Try again
+                    </button>
+                  )}
+                  <button type="button" className="petey-btn-secondary" onClick={() => ws.setView('garden')}>
+                    Open My Garden
+                  </button>
+                </>
+              )}
+            </section>
+          )}
+
+          {ws.view === 'detail' && ws.profilePlant && ws.activeIntel && (
             <PlantDetailProfile
-              plant={ws.activePlant}
+              plant={ws.profilePlant}
               canExportSoilCheck={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               intel={ws.activeIntel}
               weather={ws.weather}

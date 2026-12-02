@@ -6,5 +6,7 @@
 | A wet-soil headline previously timed out during a virtual-clock run. The cause was unknown at the start of the December 2 review. | Consult the [milestone log](PLANS.md) for the latest reproduction evidence before changing the care policy or increasing a timeout. |
 | Botanical anatomy and companion personality require different camera checks. | Inspect the pot face at mobile stage scale, plus rear and side views of the stems and roots. [Shared model index](assets/characters/README.md) |
 | A mobile-width browser run measures the browser fixture. | Use the [owner study](docs/connect/OWNER_RESEARCH.md) for comprehension and physical phones for heat, responsiveness and power. |
+| Default dashboard selection and explicit profile selection serve different intents. | Preserve the exact linked ID until the Garden reads it. Test an unavailable ID in a nonempty Garden so a fallback cannot pass silently. [Garden journey](frontend/verification/garden.mjs) |
+| Response arrival order and database commit order can differ. | Hold a real read open across two writes when reviewing concurrency. A follow-up snapshot resolves overlapping local saves without relying on local write precedence. [Garden workspace](frontend/src/components/garden/useGardenWorkspace.ts) |
 
 Keep dated delivery status in the [handoff](ANTIGRAVITY_HANDOFF.md). Add a lesson here when verified behavior changes how a future agent should work.

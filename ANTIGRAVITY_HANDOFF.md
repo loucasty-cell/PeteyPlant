@@ -16,6 +16,10 @@ Continue in `C:/Users/ASUS/Downloads/PeteyPlant`. Project Connect started on the
 
 ## December 2 handoff
 
+The [baseline GitHub workflow](https://github.com/loucasty-cell/PeteyPlant/actions/runs/46847350553) completed successfully at `990be64`. The post-reset Garden changes and the art audit have their own evidence in [PLANS.md](PLANS.md).
+
+Use the [companion visual review](docs/connect/COMPANION_VISUAL_REVIEW.md) for the expression studies, the 60-portrait baseline and the rebuild queue. Open the [Fishbone study](assets/characters/fishbone-prayer-plant/source/fishbone-expression-study.blend) and compare its in-app portrait to the selected concept. Refine the crown and finish, then carry the same Blender-to-stage checks into Arrowhead Plant. Keep visual approval and physical-device measurements open until their evidence is collected.
+
 The Garden orchid is reachable by real Tab navigation and survives save/reload. The wet-soil check has failure diagnostics; the earlier failure remains unexplained. The [milestone log](PLANS.md) records exact suites and the concurrent-run limitation.
 
 Open the [Lucky Bamboo runtime master](assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend) and compare the [375 px Garden capture](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png) with the [pot face close-up](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-roots.png). The stage fixture injects the candidate into an isolated Garden. Physical-phone and owner review precede catalog registration. Run the consented two-pot comparison and obtain the independent Lens corpus before claiming those weekly outcomes.

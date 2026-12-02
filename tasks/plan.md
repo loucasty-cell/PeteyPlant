@@ -20,3 +20,8 @@ Garden and art may proceed in parallel. Integration owns the common care-to-stag
 ## Weekly decision
 
 A wrong-pot selection points to identity or navigation. Selecting the right pot and misreading “wait” points to care copy or hierarchy. A missed check after correctly interpreting the action supports investigating reminder delivery. Record observed counts and failures before selecting the follow-up. Keep recruitment and Lens collection open when their required human inputs are unavailable.
+
+## Post-reset review
+
+- PP-04/15/22 · A saved profile link must show its exact pot or an unavailable state. A completed save and a delayed read must resolve to the current server record. Exercise both in a nonempty Garden.
+- PP-10/21/22 · Use the [companion visual review](../docs/connect/COMPANION_VISUAL_REVIEW.md) to prioritize candidate rebuilds. Compare five original concept picks, finish one reference model through Blender and the Garden stage, and carry the measured art and performance bar into the next batch.
