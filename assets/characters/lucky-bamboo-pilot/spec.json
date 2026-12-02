@@ -6,11 +6,15 @@
   "rank": "species",
   "version": 1,
   "archetype": "upright_cane",
-  "status": "ANATOMY_STUDY",
+  "status": "AUTHORED",
   "visualReview": "awaiting-owner-review",
   "source": "assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend",
   "buildScript": "tools/blender_plants/build_lucky_bamboo.py",
   "reviewRender": "assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png",
+  "runtimeSource": "assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend",
+  "runtimeBuildScript": "tools/blender_plants/build_lucky_bamboo_runtime.py",
+  "runtime": "assets/characters/lucky-bamboo-pilot/runtime/lucky-bamboo-pilot.glb",
+  "thumbnail": "assets/characters/lucky-bamboo-pilot/runtime/lucky-bamboo-pilot-preview.webp",
   "identitySources": [
     "https://plants.ces.ncsu.edu/plants/dracaena-sanderiana/"
   ],
@@ -64,11 +68,43 @@
     "assetQaErrors": 0,
     "acceptedQaWarning": "The lowest plant point is 0.010 m above ground because the roots are suspended in water. The vessel base is at ground level."
   },
+  "runtimeMeasurements": {
+    "blender": "5.2.2 LTS",
+    "triangles": 8460,
+    "primitives": 5,
+    "glbBytes": 459340,
+    "heightMeters": 0.389586,
+    "baseMeters": 0,
+    "textureDimensions": [1024, 1024],
+    "embeddedTextures": 3,
+    "textureEncoding": "Blender glTF exporter, WebP quality 92",
+    "externalOptimizer": null,
+    "clips": ["Idle", "Notice", "Curious", "Concerned", "Relieved", "Celebrate"],
+    "morphTargets": ["wilt_droop"],
+    "reopenedEditableSource": true,
+    "reimportedGlb": true,
+    "assetQaProfile": "game",
+    "assetQaErrors": 0,
+    "assetQaWarnings": 0,
+    "attachmentIntersectionsAcrossPoses": 414,
+    "textureProvenance": "Original color and tangent-normal art with Cycles-baked ambient occlusion.",
+    "vesselDecoration": "Original pink half-lidded eyes and a crooked smile on an opaque curved cutout above the waterline. It shares the botanical atlas and draw call."
+  },
+  "gardenFixture": {
+    "script": "frontend/verification/lucky-bamboo-companion.mjs",
+    "candidateScale": 5.1,
+    "desktopViewportPixels": [1280, 900],
+    "mobileViewportPixels": [375, 812],
+    "mobileFaceSpanPixels": 43,
+    "mobileVesselWidthPixels": 62,
+    "verified": [
+      "Saved plant identity, species switching and selected plant after reload",
+      "Canopy motion, wilt morph and reduced-motion still pose",
+      "Pink vessel art in the default 3D camera, during motion and in the transparent 2D preview"
+    ]
+  },
   "pendingGates": [
-    "Review the plant anatomy and silhouette with the owner.",
-    "Reduce geometry for the 3,000 to 10,000 triangle runtime budget and add UV0 plus baked PBR textures.",
-    "Build and verify rig, motion and required care morphs.",
-    "Export and validate an embedded GLB within the package limits.",
-    "Verify the Garden fixture and physical phone performance before promotion."
+    "Review the plant anatomy, silhouette and decorative vessel with the owner.",
+    "Measure physical phone performance and obtain approval before promotion."
   ]
 }

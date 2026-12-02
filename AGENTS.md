@@ -12,6 +12,8 @@ Petey helps busy people remember when to check the houseplants they already own.
 
 ## Working on a change
 
+Read the [engineering rules](rules.md) for the affected boundary and the [skills map](skills.md) for the required evidence. Check [project memory](memory.md) for prior failures. The [weekly checklist](tasks/todo.md) assigns the current work.
+
 - Start with the [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification) for the affected user journey and the [current handoff](ANTIGRAVITY_HANDOFF.md) for its open work and evidence. Confirm the relevant behavior on the current checkout.
 - Follow the [engineering improvement playbook](docs/connect/SELF_IMPROVEMENT.md). Keep decisions at their existing source of truth. Reproduce failures before fixing them, and turn recurring mistakes into a targeted check or a constraint in the code.
 - When delegating, give each agent the relevant repo instructions, work package, file scope, and acceptance checks. Integration owns shared contracts and runs the affected journey after combining changes.

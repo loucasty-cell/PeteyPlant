@@ -8,6 +8,8 @@ Use the [engineering improvement playbook](SELF_IMPROVEMENT.md) to prepare agent
 
 ## Four-week sequence
 
+The [weekly checklist](../../tasks/todo.md) mirrors this week's Garden, art, owner-research and independent-data packages. Run `npm run verify:react-components` in the frontend for the function-component rule. The [Garden journey](../../frontend/verification/garden.mjs) drives the orchid disclosure from the preceding control. The [Lucky Bamboo fixture](../../frontend/verification/lucky-bamboo-companion.mjs) checks the unpublished asset through the Garden stage, including fallback and reduced motion.
+
 | Week | Engineering work | ML and physical evidence | Acceptance milestone |
 | --- | --- | --- | --- |
 | 1 | EI-01. Run the existing care, storage, frontend and asset checks automatically from pinned environments. EI-02. Record authority boundaries, executable journeys and observed gaps. Supports PP-01–06 and PP-22. | Establish rights and consent, canonical IDs, specimen/source/duplicate groups and a private frozen holdout. Keep metadata and image fingerprints with the audit. Define a physical observation protocol for PP-03 and PP-18. | Checkup safety and isolation pass through the actual service. Publish a corpus audit only when approved originals and group evidence exist. |

@@ -35,11 +35,12 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "lint": "tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "lint": "tsc --noEmit && npm run verify:react-components",
+    "test": "node --test \"src/**/*.test.ts\" verification/react-components.test.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "verify:screenshots": "node verification/screenshot.mjs",
-    "verify:contrast": "node verification/contrast.mjs"
+    "verify:contrast": "node verification/contrast.mjs",
+    "verify:react-components": "node verification/react-components.mjs"
   },
   "type": "module",
   "version": "1.0.0"

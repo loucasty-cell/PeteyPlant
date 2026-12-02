@@ -13,6 +13,8 @@ The [engineering integrity plan](ENGINEERING_INTEGRITY.md) adds the EI and ML wo
 
 ## Current build week · November 30–December 6, 2026
 
+Use the [December 2 two-pass plan](../../tasks/plan.md) and its [weekly checklist](../../tasks/todo.md) to follow the four packages below through implementation, independent review and field evidence.
+
 Carry Week 1 verification forward and start Week 2 work that has its inputs. The Garden return fix is pulled forward from Week 3 because it affects a journey owners can use now.
 
 **December 1 update.** The Garden can now expose both Moth Orchid species from the initial picker. Peacock Plant and Split-Leaf Philodendron have passed the production-stage check. Fittonia has passed the mobile-width motion fixture. The [Lucky Bamboo anatomy study](../../assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png) is ready for silhouette review. Next, simplify its geometry and test an exported asset in the same stage. Field sessions and independent Lens data collection remain open.

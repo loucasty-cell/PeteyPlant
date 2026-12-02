@@ -6,11 +6,31 @@ import { SPECIES_ASSET_MANIFEST } from '../src/lib/three/speciesAssetRegistry.ts
 
 const url = process.argv[2] ?? process.env.PETEY_TEST_URL ?? 'http://localhost:3000';
 const shots = process.argv[3] ?? process.env.PETEY_SCREENSHOTS;
+const plantsPath = /\/api\/v1\/garden\/plants$/;
 const browser = await chromium.launch({
   channel: process.env.PETEY_BROWSER_CHANNEL,
   executablePath: process.argv[4] ?? process.env.PETEY_BROWSER_EXECUTABLE,
 });
 const errors = [];
+
+async function openMothOrchidGroup(page) {
+  const picker = page.getByRole('region', { name: 'Choose your plant species' });
+  const summary = picker.locator('summary').and(picker.getByText('Other Moth Orchid species', { exact: true }));
+  const focusedSummary = summary.and(page.locator(':focus'));
+  const alternate = picker.getByRole('button', { name: 'Moth Orchid Phalaenopsis aphrodite', exact: true });
+  await summary.waitFor({ timeout: 10000 });
+  assert.equal(await alternate.count(), 0, 'The alternate orchid should be hidden before opening the group');
+
+  const tabStops = await picker.locator('button, input, summary').count();
+  for (let step = 0; step < tabStops && !(await focusedSummary.count()); step++) {
+    await page.keyboard.press('Tab');
+  }
+  assert.equal(await focusedSummary.count(), 1, 'Tab must reach the Moth Orchid disclosure');
+  await page.keyboard.press('Enter');
+  await alternate.waitFor({ timeout: 10000 });
+  return alternate;
+}
+
 try {
   const weatherPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
@@ -62,9 +82,10 @@ try {
     await orchidPage.getByRole('button', { name: 'Add your plant', exact: true }).click();
     assert.equal(await orchidPage.getByRole('textbox', { name: 'Search species' }).inputValue(), '');
     await orchidPage.getByRole('button', { name: 'Moth Orchid Phalaenopsis amabilis', exact: true }).waitFor();
-    const orchidGroup = orchidPage.getByText('Other Moth Orchid species', { exact: true });
-    await orchidGroup.press('Enter', { timeout: 10000 });
-    await orchidPage.getByRole('button', { name: 'Moth Orchid Phalaenopsis aphrodite', exact: true }).click();
+    const alternate = await openMothOrchidGroup(orchidPage);
+    await orchidPage.keyboard.press('Tab');
+    assert.equal(await alternate.and(orchidPage.locator(':focus')).count(), 1, 'Tab must reach the revealed orchid');
+    await orchidPage.keyboard.press('Enter');
     await orchidPage.getByLabel('Plant nickname').fill('Desk Orchid');
     await orchidPage.getByRole('button', { name: 'Save plant' }).click();
     await orchidPage.getByLabel('Plant nickname').waitFor({ state: 'hidden' });
@@ -116,9 +137,7 @@ try {
   await speciesSearch.fill('Moth Orchid');
   await page.getByRole('button', { name: 'Moth Orchid Phalaenopsis amabilis', exact: true }).waitFor();
   const secondOrchid = page.getByRole('button', { name: 'Moth Orchid Phalaenopsis aphrodite', exact: true });
-  await secondOrchid.waitFor({ state: 'hidden' });
-  await page.getByText('Other Moth Orchid species', { exact: true }).press('Enter');
-  await secondOrchid.waitFor();
+  await openMothOrchidGroup(page);
   await speciesSearch.fill('aphrodite');
   await secondOrchid.waitFor();
   await page.getByRole('button', { name: 'Moth Orchid Phalaenopsis amabilis', exact: true }).waitFor({ state: 'hidden' });
@@ -209,6 +228,25 @@ try {
     storageState: await page.context().storageState(),
     reducedMotion: 'reduce',
   });
+  let latestPlantsRead;
+  holdPage.on('response', async (response) => {
+    if (response.request().method() !== 'GET' || !plantsPath.test(response.url())) return;
+    const read = { httpStatus: response.status() };
+    latestPlantsRead = read;
+    const plants = await response.json().catch(() => null);
+    const fixture = Array.isArray(plants) && plants.find(({ name }) => name === 'Window Monstera');
+    if (fixture) {
+      read.plantId = fixture.id;
+      read.decision = fixture.status;
+      read.expiresAt = fixture.watering_advice_expires_at;
+      read.nextCheckAt = fixture.next_check_at;
+    }
+  });
+  holdPage.on('requestfailed', (request) => {
+    if (request.method() === 'GET' && plantsPath.test(request.url())) {
+      latestPlantsRead = { failure: request.failure()?.errorText };
+    }
+  });
   try {
     await holdPage.clock.install();
     await holdPage.goto(url);
@@ -218,6 +256,18 @@ try {
     await holdLabel.waitFor({ state: 'hidden' });
     await holdPage.getByRole('button', { name: 'Open soil checkup', exact: true }).waitFor();
     assert.equal(await holdPage.getByRole('button', { name: 'Begin watering', exact: true }).count(), 0);
+  } catch (error) {
+    const browserState = await holdPage.locator('html').evaluate(() => {
+      const headline = document.querySelector('.lv-status-pill-label');
+      return {
+        clock: new Date().toISOString(),
+        careHeadline: headline?.textContent ?? null,
+        careHeadlineVisible: Boolean(headline?.getClientRects().length),
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      };
+    }, null, { timeout: 1000 }).catch(() => null);
+    const diagnostics = { wallClock: new Date().toISOString(), browserState, latestPlantsRead: latestPlantsRead ?? null };
+    throw new Error(`Wet-soil hold check failed. ${JSON.stringify(diagnostics)}`, { cause: error });
   } finally {
     await holdPage.close();
   }
@@ -274,7 +324,6 @@ try {
   const savedCart = await page.evaluate((key) => sessionStorage.getItem(key), cartStorageKey);
   assert.equal(JSON.parse(savedCart).length, 1);
   const releasePlants = Promise.withResolvers();
-  const plantsPath = /\/api\/v1\/garden\/plants$/;
   await page.route(plantsPath, async (route) => {
     await releasePlants.promise;
     await route.continue();

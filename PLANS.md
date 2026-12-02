@@ -6,6 +6,15 @@ Use the [engineering improvement playbook](docs/connect/SELF_IMPROVEMENT.md) whe
 
 Product focus: a busy plant owner opens Petey, knows which plant to check, and sees a care record they can trust. The greenhouse collection and character moments support that task. Pricing is out of scope.
 
+## December 2 · Keyboard reachability, care diagnostics and the Lucky Bamboo pilot
+
+The baseline was `d29c524`. The [two-pass plan](tasks/plan.md) maps the four weekly packages to their failure cases. The [checklist](tasks/todo.md) and [engineering rules](rules.md) give the next agent the expected behavior and test entry points.
+
+- From `backend`, `python -m pytest -q -rs` passed 413 tests with a disposable database. From `frontend`, `npm test` passed 22 tests, `npm run lint`, `npm run build` and 28 contrast comparisons passed. Vite reported two chunks above its size warning threshold. The React guard covers classes extending direct React imports, including aliases. Two named rendering boundaries are permitted.
+- `node frontend/verification/garden.mjs` passed serially in Edge and Chromium against a production preview and isolated FastAPI/SQLite. Setting the secondary orchid disclosure to `tabindex=-1` caused the new Tab assertion to fail. The former locator activation still opened it. A deliberately hidden care headline triggered the new diagnostics with the expected decision, plant ID and timestamps. The historical wet-soil timeout did not recur with either clock. A concurrent Chromium run timed out later on Begin watering and a serial rerun passed. Its cause remains unknown.
+- The character asset verifier matched and decoded all 60 active companions. The plant tools journey passed with real triage, isolated camera and fixture matches. Eight GLB validator tests passed. The Lucky Bamboo pilot adds a separate editable master and a [Garden fixture](frontend/verification/lucky-bamboo-companion.mjs). The [spec](assets/characters/lucky-bamboo-pilot/spec.json) records its measured export; the original anatomy study is preserved.
+- No owner sessions, physical-phone measurements or independent Lens holdout were supplied. Use the private session template in the [owner protocol](docs/connect/OWNER_RESEARCH.md) for field observations.
+
 ## Repository audit
 
 - Baseline `fc04589` on `main`. Six local concept PNGs and four standalone mascot source files were present before this work. The checked-in runtime used procedural React Three Fiber meshes and a single canvas. No tracked Blender source or GLB was present. Blender 5.2 was found installed. No character assets were authored in Blender in this pass.

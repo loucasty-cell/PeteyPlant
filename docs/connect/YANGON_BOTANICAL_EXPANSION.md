@@ -56,6 +56,8 @@ node frontend/verification/yangon-companion.mjs http://127.0.0.1:3000 assets/cha
 
 ## December 1 cane study
 
+The [runtime master](../../assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend) now carries the original hydro study into an animated candidate with a decorated vessel. The [asset spec](../../assets/characters/lucky-bamboo-pilot/spec.json) records the exported geometry, textures and animation checks. Owner art review and physical-phone evidence remain open.
+
 The [Lucky Bamboo source](../../assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) measures 0.380 m tall. Ten primary roots and 20 rootlets grow from the two submerged attachment levels. Two shoots carry 14 blades above the 0.073 m waterline. Reopening the scene in Blender verified 46 intersecting joins. The 16,084 specimen triangles exceed the runtime budget. Review the [render](../../assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-anatomy.png), simplify, texture and animate before exporting for Garden.
 
 Recheck the saved source with Blender 5.2 from the repository root.

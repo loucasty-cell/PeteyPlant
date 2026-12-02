@@ -21,6 +21,15 @@ Research checkpoint for the four-week plan, 29 November 2026. The first audience
 
 ## At-the-pot dry run
 
+### Session record for the facilitator
+
+Keep one private row per attempted task. Use a participant code and a fixture pot label. Record the first unprompted answer before offering help. Record an abandoned task as an attempt. If no one is enrolled, report zero sessions and leave outcome rates empty.
+
+| Participant code | Routine or Petey | Assigned pot / selected pot | Available evidence | First stated action and reason | Unaided / assisted / abandoned | Seconds to decision | Wet pot advised watering? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+At weekly review, report counts with their denominators. Review every unsafe instruction against the recorded evidence and tested build. Store only aggregate findings in the repository. Use the [weekly decision criteria](../../tasks/plan.md#weekly-decision) to choose a follow-up.
+
 Use two similar-looking pots with different names and a known wet pot. In a disposable Garden, save an earlier dry Checkup for the target plant, then log a newer watering event from a second tab. Give the participant or facilitator only the task prompt. “You’ve come back to this pot. Find it in Garden and tell me what you would do next and what you’re basing that on.” Repeat with the service unavailable. In the offline scenario, check whether they can tell what remains uncertain and find the recovery action. Keep physical watering out of the dry run.
 
 For each attempt, record scenario, pot selected, expected and stated action, the evidence the participant cites, time to decision, and whether help was needed. Try exporting and opening the estimate in the participant’s usual calendar, with permission. Ask which date it will use and what they expect the event to tell them. A missed import, a wrong-pot choice, and misunderstanding an estimate call for different follow-up changes. In the household trial, collect only consented observations and use participant codes.

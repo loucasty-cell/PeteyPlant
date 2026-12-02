@@ -1,5 +1,7 @@
 # Petey Plant handoff for Antigravity
 
+Resume this week from the [combined plan](tasks/plan.md) and [checked tasks](tasks/todo.md). See [project memory](memory.md) for failure modes discovered in review.
+
 Start each resumed or delegated work package with the [repo instructions](AGENTS.md) and the [engineering improvement playbook](docs/connect/SELF_IMPROVEMENT.md). Give the next agent the affected journey, owned files, current evidence, and the acceptance check. Return the tested revision, exact commands and remaining blocker to the integration owner.
 
 [Project Connect](docs/connect/MASTER_PLAN.md#four-week-execution-plan) contains the four-week dependency plan, all 24 work packages, workstream ownership and release evidence requirements. Use the botanical art plan for per-species construction and the milestone log for completed checks.
@@ -11,6 +13,12 @@ The [engineering integrity plan](docs/connect/ENGINEERING_INTEGRITY.md) maps the
 The [botanical detail plan](docs/botanical-art-plan.md) records 40 deeper passes across the original 58 models, including Peacock Plant and Split-Leaf Philodendron, plus two new models. All 60 have editable Blender sources, animated GLBs and transparent previews. [PLANS.md](PLANS.md) records verification and remaining work.
 
 Continue in `C:/Users/ASUS/Downloads/PeteyPlant`. Project Connect started on the verified GitHub `main` commit `a6a790a`. Check `git status --short -b` and GitHub `main` before carrying the current work forward. The original V4/V5 stash remains available as a reference.
+
+## December 2 handoff
+
+The Garden orchid is reachable by real Tab navigation and survives save/reload. The wet-soil check has failure diagnostics; the earlier failure remains unexplained. The [milestone log](PLANS.md) records exact suites and the concurrent-run limitation.
+
+Open the [Lucky Bamboo runtime master](assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend) and compare the [375 px Garden capture](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png) with the [pot face close-up](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-roots.png). The stage fixture injects the candidate into an isolated Garden. Physical-phone and owner review precede catalog registration. Run the consented two-pot comparison and obtain the independent Lens corpus before claiming those weekly outcomes.
 
 ## Blender assets
 
