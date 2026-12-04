@@ -85,6 +85,7 @@ jobs:
           node frontend/verification/characters.mjs
 
       - name: Verify unpublished Fittonia and Lucky Bamboo in the Garden stage
+        id: candidate-stage
         working-directory: frontend
         shell: bash
         run: |
@@ -93,4 +94,14 @@ jobs:
           trap 'kill "$dev_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 3 http://127.0.0.1:3001 -o /dev/null
           node verification/yangon-companion.mjs http://127.0.0.1:3001 ../assets/characters/fittonia-pilot/runtime/fittonia-pilot.glb
-          node verification/lucky-bamboo-companion.mjs http://127.0.0.1:3001 ../assets/characters/lucky-bamboo-pilot/runtime/lucky-bamboo-pilot.glb
+          node verification/lucky-bamboo-companion.mjs http://127.0.0.1:3001 ../assets/characters/lucky-bamboo-pilot/runtime/lucky-bamboo-pilot.glb "$RUNNER_TEMP/petey-candidate-screenshots"
+
+      - name: Upload candidate stage failure evidence
+        if: ${{ failure() && steps.candidate-stage.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: petey-candidate-stage-failure
+          path: |
+            ${{ runner.temp }}/petey-candidate.log
+            ${{ runner.temp }}/petey-candidate-screenshots/*.png
+          retention-days: 7

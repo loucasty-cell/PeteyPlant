@@ -135,17 +135,17 @@ try {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await page.locator('.companion-stage canvas').count(), 1);
   const rest = await canvas.screenshot();
-  assert.deepEqual(await canvas.screenshot(), rest, 'Reduced motion should keep the idle pose still');
   await save('rest-375', rest);
+  assert.deepEqual(await canvas.screenshot(), rest, 'Reduced motion should keep the idle pose still');
   const restExpression = assertMobileExpression(rest, 'reduced motion');
 
   await switchPlant(page, /Window Lucky Bamboo/);
   await page.getByRole('heading', { name: 'Check the soil', exact: true }).waitFor();
   const wilt = await canvas.screenshot();
+  await save('wilt-375', wilt);
   const wiltDifference = difference(rest, wilt);
   assert(wiltDifference > .025, `Garden wilt pose did not reshape the canopy (${wiltDifference})`);
   assert.deepEqual(await canvas.screenshot(), wilt, 'Reduced motion should keep the wilt pose still');
-  await save('wilt-375', wilt);
   const wiltExpression = assertMobileExpression(wilt, 'wilt');
 
   await switchPlant(page, /Shelf Pothos/);
@@ -165,8 +165,8 @@ try {
     motion = Math.max(motion, difference(previous, current));
     previous = current;
   }
-  assert(motion >= .005, `Garden did not show canopy motion (${motion})`);
   await save('motion-375', previous);
+  assert(motion >= .005, `Garden did not show canopy motion (${motion})`);
   const activeExpression = assertMobileExpression(previous, 'ordinary motion');
 
   await switchPlant(page, /Window Lucky Bamboo/);
