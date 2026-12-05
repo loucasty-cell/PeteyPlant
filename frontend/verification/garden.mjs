@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { resolve } from 'node:path';
@@ -7,6 +8,7 @@ import { SPECIES_ASSET_MANIFEST } from '../src/lib/three/speciesAssetRegistry.ts
 const url = process.argv[2] ?? process.env.PETEY_TEST_URL ?? 'http://localhost:3000';
 const shots = process.argv[3] ?? process.env.PETEY_SCREENSHOTS;
 const plantsPath = /\/api\/v1\/garden\/plants$/;
+const plantPath = /\/api\/v1\/garden\/plants\/[^/]+$/;
 const browser = await chromium.launch({
   channel: process.env.PETEY_BROWSER_CHANNEL,
   executablePath: process.argv[4] ?? process.env.PETEY_BROWSER_EXECUTABLE,
@@ -29,6 +31,224 @@ async function openMothOrchidGroup(page) {
   await page.keyboard.press('Enter');
   await alternate.waitFor({ timeout: 10000 });
   return alternate;
+}
+
+async function allowHeldGardenResponses(page) {
+  // The fixture deliberately pauses responses for longer than a live request
+  // can wait on a loaded test runner. Routes still fail explicitly when tested.
+  const restoreTimeout = await page.evaluateHandle(() => {
+    const nativeTimeout = AbortSignal.timeout;
+    AbortSignal.timeout = (delay) => nativeTimeout.call(AbortSignal, Math.max(delay, 30_000));
+    return () => { AbortSignal.timeout = nativeTimeout; };
+  });
+  return async () => {
+    await restoreTimeout.evaluate((restore) => restore());
+    await restoreTimeout.dispose();
+  };
+}
+
+async function holdGardenWrite(page, path = plantPath) {
+  const committed = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const delivered = Promise.withResolvers();
+  let started = false;
+  const handler = async (route) => {
+    started = true;
+    try {
+      const response = await route.fetch();
+      committed.resolve({ response, request: route.request() });
+      await release.promise;
+      await route.fulfill({ response });
+    } catch (error) {
+      committed.reject(error);
+      delivered.resolve(error);
+    } finally {
+      delivered.resolve();
+    }
+  };
+  await page.route(path, handler, { times: 1 });
+  return {
+    committed: committed.promise,
+    release: release.resolve,
+    async finish() {
+      release.resolve();
+      if (started) await delivered.promise;
+      else await page.unroute(path, handler);
+    },
+  };
+}
+
+async function verifyGardenSaveOrdering(page, potContext, calendarLink) {
+  const beginWatering = page.getByRole('button', { name: 'Begin watering', exact: true });
+  const edit = potContext.getByRole('button', { name: 'Edit species & pot' });
+  const save = potContext.getByRole('button', { name: 'Save details' });
+  const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const mix = (value) => potContext.getByText(value, { exact: true });
+  const moistHold = page.getByRole('heading', { name: 'Do not water yet', exact: true });
+  const isRead = (request) => request.method() === 'GET' && plantsPath.test(request.url());
+  let reads = 0;
+  const trackRead = (request) => {
+    if (isRead(request)) reads += 1;
+  };
+  const waitForRead = () => page.waitForRequest(isRead, { timeout: 10000 });
+  const openMixEditor = async (value) => {
+    await edit.click();
+    await potContext.getByLabel('Potting mix (optional)').fill(value);
+  };
+  const setServerMix = async (patchUrl, request, plantId, value) => {
+    const response = await page.request.patch(patchUrl, {
+      headers: { 'X-Petey-Garden': await request.headerValue('X-Petey-Garden') },
+      data: { potting_mix: value },
+    });
+    assert.equal(response.status(), 200);
+    const record = await response.json();
+    assert.equal(record.id, plantId);
+    assert.equal(record.potting_mix, value);
+  };
+  const verifyReload = async (plantId, value, decision) => {
+    const reopened = await page.context().newPage();
+    try {
+      const link = new URL(url);
+      link.search = new URLSearchParams({ plant: plantId, action: 'profile' });
+      await reopened.goto(link.href);
+      await reopened.reload();
+      await reopened.getByRole('heading', { name: 'Window Monstera', exact: true }).waitFor();
+      await reopened.getByRole('region', { name: 'Pot, substrate & environment' }).getByText(value, { exact: true }).waitFor();
+      await reopened.getByRole('heading', { name: decision, exact: true }).waitFor();
+    } finally {
+      await reopened.close();
+    }
+  };
+
+  const restoreTimeout = await allowHeldGardenResponses(page);
+  const staleRead = Promise.withResolvers();
+  const releaseRead = Promise.withResolvers();
+  const releaseFollowup = Promise.withResolvers();
+  let heldSave;
+  const failFollowup = Promise.withResolvers();
+  page.on('request', trackRead);
+  try {
+    await calendarLink.waitFor();
+    await openMixEditor('Coir and bark');
+    await page.route(plantsPath, async (route) => {
+      const response = await route.fetch();
+      staleRead.resolve({ response, request: route.request() });
+      await releaseRead.promise;
+      await route.fulfill({ response });
+    }, { times: 1 });
+    const savingRead = waitForRead();
+    await refresh();
+    await savingRead;
+    const { response, request } = await staleRead.promise;
+    assert.equal(response.status(), 200);
+    const recorded = (await response.json()).find(({ name }) => name === 'Window Monstera');
+    assert.equal(recorded.potting_mix, 'Bark, perlite and coir', 'Capture the real snapshot before either PATCH');
+    const patchUrl = request.url() + '/' + recorded.id;
+    await calendarLink.waitFor({ state: 'hidden' });
+    assert.equal(await beginWatering.count(), 0);
+
+    await save.click();
+    await mix('Coir and bark').waitFor();
+    await setServerMix(patchUrl, request, recorded.id, 'Bark and pumice');
+    await page.route(plantsPath, async (route) => {
+      await releaseFollowup.promise;
+      await route.continue();
+    }, { times: 1 });
+    const forwardFollowup = waitForRead();
+    releaseRead.resolve();
+    await forwardFollowup;
+    assert.equal(await calendarLink.count(), 0, 'Calendar stays suspended through the follow-up read');
+    assert.equal(await beginWatering.count(), 0);
+    assert.equal(await mix('Bark, perlite and coir').count(), 0, 'The captured pre-save snapshot must never replace the local save');
+    releaseFollowup.resolve();
+    await mix('Bark and pumice').waitFor();
+    await calendarLink.waitFor();
+    assert.equal(reads, 2, 'Forward ordering needs exactly one follow-up read');
+    await verifyReload(recorded.id, 'Bark and pumice', 'No watering needed');
+
+    await openMixEditor('Orchid bark');
+    heldSave = await holdGardenWrite(page);
+    await save.click();
+    const { response: committed, request: patchRequest } = await heldSave.committed;
+    assert.equal(committed.status(), 200);
+    const saved = await committed.json();
+    assert.equal(saved.id, recorded.id);
+    assert.equal(saved.potting_mix, 'Orchid bark', 'The held PATCH must already have committed');
+    assert.equal(saved.status, 'rest');
+    await setServerMix(patchUrl, patchRequest, saved.id, 'Pumice and bark');
+    const laterCare = await page.request.post(`${patchUrl}/care`, {
+      headers: { 'X-Petey-Garden': await patchRequest.headerValue('X-Petey-Garden') },
+      data: { id: randomUUID(), kind: 'moist' },
+    });
+    assert.equal(laterCare.status(), 200);
+    assert.equal((await laterCare.json()).status, 'wait');
+    await refresh();
+    await mix('Pumice and bark').waitFor();
+    await moistHold.waitFor();
+    await calendarLink.waitFor();
+    assert.equal(reads, 3, 'The later server record is visible before the older PATCH response');
+
+    await page.route(plantsPath, async (route) => {
+      await failFollowup.promise;
+      await route.abort();
+    }, { times: 1 });
+    if (heldSave) await heldSave.finish();
+    await edit.waitFor();
+    assert.equal(await mix('Pumice and bark').count(), 1, 'A late PATCH must preserve the newer accepted snapshot');
+    assert.equal(await moistHold.count(), 1, 'The late PATCH must preserve the more recent care decision');
+    assert.equal(await mix('Orchid bark').count(), 0);
+    await calendarLink.waitFor({ state: 'hidden' });
+    assert.equal(await beginWatering.count(), 0);
+
+    failFollowup.resolve();
+    const retry = page.getByRole('button', { name: 'Refresh garden', exact: true });
+    await retry.waitFor();
+    assert.equal(await calendarLink.count(), 0, 'Failed reconciliation must keep the calendar suspended');
+    assert.equal(await beginWatering.count(), 0);
+    assert.equal(await mix('Pumice and bark').count(), 1);
+    await retry.click();
+    await retry.waitFor({ state: 'hidden' });
+    await calendarLink.waitFor();
+    assert.equal(await mix('Pumice and bark').count(), 1);
+    assert.equal(reads, 5, 'Retry must issue a single fresh read');
+    await verifyReload(saved.id, 'Pumice and bark', 'Do not water yet');
+
+    await openMixEditor('Bark, pumice and coir');
+    await save.click();
+    await mix('Bark, pumice and coir').waitFor();
+    assert.equal(reads, 5, 'A save with no overlapping read must avoid fetching the collection again');
+
+    await openMixEditor('Coir, bark and pumice');
+    await page.route(plantPath, async (route) => {
+      const response = await route.fetch();
+      assert.equal(response.status(), 200);
+      await route.abort();
+    }, { times: 1 });
+    const lostSaveRead = waitForRead();
+    void lostSaveRead.catch(() => {});
+    await save.click();
+    await lostSaveRead;
+    await potContext.getByRole('alert').waitFor();
+    await potContext.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await mix('Coir, bark and pumice').waitFor();
+    await calendarLink.waitFor();
+  } finally {
+    releaseRead.resolve();
+    releaseFollowup.resolve();
+    heldSave?.release();
+    failFollowup.resolve();
+    page.off('request', trackRead);
+    await restoreTimeout();
+  }
+
+  await page.reload();
+  await page.getByRole('navigation', { name: 'Primary mobile navigation' })
+    .getByRole('button', { name: 'My Garden', exact: true }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await page.getByRole('heading', { name: 'Window Monstera', exact: true }).waitFor();
+  await mix('Coir, bark and pumice').waitFor();
+  await calendarLink.waitFor();
+  assert.equal(await beginWatering.count(), 0, 'Reload must preserve the later care decision for the same pot');
 }
 
 try {
@@ -211,9 +431,20 @@ try {
   await saveObservation.click();
   await dialog.getByRole('alert').waitFor();
   assert.equal(await dialog.getByText('Observation saved.', { exact: true }).count(), 0);
-  await saveObservation.click();
-  await dialog.getByText('Observation saved.', { exact: true }).waitFor();
-  await dialog.getByRole('button', { name: 'Done', exact: true }).click();
+  const restoreCheckupTimeout = await allowHeldGardenResponses(page);
+  const heldCheckup = await holdGardenWrite(page, confirmRoute);
+  try {
+    await saveObservation.click();
+    const { response } = await heldCheckup.committed;
+    assert.equal(response.status(), 200);
+    assert.equal((await response.json()).status, 'wait');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    await history.getByText('Reported wet potting mix', { exact: true }).waitFor();
+  } finally {
+    await heldCheckup.finish();
+    await restoreCheckupTimeout();
+  }
 
   await page.reload();
   await navigation.getByRole('button', { name: 'My Garden', exact: true }).click();
@@ -312,6 +543,8 @@ try {
   await nextStep.click();
   await dialog.getByRole('heading', { name: 'The mix is ready for watering' }).waitFor();
   await saveObservation.click();
+  await dialog.getByText('Observation saved.', { exact: true }).waitFor();
+  assert.equal(await dialog.getByText('Next step', { exact: true }).count(), 0, 'A save receipt must not repeat its earlier care advice');
   await dialog.getByRole('button', { name: 'Done', exact: true }).click();
 
   const expiryPage = await browser.newPage({
@@ -374,27 +607,62 @@ try {
     document.dispatchEvent(new Event('visibilitychange'));
   });
 
-  const carePath = /\/api\/v1\/garden\/plants\/[^/]+\/care$/;
-  let committedCare;
-  let committedStatus;
-  await page.route(carePath, async (route) => {
-    committedCare = route.request().postDataJSON();
-    committedStatus = (await route.fetch()).status();
-    await route.abort();
-  }, { times: 1 });
-  await page.getByRole('button', { name: 'Begin watering', exact: true }).click();
-  const confirmWatered = page.getByRole('button', { name: 'Confirm watered', exact: true });
-  await confirmWatered.click();
-  await page.getByRole('alert').waitFor();
-  assert.equal(committedStatus, 200);
-  assert.equal(committedCare.kind, 'watered');
-  const [retry] = await Promise.all([
-    page.waitForRequest((request) => request.method() === 'POST' && carePath.test(request.url())),
-    confirmWatered.click(),
-  ]);
-  assert.deepEqual(retry.postDataJSON(), committedCare);
-  await loggedWatering.waitFor();
-  await calendarLink.waitFor();
+  // This tab commits a pot edit before recording care, but receives the care
+  // response first. Both successful writes return complete records for the pot.
+  const restoreTimeout = await allowHeldGardenResponses(page);
+  const heldPotEdit = await holdGardenWrite(page);
+  try {
+    const editPot = potContext.getByRole('button', { name: 'Edit species & pot' });
+    await editPot.click();
+    await potContext.getByLabel('Potting mix (optional)').fill('Bark, perlite and coir');
+    await potContext.getByRole('button', { name: 'Save details' }).click();
+    const { response: committedPot } = await heldPotEdit.committed;
+    assert.equal(committedPot.status(), 200);
+    const priorPot = await committedPot.json();
+    assert.equal(priorPot.potting_mix, 'Bark, perlite and coir');
+    assert.equal(priorPot.history.some(({ kind }) => kind === 'watered'), false);
+    const carePath = /\/api\/v1\/garden\/plants\/[^/]+\/care$/;
+    await page.getByRole('button', { name: 'Begin watering', exact: true }).click();
+    const confirmWatered = page.getByRole('button', { name: 'Confirm watered', exact: true });
+    const careResponse = page.waitForResponse((response) =>
+      response.request().method() === 'POST' && carePath.test(response.url()));
+    await confirmWatered.click();
+    const committedResponse = await careResponse;
+    assert.equal(committedResponse.status(), 200);
+    const careRequest = committedResponse.request();
+    const committedCare = careRequest.postDataJSON();
+    assert.equal(committedCare.kind, 'watered');
+    await loggedWatering.waitFor();
+    await calendarLink.waitFor();
+    const retry = await page.request.post(careRequest.url(), {
+      headers: { 'X-Petey-Garden': await careRequest.headerValue('X-Petey-Garden') },
+      data: committedCare,
+    });
+    assert.equal(retry.status(), 200);
+    assert.equal((await retry.json()).history.filter(({ kind }) => kind === 'watered').length, 1);
+
+    const resumeRead = Promise.withResolvers();
+    try {
+      const reconcile = page.waitForRequest((request) =>
+        request.method() === 'GET' && plantsPath.test(request.url()), { timeout: 10000 });
+      void reconcile.catch(() => {});
+      await page.route(plantsPath, async (route) => {
+        await resumeRead.promise;
+        await route.continue();
+      }, { times: 1 });
+      heldPotEdit.release();
+      await editPot.waitFor();
+      assert.equal(await loggedWatering.count(), 1, 'The older pot response must preserve the logged watering');
+      await reconcile;
+      await calendarLink.waitFor({ state: 'hidden' });
+    } finally {
+      resumeRead.resolve();
+    }
+    await calendarLink.waitFor();
+  } finally {
+    await heldPotEdit.finish();
+    await restoreTimeout();
+  }
   // Here the second tab still has a ready decision. During a failed refresh it
   // must withhold that action and only offer an estimate after reconciling.
   await revisit.route(plantsPath, (route) => route.abort(), { times: 1 });
@@ -419,6 +687,8 @@ try {
   await loggedWatering.waitFor();
   assert.equal(await loggedWatering.count(), 1);
   assert.equal(await history.getByRole('listitem').count(), 3);
+
+  await verifyGardenSaveOrdering(page, potContext, calendarLink);
 
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (shots) await page.screenshot({ path: resolve(shots, 'petey-care-mobile.png'), fullPage: true });
@@ -465,34 +735,6 @@ try {
   await page.getByRole('heading', { name: palmNames[1], exact: true }).waitFor();
   await page.locator('.profile-hero-left img[src*="areca-palm"]').waitFor();
   await potContext.getByText('No drainage holes (extra caution)', { exact: true }).waitFor();
-
-  await potContext.getByRole('button', { name: 'Edit species & pot' }).click();
-  await potContext.getByLabel('Potting mix (optional)').fill('Coir and bark');
-  const resumeRead = Promise.withResolvers();
-  await page.route(plantsPath, async (route) => {
-    await resumeRead.promise;
-    await route.continue();
-  }, { times: 1 });
-  try {
-    const pendingRead = page.waitForRequest(plantsPath, { timeout: 10000 });
-    await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    const request = await pendingRead;
-    const localSave = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.ok());
-    await potContext.getByRole('button', { name: 'Save details' }).click();
-    const committed = await localSave;
-    await potContext.getByText('Coir and bark', { exact: true }).waitFor();
-
-    // A second client can commit while this tab is waiting on its original GET.
-    const laterSave = await page.request.patch(committed.url(), {
-      headers: { 'X-Petey-Garden': await request.headerValue('X-Petey-Garden') },
-      data: { potting_mix: 'Bark and pumice' },
-    });
-    assert.equal(laterSave.status(), 200);
-    resumeRead.resolve();
-    await potContext.getByText('Bark and pumice', { exact: true }).waitFor({ timeout: 10000 });
-  } finally {
-    resumeRead.resolve();
-  }
 
   await gardenNav.click();
   await firstPalm.getByRole('button', { name: 'Inspect' }).click();
@@ -553,7 +795,7 @@ try {
   await page.getByRole('button', { name: 'Back to Petey Plant' }).waitFor();
   await page.getByText('Plant Lab · Synthetic experimental demo').waitFor();
   assert.deepEqual(errors, []);
-  console.log('Garden browser journey passed. Checkup persisted wet soil, withheld advice for surface-only dryness, and a watering retry after a lost response produced one event.');
+  console.log('Garden browser journey passed. A closed Checkup recovered its committed wet observation, surface-only dryness withheld advice, and replayed watering produced one event. Garden reconciled overlapping reads and same-pot writes, retried a failed refresh, and recovered a committed save with a lost response.');
 } finally {
   await browser.close();
 }

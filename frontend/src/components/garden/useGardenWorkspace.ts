@@ -3,10 +3,12 @@ import {
   BackendUnavailableError,
   createUuid,
   gardenApi,
+  GardenRequestError,
   isPreviewMode,
   resetBackendStatusCache,
   setPreviewMode,
   type CareKind,
+  type CheckupInput,
   type GardenPlant,
   type GardenSpecies,
   type PlantDraft,
@@ -87,6 +89,8 @@ export function useGardenWorkspace() {
   const [refreshState, setRefreshState] = useState<'current' | 'checking' | 'unavailable'>('current');
   const refreshCare = useRef<(() => void) | null>(null);
   const localWriteVersion = useRef(0);
+  const plantWriteVersions = useRef(new Map<string, number>());
+  const acceptedSnapshotVersion = useRef(0);
   const [careClock, setCareClock] = useState(Date.now);
   const [checkupPlantId, setCheckupPlantId] = useState<string | null>(null);
   const plantSwitcherTrigger = useRef<HTMLButtonElement>(null);
@@ -107,7 +111,7 @@ export function useGardenWorkspace() {
     const timer = expires.length
       ? window.setTimeout(() => {
           refreshClock();
-          refreshCare.current?.();
+          if (document.visibilityState === 'visible') refreshCare.current?.();
         }, Math.max(0, Math.min(...expires) - Date.now()) + 1)
       : undefined;
     return () => {
@@ -199,6 +203,7 @@ export function useGardenWorkspace() {
       ]);
       if (signal?.aborted) return;
       const prioritized = sortPlantsByActionPriority(records);
+      acceptedSnapshotVersion.current += 1;
       setPlants(records);
       setCatalog(species);
       setSelectedId((prev) => prev && (prev === requestedProfileId || records.some((p) => p.id === prev))
@@ -228,7 +233,6 @@ export function useGardenWorkspace() {
     if (connection !== 'ready' || previewActive) return;
     let controller: AbortController | undefined;
     async function refresh() {
-      if (document.visibilityState !== 'visible') return;
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
@@ -239,6 +243,7 @@ export function useGardenWorkspace() {
           const records = await gardenApi.plants(signal);
           if (signal.aborted) return;
           if (writeVersion !== localWriteVersion.current) continue;
+          acceptedSnapshotVersion.current += 1;
           setPlants(records);
           setRefreshState('current');
           return;
@@ -247,14 +252,17 @@ export function useGardenWorkspace() {
         if (!signal.aborted) setRefreshState('unavailable');
       }
     }
+    function refreshWhenVisible() {
+      if (document.visibilityState === 'visible') void refresh();
+    }
     refreshCare.current = refresh;
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener('online', refreshWhenVisible);
     return () => {
       controller?.abort();
       refreshCare.current = null;
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener('online', refreshWhenVisible);
     };
   }, [connection, previewActive]);
 
@@ -491,18 +499,52 @@ export function useGardenWorkspace() {
     setView('add');
   }
 
-  function updatePlant(plant: GardenPlant) {
+  async function savePlant(plantId: string, write: () => Promise<GardenPlant>, signal?: AbortSignal) {
+    const snapshotVersion = acceptedSnapshotVersion.current;
+    const plantVersion = plantWriteVersions.current.get(plantId) ?? 0;
+    let updated: GardenPlant;
+    try {
+      updated = await write();
+    } catch (error) {
+      // A lost reply can follow a committed write. Suspend dated actions while checking.
+      if (!(error instanceof GardenRequestError) || error.status >= 500 || error.status === 409) {
+        refreshCare.current?.();
+      }
+      throw error;
+    }
+    if (updated.id !== plantId) {
+      refreshCare.current?.();
+      throw new Error('Petey received a different plant. Reopen the record and try again.');
+    }
+
+    const latestPlantVersion = plantWriteVersions.current.get(plantId) ?? 0;
+    plantWriteVersions.current.set(plantId, latestPlantVersion + 1);
     localWriteVersion.current += 1;
+    if (signal?.aborted || snapshotVersion !== acceptedSnapshotVersion.current || plantVersion !== latestPlantVersion) {
+      // A snapshot or another save was accepted while this request was pending.
+      // Read again because responses can arrive out of database commit order.
+      refreshCare.current?.();
+      return updated;
+    }
+
     setPlants((cur) =>
-      cur.some((item) => item.id === plant.id)
-        ? cur.map((item) => (item.id === plant.id ? plant : item))
-        : [plant, ...cur],
+      cur.some((item) => item.id === updated.id)
+        ? cur.map((item) => (item.id === updated.id ? updated : item))
+        : [updated, ...cur],
     );
+    return updated;
+  }
+
+  function createPlant(draft: PlantDraft) {
+    return savePlant(draft.id, () => gardenApi.create(draft));
   }
 
   async function patchPlantDetails(plantId: string, patch: PlantUpdate) {
-    const updated = await gardenApi.update(plantId, patch);
-    updatePlant(updated);
+    await savePlant(plantId, () => gardenApi.update(plantId, patch));
+  }
+
+  function confirmCheckup(plantId: string, assessmentId: string, input: CheckupInput, signal?: AbortSignal) {
+    return savePlant(plantId, () => gardenApi.confirm(plantId, assessmentId, input, signal), signal);
   }
 
   function openHealthModal(plantId: string | null = null) {
@@ -557,7 +599,7 @@ export function useGardenWorkspace() {
     id ??= createUuid();
     pendingCareIds.current.set(key, id);
     try { sessionStorage.setItem(key, id); } catch { /* Use in-memory retry ID. */ }
-    const saved = await gardenApi.record(plantId, { id, kind });
+    const saved = await savePlant(plantId, () => gardenApi.record(plantId, { id, kind }));
     pendingCareIds.current.delete(key);
     try { sessionStorage.removeItem(key); } catch { /* Server confirmed. */ }
     return saved;
@@ -576,7 +618,6 @@ export function useGardenWorkspace() {
       for (const plant of plantsInCart) {
         try {
           const updated = await persistCare(plant.id, 'watered');
-          updatePlant(updated);
           succeededIds.push(updated.id);
           setJustRecordedAction({ plantId: updated.id, kind: 'watered' });
         } catch {
@@ -611,7 +652,6 @@ export function useGardenWorkspace() {
     setCareNotice('');
     try {
       const updated = await persistCare(plant.id, kind);
-      updatePlant(updated);
       setShowCheckChoices(false);
       setJustRecordedAction({ plantId: updated.id, kind });
       if (kind === 'watered') {
@@ -718,7 +758,8 @@ export function useGardenWorkspace() {
     selectAtmospherePreview,
     cycleNextNatureTheme,
     startAddPlant,
-    updatePlant,
+    createPlant,
+    confirmCheckup,
     patchPlantDetails,
     openHealthModal,
     openPlantProfile,

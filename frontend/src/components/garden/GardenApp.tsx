@@ -214,8 +214,8 @@ export default function GardenApp() {
               chooseSpecies={ws.chooseSpecies}
               catalog={ws.catalog}
               onBack={() => ws.setView('home')}
+              createPlant={ws.createPlant}
               onSave={(saved) => {
-                ws.updatePlant(saved);
                 ws.setDraft(null);
                 ws.setSelectedId(saved.id);
                 ws.setView('home');
@@ -237,7 +237,7 @@ export default function GardenApp() {
             key={ws.checkupPlant.id}
             plant={ws.checkupPlant}
             onClose={() => ws.setCheckupPlantId(null)}
-            onSaved={ws.updatePlant}
+            onConfirm={ws.confirmCheckup}
           />
         </Suspense>
       )}

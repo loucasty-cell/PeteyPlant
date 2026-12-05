@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import {
-  gardenApi,
   gardenPlacementLabel,
   type Drainage,
   type GardenPlant,
@@ -48,12 +47,14 @@ export function AddPlantFlow({
   initial,
   chooseSpecies,
   onBack,
+  createPlant,
   onSave,
 }: {
   catalog: GardenSpecies[];
   initial: PlantDraft;
   chooseSpecies: boolean;
   onBack: () => void;
+  createPlant: (draft: PlantDraft) => Promise<GardenPlant>;
   onSave: (plant: GardenPlant) => void;
 }) {
   const [draft, setDraft] = useState(initial);
@@ -120,7 +121,7 @@ export function AddPlantFlow({
     setBusy(true);
     setError('');
     try {
-      const saved = await gardenApi.create(draft);
+      const saved = await createPlant(draft);
       sessionStorage.removeItem(DRAFT_KEY);
       onSave(saved);
     } catch (failure) {

@@ -56,8 +56,8 @@ function readAnswers(context: CheckupContext, draftKey: string): CheckupInput {
   }
 }
 
-export default function CheckupDialog({ plant, onClose, onSaved }: {
-  plant: GardenPlant; onClose: () => void; onSaved: (plant: GardenPlant) => void;
+export default function CheckupDialog({ plant, onClose, onConfirm }: {
+  plant: GardenPlant; onClose: () => void; onConfirm: typeof gardenApi.confirm;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -107,7 +107,7 @@ export default function CheckupDialog({ plant, onClose, onSaved }: {
 
   const focusKey = screen.mode === 'question' ? screen.field : screen.mode;
   const saved = screen.mode === 'result' && screen.saved;
-  const validUntil = screen.mode === 'result' ? screen.answer.valid_until : null;
+  const validUntil = screen.mode === 'result' && !screen.saved ? screen.answer.valid_until : null;
   useEffect(() => { questionTitle.current?.focus(); }, [focusKey]);
   useEffect(() => { if (saved) done.current?.focus(); }, [saved]);
 
@@ -185,12 +185,10 @@ export default function CheckupDialog({ plant, onClose, onSaved }: {
     const controller = startRequest();
     if (!controller) return;
     try {
-      const saved = await gardenApi.confirm(plant.id, screen.id, input, controller.signal);
+      await onConfirm(plant.id, screen.id, input, controller.signal);
       if (controller.signal.aborted) return;
-      if (saved.id !== plant.id) throw new Error('Petey received a different plant. Reopen the checkup to verify your record.');
       try { sessionStorage.removeItem(draftKey); }
       catch { /* The server has already saved the observation. */ }
-      onSaved(saved);
       setScreen({ ...screen, saved: true });
     } catch (failure) {
       reportFailure(controller, failure);
@@ -242,7 +240,11 @@ export default function CheckupDialog({ plant, onClose, onSaved }: {
           {screen.field !== 'soil' && <button className="garden-secondary" type="button" disabled={pending} onClick={() => ask('soil')}>Back to potting mix</button>}
         </div>
       </form>}
-      {screen.mode === 'result' && <div className="garden-tool-stack">
+      {screen.mode === 'result' && (screen.saved ? <div className="garden-tool-stack">
+        <p className="petey-checkup-saved" role="status"><Check /> Observation saved.</p>
+        <p>Return to your plant for its current care instructions.</p>
+        <button ref={done} type="button" className="garden-primary" onClick={onClose}>Done</button>
+      </div> : <div className="garden-tool-stack">
         <h3 ref={questionTitle} tabIndex={-1}>{screen.answer.headline}</h3>
         <p>{screen.answer.explanation}</p>
         <p className="garden-tool-notice"><strong>Next step</strong><br />{screen.answer.next_step}</p>
@@ -255,17 +257,14 @@ export default function CheckupDialog({ plant, onClose, onSaved }: {
         </details>}
         {screen.answer.source && <a className="garden-tool-source" href={screen.answer.source} target="_blank" rel="noreferrer">Read the botanical source <ArrowDownRight /></a>}
         {error && <p className="garden-error" role="alert">{error}</p>}
-        {screen.saved ? <>
-          <p className="petey-checkup-saved" role="status"><Check /> Observation saved.</p>
-          <button ref={done} type="button" className="garden-primary" onClick={onClose}>Done</button>
-        </> : <div className="garden-tool-actions">
+        <div className="garden-tool-actions">
           {input && (input.soil !== 'unknown' || input.standing_water !== 'unknown' || input.drainage !== 'unknown')
             && <button className="garden-primary" disabled={pending} type="button" onClick={() => void save()}>{pending ? 'Saving…' : 'Save observation'}</button>}
           {screen.answer.question && <button type="button" className="garden-secondary" disabled={pending}
             onClick={() => { if (screen.answer.question) ask(screen.answer.question); }}>Answer follow-up <ArrowRight /></button>}
           <button type="button" className="garden-text-button" disabled={pending} onClick={() => ask('soil')}>Edit observations</button>
-        </div>}
-      </div>}
+        </div>
+      </div>)}
     </div>
   </dialog>;
 }
