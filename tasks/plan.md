@@ -25,3 +25,13 @@ A wrong-pot selection points to identity or navigation. Selecting the right pot 
 
 - PP-04/15/22 · A saved profile link must show its exact pot or an unavailable state. A completed save and a delayed read must resolve to the current server record. Exercise both in a nonempty Garden.
 - PP-10/21/22 · Use the [companion visual review](../docs/connect/COMPANION_VISUAL_REVIEW.md) to prioritize candidate rebuilds. Compare five original concept picks, finish one reference model through Blender and the Garden stage, and carry the measured art and performance bar into the next batch.
+
+## December 4 to 6 · Owner pilot and Lens experiment
+
+The owner selected the existing household cohort and public originals plus opt-in photos, including additional photos they plan to provide.
+
+1. Reproduce both Garden response orderings with captured FastAPI responses. Repair stale-state reconciliation, prove retry and withheld dated actions, then run the production Garden journey. Capture Lucky Bamboo’s failed frame in hosted Chromium before deciding whether geometry or sampling needs work.
+2. Ask the owner to arrange the cohort and name a facilitator. Use the [paired owner protocol](../docs/connect/OWNER_RESEARCH.md#december-46-household-pilot) and record actual attempts, with an explicit zero-session result while recruitment is pending.
+3. Use the [intake checkpoint](../docs/connect/EVIDENCE_INTAKE.md#december-4-to-6-intake-checkpoint) to assign a private reviewer, list gaps by species and reserve test sources. Run the offline leakage audit and one CPU head fit once the reviewed development data cover all eight species and validation unknowns. Freeze the exported artifact before evaluator calibration and testing.
+4. Review one more Fishbone candidate in Blender and the Garden stage. Preserve the candidate’s separate status until art and physical-device gates have evidence.
+5. Run the [verification matrix](../docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification). Record tested SHA, actual outcomes, open work and the next owner in the milestone log and handoff.
