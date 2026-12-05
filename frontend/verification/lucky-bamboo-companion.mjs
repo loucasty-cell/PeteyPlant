@@ -114,6 +114,8 @@ async function fixture(viewport, reducedMotion) {
     json: [
       plant('bamboo', 'Desk Lucky Bamboo', speciesId, 'Lucky Bamboo', 'wait'),
       plant('wilt', 'Window Lucky Bamboo', speciesId, 'Lucky Bamboo', 'check', ['wilting_turgor_loss']),
+      plant('wet', 'Counter Lucky Bamboo', speciesId, 'Lucky Bamboo', 'wait', ['standing_water']),
+      plant('hold', 'Shelf Lucky Bamboo', speciesId, 'Lucky Bamboo', 'wait', ['standing_water', 'wilting_turgor_loss']),
       plant('pothos', 'Shelf Pothos', control.id, control.name, 'wait'),
     ],
   }));
@@ -147,6 +149,16 @@ try {
   assert(wiltDifference > .025, `Garden wilt pose did not reshape the canopy (${wiltDifference})`);
   assert.deepEqual(await canvas.screenshot(), wilt, 'Reduced motion should keep the wilt pose still');
   const wiltExpression = assertMobileExpression(wilt, 'wilt');
+
+  await switchPlant(page, /Counter Lucky Bamboo/);
+  await page.getByRole('heading', { name: 'Hold off on watering', exact: true }).waitFor();
+  const wet = await canvas.screenshot();
+  await switchPlant(page, /Shelf Lucky Bamboo/);
+  await page.getByRole('heading', { name: 'Hold off on watering', exact: true }).waitFor();
+  const hold = await canvas.screenshot();
+  await save('hold-375', hold);
+  assert(difference(wet, hold) < .005, 'The wet-hold pose must match whether or not wilt is reported');
+  assertMobileExpression(hold, 'standing-water hold');
 
   await switchPlant(page, /Shelf Pothos/);
   await canvas.waitFor({ state: 'detached' });

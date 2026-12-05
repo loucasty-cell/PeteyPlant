@@ -111,6 +111,8 @@ class Foliage:
                 breadth = math.sin(math.pi * t ** 1.38) ** .67
             elif kind == 'maranta':
                 breadth = math.sin(math.pi * t) ** .53 * (1 - .66 * ease((t - .92) / .075))
+            elif kind == 'ctenanthe':
+                breadth = math.sin(math.pi * t) ** .63 * (1 - .38 * ease((t - .84) / .15))
             else:
                 breadth = math.sin(math.pi * t ** .80) ** .78
             arch = math.sin(math.pi * t)
@@ -127,6 +129,8 @@ class Foliage:
                 x = width * breadth * u * ripple
                 thickness = max(.0018, width * .017) * (.63 + .62 * (1 - u * u))
                 center = start + direction * t
+                if kind == 'ctenanthe':
+                    center.z += .112 * arch
                 if nest:
                     lift = .24 if pattern == 'nest-sori' else .11
                     center = start + Vector((direction.x * t ** .91, direction.y * t ** .91,
@@ -165,6 +169,15 @@ class Foliage:
                     relief = .003 * midrib * arch
                 elif pattern == 'fishbone':
                     shade = shade.lerp(dark, .91 * ease((pigment_band - .43) * 2.7) * ease((edge - .05) * 6))
+                elif pattern == 'ctenanthe-bands':
+                    # Paired bands sweep to the tip and narrow toward the margins.
+                    sweep = t - .148 * edge ** 1.45 + .012 * u + .022 * math.sin(seed)
+                    distance = abs((sweep * 6.1) % 1 - .5)
+                    half_band = .295 - .113 * edge ** 1.8
+                    band = 1 - ease((distance - half_band + .115) / .230)
+                    taper = ease(t * 12) * ease((1 - t) * 10) * ease((edge - .045) * 14)
+                    shade = shade.lerp(dark, .96 * band * taper)
+                    relief = .0045 * midrib * arch
                 elif pattern == 'maranta':
                     sweep = t - .19 * edge ** 1.26 + .015 * u
                     position = (sweep * 7.6 + .13 * math.sin(11 * t + seed)) % 1 - .5
@@ -201,6 +214,8 @@ class Foliage:
                 shade = shade.lerp(dark, ease((edge - .90) * 6) * .34)
                 if face < 0:
                     shade = reverse.lerp(shade, .18 + .12 * midrib)
+                    if pattern == 'ctenanthe-bands':
+                        shade = reverse.lerp(dark, .19 * band).lerp(vein, .18 * midrib)
                     if pattern == 'orbifolia':
                         shade = reverse.lerp(highlight, .16 * silver).lerp(vein, .20 * midrib)
                     if pattern == 'rattlesnake':
@@ -217,6 +232,11 @@ class Foliage:
             rings.append(points)
             colors.append(tones)
         self.sweep(rings, colors, start, end)
+        if kind == 'ctenanthe':
+            # The fourth ring gives the petiole a contact point inside the blade near its base.
+            ring = rings[3]
+            middle = columns // 2
+            return (ring[middle] + ring[columns + middle]) * .5
 
     def finish(self, crown, name, roughness=.48, *, coating=None):
         if coating is None:
@@ -258,14 +278,20 @@ def prayer_layers(crown, name, pattern, palette, layouts, petiole, *, kind, wavi
         direction = (end - hinge).normalized()
         root = Vector((hinge.x * .17, hinge.y * .19, -.046))
         bend = root.lerp(hinge, .65) + Vector((-.026, .016, .048))
-        stems.tube((root, root.lerp(bend, .54), bend, bend.lerp(hinge, .65), hinge), .019, stem_color, .62)
-        stems.tube((hinge - direction * .037, hinge + direction * .017), .019, colors[3], .68)
+        normal = Vector((.22 * math.sin(index * 1.9), -exposure, .71))
         leaf = Foliage()
-        leaf.blade(hinge - direction * .018, end, width, colors,
-                   normal=(.22 * math.sin(index * 1.9), -exposure, .71), kind=kind,
-                   pattern=pattern, seed=index * 1.28, wave=waviness,
-                   rows=40 if kind == "rounded" else 49, columns=17 if kind == "maranta" else 15,
-                   bow=.090 if kind == "rounded" else .053, fold=.13 if kind == "rounded" else .045)
+        contact = leaf.blade(hinge - direction * .018, end, width, colors,
+                             normal=normal, kind=kind, pattern=pattern, seed=index * 1.28, wave=waviness,
+                             rows={"rounded": 40, "ctenanthe": 52}.get(kind, 49),
+                             columns=17 if kind in {"maranta", "ctenanthe"} else 15,
+                             bow=.090 if kind == "rounded" else .053, fold=.13 if kind == "rounded" else .045)
+        if kind == "ctenanthe":
+            # Join each blade from below the surface so the hinge stays clear of its pigment bands.
+            approach = contact - normal.normalized() * .068 - direction * .041
+            stems.tube((root, root.lerp(bend, .54), bend, approach, contact), .021, stem_color, .65)
+        else:
+            stems.tube((root, root.lerp(bend, .54), bend, bend.lerp(hinge, .65), hinge), .019, stem_color, .62)
+            stems.tube((hinge - direction * .037, hinge + direction * .017), .019, colors[3], .68)
         obj = leaf.finish(crown, f"{name} blade {index + 1:02d}", roughness, coating=coating)
         if coating is None:
             coating = obj.data.materials[0]
@@ -309,19 +335,24 @@ def ctenanthe(crown):
 
 
 def ctenanthe_expression_crown(crown):
-    prayer_layers(crown, "Ctenanthe", "fishbone", "8da887 b3c6a2 163b2b 658866 64364e", [
-        ((-.16,.12,.63),(-.55,.02,1.53),.245,1), ((.15,.02,.59),(.61,-.03,1.46),.23,.89),
-        ((-.30,.04,.48),(-.93,-.25,1.12),.233,1), ((.02,-.29,.38),(.24,-.79,1.05),.248,1),
-        ((.27,.26,.48),(.98,.44,1.00),.23,-1), ((-.28,.31,.54),(-.82,.73,1.21),.232,-.8),
-        ((.09,.22,.73),(.43,.65,1.60),.196,.9), ((-.32,-.29,.31),(-.72,-.67,.79),.201,.95),
-        ((.20,-.16,.30),(.70,-.53,.78),.179,.65),
-    ], "725464", kind="oval", waviness=.038, roughness=.50)
+    prayer_layers(crown, "Ctenanthe", "ctenanthe-bands", "99af88 bccc9e 254d35 a8ad69 704258", [
+        # Young inner leaves, lifted into the light.
+        ((-.16,.16,.64),(-.57,.05,1.42),.248,1), ((.13,.04,.58),(.57,.00,1.38),.242,.94),
+        ((.05,.29,.62),(.32,.76,1.22),.208,-.67),
+        # Mid-crown blades turn outward at different heights and angles.
+        ((-.38,.03,.57),(-1.23,-.12,.88),.248,.47), ((.34,.11,.56),(1.17,.23,.91),.253,.54),
+        ((-.24,.28,.56),(-.88,.65,1.13),.226,-.85), ((.24,.31,.51),(.92,.65,1.05),.212,-1),
+        ((.00,-.16,.46),(-.24,-.72,1.04),.185,.88),
+        # Mature blades arch above the rim, with an oblique view of the purple reverse.
+        ((-.29,-.28,.38),(-1.18,-.49,.31),.238,.61), ((.25,-.23,.39),(1.14,-.57,.30),.238,.70),
+        ((-.08,-.29,.34),(.34,-1.02,.26),.181,-.58),
+    ], "706249", kind="ctenanthe", waviness=.016, roughness=.47)
 
 
 def ctenanthe_face(root):
-    ink = material("Mulberry slip", "32242e", .53)
+    ink = material("Mulberry slip", "261d25", .58)
     porcelain = material("Warm porcelain eyes", "fff0d9", .36)
-    hazel = material("Hazel iris", "725039", .44)
+    hazel = material("Hazel iris", "573d34", .47)
     blush = material("Rose slip", "c27b83", .62)
     eyes = []
     for side in (-1, 1):
@@ -329,18 +360,18 @@ def ctenanthe_face(root):
         eye = empty(f"Shy gaze {side:+}", root)
         eye.location = (x, -.717, .654 + side * .021)
         eyes.append(eye)
-        sphere("Warm white", (0, -.008, 0), (.134, .049, .114), porcelain, eye)
+        sphere("Warm white", (0, -.008, 0), (.141, .049, .119), porcelain, eye)
         gaze = empty("Gaze offset", eye)
-        sphere("Hazel iris", (.038, -.045, .015), (.073, .034, .078), hazel, gaze)
-        sphere("Pupil", (.045, -.073, .018), (.049, .018, .054), ink, gaze)
-        sphere("Catchlight", (.027, -.088, .041), (.018, .007, .017), porcelain, gaze)
+        sphere("Hazel iris", (.047, -.045, .015), (.076, .034, .082), hazel, gaze)
+        sphere("Pupil", (.054, -.073, .018), (.054, .018, .059), ink, gaze)
+        sphere("Catchlight", (.035, -.088, .046), (.016, .007, .015), porcelain, gaze)
         pose_track(gaze, "Curious", "location", [(1, (0, 0, 0)), (17, (.020, .005, .021)), (37, (0, 0, 0))])
         stem("Lifted brow", [(x - .092, -.702, .826), (x, -.729, .867 + side * .031),
                              (x + .091, -.697, .830 + side * .021)],
-             .023, ink, root, (.47, 1, .38))
+             .029, ink, root, (.47, 1, .38))
         sphere("Flushed cheek", (side * .369, -.657, .515), (.084, .027, .030), blush, root)
     stem("Side smile", [(-.136, -.726, .462), (-.052, -.750, .432), (.062, -.748, .440),
-                         (.154, -.729, .505)], .023, ink, root, (.45, .94, 1, .41))
+                         (.154, -.729, .505)], .029, ink, root, (.45, .94, 1, .41))
     return eyes
 
 
@@ -791,10 +822,12 @@ def model(slug, species, common, note, build, fallback, pot, *, accepted=None, r
 def fishbone_expression_study(published_model):
     return {
         **published_model,
-        "note": "Layered oblong blades with dark fishbone bands, purple reverses, and a shy side-glancing pot.",
+        "note": "Three-tier crown of oblong blades, smooth tapered fishbone bands, wine-colored reverses, and a shy side-glancing pot.",
         "build": ctenanthe_expression_crown,
         "pot": ("a67680", "6b4b57"),
         "face": ctenanthe_face,
+        "candidate": "fishbone-expression-study",
+        "reference_images": ("expression-studies.webp", "fishbone-expression-targets.webp"),
     }
 
 

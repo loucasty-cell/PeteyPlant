@@ -152,6 +152,13 @@ def export(model, repo, review_dir, samples, publish):
     source = spec_path.parent / "source" / f"{slug}.blend"
     runtime = Path("frontend/public/characters") / f"{slug}-v1.glb"
     preview = runtime.with_name(f"{slug}-v1-preview.webp")
+    candidate_name = model.get("candidate")
+    if candidate_name:
+        candidate = spec_path.parent / "candidate"
+        spec_path = candidate / "candidate.json"
+        source = source.with_name(f"{candidate_name}.blend")
+        runtime = candidate / f"{candidate_name}.glb"
+        preview = runtime.with_name(f"{candidate_name}-preview.webp")
     for path in (spec_path, source, runtime):
         (repo / path).parent.mkdir(parents=True, exist_ok=True)
     scene.frame_set(1)
@@ -163,8 +170,13 @@ def export(model, repo, review_dir, samples, publish):
     scene.render.film_transparent = True
     camera.data.ortho_scale = 1.18 * max(height, width, depth)
     center = Vector(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2))
-    camera.location = center + Vector((1.8, -6, 2.15))
+    camera.location = center + Vector((.8, -6, 1.75) if candidate_name else (1.8, -6, 2.15))
     camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+    reference_dir = Path(__file__).resolve().parents[2] / "assets/characters/review"
+    for filename in model.get("reference_images", ()):
+        reference = bpy.data.images.load(str(reference_dir / filename), check_existing=True)
+        reference.pack()
+        reference.use_fake_user = True
     bpy.context.preferences.filepaths.save_version = 0
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -183,10 +195,14 @@ def export(model, repo, review_dir, samples, publish):
     if review_dir:
         scene.render.image_settings.file_format = "PNG"
         scene.render.resolution_percentage = 65
-        camera.location = center + Vector((6, 1.1, 1.85))
-        camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
-        scene.render.filepath = str(review_dir / f"{slug}-side.png")
-        bpy.ops.render.render(write_still=True)
+        views = {f"{slug}-side": (6, 1.1, 1.85)}
+        if candidate_name:
+            views["rear"] = (1.2, 6, 1.9)
+        for view, offset in views.items():
+            camera.location = center + Vector(offset)
+            camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = str(review_dir / f"{view}.png")
+            bpy.ops.render.render(write_still=True)
 
     byte_count, triangles, primitives = export_runtime(root, repo / runtime)
     stage_scale = round(2.3 / max(height, width * .86, depth * .86), 4)
@@ -226,7 +242,8 @@ def main():
         if args.group != "architecture" or args.only != ["fishbone-prayer-plant"]:
             parser.error("the Fishbone expression study requires architecture --only fishbone-prayer-plant")
         target = args.repo.resolve()
-        if target == repo or (target / "assets/characters/fishbone-prayer-plant/spec.json").is_file():
+        fishbone = target / "assets/characters/fishbone-prayer-plant"
+        if target == repo or fishbone.exists():
             parser.error("the Fishbone expression study requires a separate, fresh --repo output")
         models = [builder.fishbone_expression_study(models[0])]
     if args.review_dir:

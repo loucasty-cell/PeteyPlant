@@ -5,7 +5,7 @@
   "commonName": "Fishbone Prayer Plant",
   "rank": "species",
   "version": 1,
-  "design": "Layered oblong blades with dark fishbone bands, purple reverses, and a shy side-glancing pot.",
+  "design": "Three-tier crown of oblong blades, smooth tapered fishbone bands, wine-colored reverses, and a shy side-glancing pot.",
   "source": "assets/characters/fishbone-prayer-plant/source/fishbone-expression-study.blend",
   "runtime": "assets/characters/fishbone-prayer-plant/candidate/fishbone-expression-study.glb",
   "thumbnail": "assets/characters/fishbone-prayer-plant/candidate/fishbone-expression-study-preview.webp",
@@ -21,10 +21,10 @@
   "visualReview": "awaiting-owner-review",
   "provenance": "Original Blender geometry, materials, and keyframes.",
   "blender": "5.2.2 LTS",
-  "glbBytes": 917184,
-  "triangles": 36664,
+  "glbBytes": 1212292,
+  "triangles": 48972,
   "fallback": 6,
-  "stageScale": 0.8846,
+  "stageScale": 0.9485,
   "runtimePrimitives": 18,
   "identitySources": [
     "https://www.rhs.org.uk/plants/5026/ctenanthe-burle-marxii/details"

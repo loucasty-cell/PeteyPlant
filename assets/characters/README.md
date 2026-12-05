@@ -4,6 +4,8 @@ This is the shared model folder. Open the editable Blender file for geometry, ma
 
 The [companion scorecard](../../docs/connect/COMPANION_VISUAL_REVIEW.md) links the current previews and five expression studies. The [Fishbone target sheet](review/fishbone-expression-targets.webp) gives the Blender artist five comparable faces and glazes for the same plant.
 
+The Fishbone Prayer Plant expression candidate has an [editable Blender scene](fishbone-prayer-plant/source/fishbone-expression-study.blend), a [runtime record](fishbone-prayer-plant/candidate/candidate.json), and [Garden review images](fishbone-prayer-plant/candidate/review/).
+
 The [Fittonia pilot source](fittonia-pilot/source/fittonia-pilot.blend), [GLB and preview](fittonia-pilot/runtime/) and [spec](fittonia-pilot/spec.json) are available for the Yangon review. It can be exercised in the [Garden browser fixture](../../frontend/verification/yangon-companion.mjs).
 
 Lucky Bamboo has an [editable anatomy study](lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) and a separate [animated runtime master](lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend). Review the [pot face and roots](lucky-bamboo-pilot/review/lucky-bamboo-roots.png), the [375 px Garden view](lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png), and the [candidate measurements](lucky-bamboo-pilot/spec.json) before promotion.
