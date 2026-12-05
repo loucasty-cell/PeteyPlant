@@ -11,10 +11,13 @@ Use this runbook for the Lens corpus (PP-05/07) and physical care measurements (
 
 ```text
 python -m lens_pipeline audit --manifest <frozen.jsonl> --images <originals> --taxonomy <taxonomy.json> --holdout-source <source-id> --output <manifest-audit.json>
+python -m lens_pipeline.embed --manifest <frozen.jsonl> --images <originals> --holdout-source <source-id> --output <train-test-embeddings.jsonl>
 python -m lens_pipeline.stress leakage --manifest <frozen.jsonl> --embeddings <train-test-embeddings.jsonl> --embedding-model <model-and-revision> --output <embedding-audit.json>
 ```
 
-The first report checks declared rights, accepted image formats, decoded fingerprints, split grouping and nominated source counts. A nominated source must occur in test and nowhere else. The second report lists suspected train/test overlaps. Review every flagged case for mislabeled lineage. For each confirmed overlap, resolve the shared specimen or cluster and rerun both audits before freezing a new revision. Record exclusions and the review decision for other candidates. Repeat the nominated source flags in the evaluator's predict, calibrate and evaluate commands for that revision.
+The offline embedding command uses the same pinned OpenPlants feature extractor as the trainer. Record its model and revision with the embedding audit. Use `--allow-download` only when the public weights are missing from the local cache.
+
+Use `specimen_support_by_species` in the manifest report to fill the intake coverage table. Keep independent connected-group counts from the evaluator's report for release decisions. The first report checks declared rights, accepted image formats, decoded fingerprints, split grouping and nominated source counts. A nominated source must occur in test and nowhere else. The second report lists suspected train/test overlaps. Review every flagged case for mislabeled lineage. For each confirmed overlap, resolve the shared specimen or cluster and rerun both audits before freezing a new revision. Record exclusions and the review decision for other candidates. Repeat the nominated source flags in the evaluator's predict, calibrate and evaluate commands for that revision.
 
 Count independent groups as well as photos. Budget for at least 100 independent known groups, 60 independent unknown groups and 10 test photos for every launch species under the current species release contract. These are minimum input counts. The separate precision bound needs at least 133 clean accepted groups even at perfect precision. Increase independent specimen support when projected acceptance leaves the bound out of reach. Keep the true holdout out of model selection, threshold tuning and ablations. The evaluator supplies review dates, manifest and image hashes, source and species support, and exclusions when turning over the frozen release report. [Species release contract](../../backend/LENS.md#local-model-bundle) · [Independent-group release check](../../backend/lens_pipeline/README.md#independent-group-release-check)
 
@@ -42,3 +45,31 @@ Use timestamps with offsets. Leave unmeasured values empty and record why. Use a
 ## Handoff
 
 The Lens evaluator supplies the approved frozen intake, both audit reports and the overlap review. The physical reviewer supplies the signed-off protocol, instrument-check log and grouped physical observations. At this checkpoint the runbook and software checks are ready. Corpus approval, holdout results, participant consent and physical measurements await collection.
+
+## December 4 to 6 intake checkpoint
+
+**Public leads.** Start with the [Mendeley nursery originals](https://data.mendeley.com/datasets/7wbstnfpjy/2). The deposit has photos for three named plants and lacks specimen IDs in its public description. Review exact identities, whether the frames depict an indoor scene, and whether original specimen groups can be established before intake. Use [iNaturalist individual photo licenses](https://help.inaturalist.org/en/support/solutions/articles/151000175695) to identify additional CC0 or CC BY leads. Confirm each original, the exact species and indoor context. Ask the reviewer to check known overlaps with upstream pretraining sources and reserve recently captured household specimens for independent evaluation.
+
+**Owner contributions.** Ask for one whole plant view, one leaf or stem detail and, if useful, another angle in ordinary indoor light. Request the suspected name and a stable pot code for every view of that plant. Confirm permission for the specific uses, keep a withdrawal contact separate and exclude photos containing identifiable household details from the approved corpus.
+
+Copy this ledger header into the approved private store. The developer gets eligible development rows and images only. The evaluator controls the full frozen manifest and can review or withdraw eligible records before issuing a revised dataset.
+
+```csv
+source_id,original_location,creator,rights_holder,license_or_permission_ref,approved_uses,attribution,reviewer,review_date,review_decision
+```
+
+This run has no approved specimen manifest. The counts below are intake counts for this run. The trainer's minimum is one eligible specimen per species per development split and at least one validation unknown. Collect substantially more and report the actual support per split.
+
+| Garden species ID | Approved train specimens | Approved validation specimens | Minimum still needed |
+| --- | ---: | ---: | --- |
+| Aloe vera | 0 | 0 | 1 train, 1 validation |
+| Chlorophytum comosum | 0 | 0 | 1 train, 1 validation |
+| Dracaena trifasciata | 0 | 0 | 1 train, 1 validation |
+| Dypsis lutescens | 0 | 0 | 1 train, 1 validation |
+| Epipremnum aureum | 0 | 0 | 1 train, 1 validation |
+| Ficus lyrata | 0 | 0 | 1 train, 1 validation |
+| Goeppertia makoyana | 0 | 0 | 1 train, 1 validation |
+| Monstera deliciosa | 0 | 0 | 1 train, 1 validation |
+| Unknown plant or nonplant | 0 | 0 | 1 validation |
+
+For release collection, reserve at least 60 independent unknown groups and 10 test photos per species. At 80% group acceptance, roughly 167 known groups are needed to reach 133 accepted groups, assuming no errors and that those accepted groups are known. Plan for more to allow rejections and errors. The evaluator reviews the achieved group-level precision bound, along with photo-level results.

@@ -38,6 +38,21 @@ def test_audit_checks_bytes_and_groups(tmp_path):
         assert expected in failures
 
 
+def test_audit_rejects_conflicting_species_for_one_specimen(tmp_path):
+    rows = [manifest_row(split, split) for split in ("train", "val", "test")]
+    second_view = manifest_row("second-view", "train")
+    second_view.update(plant_instance_id=rows[0]["plant_instance_id"], species_id=UNKNOWN)
+    rows.append(second_view)
+    rng = np.random.default_rng(95)
+    for row in rows:
+        Image.fromarray(rng.integers(0, 255, (180, 180, 3), dtype=np.uint8)).save(tmp_path / row["path"])
+
+    report = audit(rows, tmp_path, ["Monstera deliciosa"])
+
+    assert not report["ok"]
+    assert any("conflicting species" in error for error in report["errors"])
+
+
 def test_audit_cli_checks_nominated_holdout_sources(tmp_path, monkeypatch):
     from lens_pipeline.__main__ import run
 

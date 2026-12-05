@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from lens_pipeline.embed import write_audit_embeddings
 from lens_pipeline.manifest import UNKNOWN
+from lens_pipeline.stress import embedding_leakage
 from lens_pipeline.train_species import LABELS, MODEL, REVISION, audited_development, run, train_head
 
 
@@ -76,9 +78,38 @@ def test_audited_development_training_exports_runtime_compatible_toy_model(tmp_p
     assert report["scope"] == "development_only"
     assert report["training_examples"] == len(LABELS)
     assert "test" not in report["audit"]["images"]
+    assert report["audit"]["specimen_support_by_species"]["train"] == dict.fromkeys(LABELS, 1)
+    comparison = report["validation_comparison"]
+    assert comparison["scope"] == "known_validation_top1"
+    assert comparison["unknown_validation_photos"] == 1
+    assert set(comparison["per_species"]) == set(LABELS)
+    for classifier in ("head", "centroid"):
+        assert comparison[f"{classifier}_macro_recall"] == sum(
+            row[f"{classifier}_correct"] for row in comparison["per_species"].values()
+        ) / len(LABELS)
+        assert all(row["photos"] == 1 for row in comparison["per_species"].values())
     assert report["onnx_single_example_max_abs_logit_error"] < .0001
     assert (output / "species.onnx").exists()
     with np.load(output / "head.npz", allow_pickle=False) as head:
         assert head["weight"].shape == (len(LABELS), 8)
     with pytest.raises(ValueError, match="must be new"):
         run(args)
+
+    # The evaluator exports train and test vectors while development sees only train and val.
+    evaluator_rows = [*rows, {
+        **rows[0], "id": "held-out", "path": "held-out.png", "split": "test",
+        "plant_instance_id": "held-out", "cluster_id": "held-out", "source_id": "test-only",
+    }]
+    Image.fromarray(rng.integers(0, 256, (160, 160, 3), dtype=np.uint8)).save(tmp_path / "held-out.png")
+    frozen = tmp_path / "frozen.jsonl"
+    frozen.write_text("\n".join(map(json.dumps, evaluator_rows)), encoding="utf-8")
+    output = tmp_path / "embeddings.jsonl"
+    write_audit_embeddings(frozen, tmp_path, output, holdout_sources=["test-only"], allow_download=False)
+    embeddings = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+    assert {record["id"] for record in embeddings} == {
+        row["id"] for row in evaluator_rows if row["split"] in {"train", "test"}
+    }
+    assert all(len(record["embedding"]) == 8 for record in embeddings)
+    embedding_leakage(evaluator_rows, embeddings)
+    with pytest.raises(ValueError, match="new file"):
+        write_audit_embeddings(frozen, tmp_path, output, holdout_sources=["test-only"], allow_download=False)

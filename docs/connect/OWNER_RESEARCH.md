@@ -35,3 +35,17 @@ Use two similar-looking pots with different names and a known wet pot. In a disp
 For each attempt, record scenario, pot selected, expected and stated action, the evidence the participant cites, time to decision, and whether help was needed. Try exporting and opening the estimate in the participant’s usual calendar, with permission. Ask which date it will use and what they expect the event to tell them. A missed import, a wrong-pot choice, and misunderstanding an estimate call for different follow-up changes. In the household trial, collect only consented observations and use participant codes.
 
 First priority is the decision shown when an owner returns. The current backend can establish it. The next field experiment is whether the one-time calendar event helps someone make it back to the pot, and whether stale dates or a missed prompt cause confusion. Quantitative doses require held-out physical measurements. Report dry runs separately from household sessions. This review recruited no households and collected no field outcomes. [Plan and dependencies](MASTER_PLAN.md) · [Current handoff](../../ANTIGRAVITY_HANDOFF.md)
+
+## December 4–6 household pilot
+
+The first cohort is the group the project owner already knows. The owner coordinates access and names the facilitator. Record invited, consented and completed counts before calculating any rates. Alternate routine-first and Petey-first across participants. Use comparable pots and keep the task wording the same. While waiting for participants, use the disposable Garden above for the facilitator dry run.
+
+In the approved private store, keep one row for every attempted task. Record the first answer before hints. Use `yes`, `no` or `unobserved` for a later calendar follow-through. Record the app revision used in the session.
+
+```csv
+participant_code,build_sha,routine_order,routine,scenario,assigned_pot_code,selected_pot_code,expected_action,first_action,first_reason,completion,elapsed_seconds,known_wet,advised_watering,calendar_import,calendar_date_understood,calendar_followthrough
+```
+
+Ask separately for permission to contribute photos for model development or evaluation. Use the [Lens intake instructions](EVIDENCE_INTAKE.md#december-4-to-6-intake-checkpoint) when someone opts in. Keep contact details and permission records in the private store. Publish aggregate results and investigated incidents only.
+
+Current field evidence collected in this implementation run is **zero sessions**. Outcome rates are pending enrolled sessions.

@@ -57,7 +57,20 @@ def cls_features(backbone, tensor):
     return backbone(pixel_values=tensor).last_hidden_state[:, 0, :]
 
 
-def embed_known_and_validation(backbone, image_root, rows, batch_size, device):
+def load_backbone(device, *, allow_download=False):
+    import torch
+    from transformers import AutoModelForImageClassification
+
+    if device == "cuda" and not torch.cuda.is_available():
+        raise ValueError("CUDA was requested but PyTorch cannot access it")
+    model = AutoModelForImageClassification.from_pretrained(
+        MODEL, revision=REVISION, use_safetensors=True, trust_remote_code=False,
+        local_files_only=not allow_download, attn_implementation="eager",
+    )
+    return model.vit.requires_grad_(False).eval().to(device)
+
+
+def embed_photos(backbone, image_root, rows, batch_size, device):
     import torch
 
     result = []
@@ -92,6 +105,32 @@ def train_head(features, targets, class_count, *, seed, epochs, batch_size, lear
             total += loss.item() * len(indexes)
         losses.append(total / len(features))
     return head.eval(), losses
+
+
+def compare_validation_classifiers(train_features, targets, val_features, validation_logits, val):
+    """Compare the head and a train-only Euclidean centroid baseline on known classes."""
+    import torch
+
+    centroids = torch.stack([
+        train_features[targets == index].mean(dim=0) for index in range(len(LABELS))
+    ])
+    centroid_predictions = torch.cdist(val_features, centroids).argmin(dim=1).tolist()
+    head_predictions = np.argmax(validation_logits, axis=1).tolist()
+    per_species = {}
+    for index, label in enumerate(LABELS):
+        positions = [position for position, row in enumerate(val) if row["species_id"] == label]
+        per_species[label] = {
+            "photos": len(positions),
+            "head_correct": sum(head_predictions[position] == index for position in positions),
+            "centroid_correct": sum(centroid_predictions[position] == index for position in positions),
+        }
+    return {
+        "scope": "known_validation_top1",
+        "unknown_validation_photos": sum(row["species_id"] == UNKNOWN for row in val),
+        "per_species": per_species,
+        "head_macro_recall": sum(row["head_correct"] / row["photos"] for row in per_species.values()) / len(LABELS),
+        "centroid_macro_recall": sum(row["centroid_correct"] / row["photos"] for row in per_species.values()) / len(LABELS),
+    }
 
 
 def export_verified_onnx(backbone, head, sample, model_config, directory):
@@ -135,16 +174,9 @@ def run(args):
     train = [row for row in rows if row["split"] == "train" and row["species_id"] != UNKNOWN]
     val = [row for row in rows if row["split"] == "val"]
     import torch
-    from transformers import AutoModelForImageClassification
 
-    if args.device == "cuda" and not torch.cuda.is_available():
-        raise ValueError("CUDA was requested but PyTorch cannot access it")
-    model = AutoModelForImageClassification.from_pretrained(
-        MODEL, revision=REVISION, use_safetensors=True, trust_remote_code=False,
-        local_files_only=not args.allow_download, attn_implementation="eager",
-    )
-    backbone = model.vit.requires_grad_(False).eval().to(args.device)
-    features = embed_known_and_validation(backbone, args.images, train + val, args.batch_size, args.device)
+    backbone = load_backbone(args.device, allow_download=args.allow_download)
+    features = embed_photos(backbone, args.images, train + val, args.batch_size, args.device)
     targets = torch.tensor([LABELS.index(row["species_id"]) for row in train], dtype=torch.long)
     head, losses = train_head(features[:len(train)], targets, len(LABELS), seed=args.seed,
                               epochs=args.epochs, batch_size=args.batch_size, learning_rate=args.learning_rate)
@@ -182,6 +214,9 @@ def run(args):
             "model_config": model_config, "audit": integrity, "training_examples": len(train),
             "training_cross_entropy": losses, "head_sha256": checkpoint_sha,
             "onnx_sha256": artifact_sha, "onnx_single_example_max_abs_logit_error": parity,
+            "validation_comparison": compare_validation_classifiers(
+                features[:len(train)], targets, features[len(train):], validation_logits, val,
+            ),
             "exploratory_validation_policy": policy,
             "policy_fit_validation_metrics": evaluate(gt, logits, groups, LABELS, policy)
             if policy["validation_passed"] else None,

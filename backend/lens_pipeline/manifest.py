@@ -67,8 +67,10 @@ def audit(rows, image_root, species, *, splits=SPLITS, holdout_sources=()):
     )
     ids = set()
     groups, clusters, exact_hashes = {}, {}, {}
+    specimen_labels = {}
     signatures, errors, digest_rows = [], [], []
     counts, split_groups, support = Counter(), defaultdict(set), defaultdict(Counter)
+    specimens_by_species = defaultdict(lambda: defaultdict(set))
     holdout_counts = {source: Counter() for source in sorted(set(holdout_sources))}
     symptoms = defaultdict(Counter)
     for row in rows:
@@ -113,11 +115,19 @@ def audit(rows, image_root, species, *, splits=SPLITS, holdout_sources=()):
             if previous != split:
                 errors.append(f"{label}: {key} crosses {previous} and {split}")
 
+        specimen = row["plant_instance_id"]
+        species_id = row["species_id"]
+        previous_species = specimen_labels.setdefault(specimen, species_id)
+        if previous_species != species_id:
+            errors.append(f"{label}: conflicting species for specimen {specimen}: {previous_species!r} and {species_id!r}")
+
         counts[split] += 1
         if row["source_id"] in holdout_counts:
             holdout_counts[row["source_id"]][split] += 1
-        split_groups[split].add(row["plant_instance_id"])
-        support[split][row["species_id"]] += 1
+        split_groups[split].add(specimen)
+        support[split][species_id] += 1
+        if previous_species == species_id:
+            specimens_by_species[split][species_id].add(specimen)
         try:
             path = (image_root / row["path"]).resolve()
             if not path.is_relative_to(image_root):
@@ -151,6 +161,10 @@ def audit(rows, image_root, species, *, splits=SPLITS, holdout_sources=()):
         "images": dict(counts),
         "physical_plants": {key: len(value) for key, value in split_groups.items()},
         "species_support": {key: dict(value) for key, value in support.items()},
+        "specimen_support_by_species": {
+            split: {species_id: len(specimens) for species_id, specimens in by_species.items()}
+            for split, by_species in specimens_by_species.items()
+        },
         "holdout_sources": {source: dict(partitions) for source, partitions in holdout_counts.items()},
         "positive_symptom_images": {key: dict(value) for key, value in symptoms.items()},
         "errors": errors,
