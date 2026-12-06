@@ -90,7 +90,7 @@ try {
     await page.goto(`${base}/?view=lab`);
     await page.getByText('Plant Lab · Synthetic experimental demo', { exact: true }).waitFor();
     await page.locator('canvas').waitFor();
-    await capture(page, '15-plant-lab-synthetic', width, page.getByText(/VPD_leaf/).waitFor());
+    await capture(page, '15-plant-lab-synthetic', width, page.locator('#terrarium').getByText(/VPD_leaf/).waitFor());
     await expect(page.locator('#terrarium .ledger-badge.whitespace-nowrap')).toHaveCount(3);
     await page.getByRole('button', { name: 'Back to Petey Plant' }).click();
     await page.getByRole('heading', { name: 'More from Petey Plant' }).waitFor();

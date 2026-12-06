@@ -989,7 +989,7 @@ try {
   await page.getByRole('button', { name: 'Open Plant Lab', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Petey Plant' }).waitFor();
   await page.getByText('Plant Lab · Synthetic experimental demo').waitFor();
-  await page.getByText(/VPD_leaf/).waitFor();
+  await page.locator('#terrarium').getByText(/VPD_leaf/).waitFor();
   await page.getByRole('button', { name: 'Back to Petey Plant' }).click();
   await page.getByRole('heading', { name: 'More from Petey Plant' }).waitFor();
   assert.equal(await page.locator('#terrarium').count(), 0, 'Lab must remove its stage after returning');
