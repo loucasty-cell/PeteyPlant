@@ -356,6 +356,20 @@ try {
     assert((await (await freshGarden).json()).some((plant) => plant.id === orchid.id));
     await orchidPage.getByRole('button', { name: 'Refresh garden', exact: true }).waitFor({ state: 'hidden' });
 
+    await orchidPage.route(plantsPath, (route) => route.abort('internetdisconnected'), { times: 1 });
+    await orchidPage.reload();
+    await orchidPage.getByRole('heading', { name: 'Plant profile unavailable offline' }).waitFor();
+    await orchidPage.getByRole('button', { name: 'Open My Garden', exact: true }).click();
+    const collection = orchidPage.getByRole('region', { name: 'My Garden', exact: true });
+    await collection.waitFor();
+    await orchidContext.setOffline(true);
+    await orchidPage.waitForFunction(() => !navigator.onLine);
+    await orchidContext.setOffline(false);
+    const recoveredOrchid = collection.getByRole('listitem', { name: 'Desk Orchid', exact: true });
+    await recoveredOrchid.waitFor({ timeout: 10000 });
+    await orchidPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await recoveredOrchid.count(), 1, 'Reconnect must keep the owner in the collection they chose');
+
     profileLink.searchParams.set('plant', '00000000-0000-4000-8000-000000000001');
     await orchidPage.goto(profileLink.href);
     const main = orchidPage.getByRole('main');
