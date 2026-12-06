@@ -32,13 +32,13 @@ const plant = (id, name, species, commonName, status, active_conditions = []) =>
   watering_source: null, history: [], active_conditions,
 });
 
-function difference(leftBuffer, rightBuffer) {
+function difference(leftBuffer, rightBuffer, bottom = .68) {
   const left = PNG.sync.read(leftBuffer);
   const right = PNG.sync.read(rightBuffer);
   assert.equal(left.width, right.width);
   assert.equal(left.height, right.height);
   const start = Math.floor(left.height * .17) * left.width * 4;
-  const end = Math.ceil(left.height * .68) * left.width * 4;
+  const end = Math.ceil(left.height * bottom) * left.width * 4;
   let changed = 0;
   for (let i = start; i < end; i += 4) {
     if ([0, 1, 2].some(n => Math.abs(left.data[i + n] - right.data[i + n]) > 8)) changed++;
@@ -90,7 +90,9 @@ async function save(name, bytes) {
 }
 
 async function fixture(viewport, reducedMotion) {
-  const page = await browser.newPage({ viewport, reducedMotion });
+  const page = await browser.newPage({ viewport, reducedMotion, timezoneId: 'UTC' });
+  // The mouth's pixel thresholds refer to clear daylight, independent of the runner's local time.
+  await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
@@ -158,6 +160,7 @@ try {
   const hold = await canvas.screenshot();
   await save('hold-375', hold);
   assert(difference(wet, hold) < .005, 'The wet-hold pose must match whether or not wilt is reported');
+  assert(difference(wilt, hold, .52) > .025, 'The wet hold must visibly differ from the wilt-only canopy');
   assertMobileExpression(hold, 'standing-water hold');
 
   await switchPlant(page, /Shelf Pothos/);
