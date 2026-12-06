@@ -7,6 +7,7 @@ import { PNG } from 'pngjs';
 const [url = 'http://127.0.0.1:3000', glbPath, output] = process.argv.slice(2);
 assert(glbPath, 'Pass the Lucky Bamboo candidate GLB path and run against Vite dev');
 const assetId = basename(glbPath, '.glb');
+const clay = assetId === 'lucky-bamboo-clay';
 const speciesId = 'Dracaena sanderiana';
 const [model, preview, registry] = await Promise.all([
   readFile(glbPath),
@@ -16,7 +17,8 @@ const [model, preview, registry] = await Promise.all([
 assert(!registry.some(entry => entry.speciesId === speciesId), 'Fixture expects an unpublished candidate');
 registry.push({
   speciesId, acceptedName: speciesId, commonName: 'Lucky Bamboo',
-  assetId, design: 'Water-grown cane candidate', stageScale: 5.1, fallback: 6,
+  assetId, design: clay ? 'Soil-grown cane in a celadon pot' : 'Water-grown cane candidate',
+  stageScale: 5.1, fallback: 6,
 });
 
 const browser = await chromium.launch({
@@ -78,7 +80,35 @@ function expressionPixels(buffer, { left, right, top, bottom }) {
 const mobileVessel = { left: .421, right: .582, top: .582, bottom: .644 };
 const previewVessel = { left: .447, right: .553, top: .533, bottom: .574 };
 
+function clayPixels(buffer, { left, right, top, bottom, mouthWidth }) {
+  const { data, width, height } = PNG.sync.read(buffer);
+  const pixels = { leftEye: 0, rightEye: 0, smile: 0, coral: 0, clay: 0 };
+  for (let y = Math.floor(top * height); y < bottom * height; y++) {
+    for (let x = Math.floor(left * width); x < right * width; x++) {
+      const index = 4 * (y * width + x);
+      const [r, g, b, a] = data.subarray(index, index + 4);
+      if (a < 250) continue;
+      const dark = Math.max(r, g, b) < 110 && Math.max(r, g, b) - Math.min(r, g, b) < 38;
+      const central = Math.abs(x / width - .5) < mouthWidth;
+      if (dark && central && y / height > top + .42 * (bottom - top)) pixels.smile++;
+      if (dark && !central) pixels[x < width / 2 ? 'leftEye' : 'rightEye']++;
+      if (r > 125 && r - g > 32 && r - b > 35) pixels.coral++;
+      if (g - r > 28 && b - r > 21 && g > 96) pixels.clay++;
+    }
+  }
+  return pixels;
+}
+
+function assertClayExpression(buffer, box, scale, state) {
+  const pixels = clayPixels(buffer, box);
+  assert(pixels.leftEye >= 14 * scale && pixels.rightEye >= 14 * scale
+    && pixels.smile >= 12 * scale && pixels.coral >= 32 * scale && pixels.clay >= 80 * scale,
+    `The clay face or glaze was unreadable in ${state}: ${JSON.stringify(pixels)}`);
+  return pixels;
+}
+
 function assertMobileExpression(buffer, state) {
+  if (clay) return assertClayExpression(buffer, { left: .36, right: .64, top: .609, bottom: .71, mouthWidth: .028 }, 1, state);
   const pixels = expressionPixels(buffer, mobileVessel);
   assert(pixels.leftPink >= 20 && pixels.rightPink >= 20 && pixels.ink >= 16 && pixels.pinkSpan >= 36,
     `The mobile expression lacked visible eyes or smile in ${state}: ${JSON.stringify(pixels)}`);
@@ -142,6 +172,18 @@ try {
   await save('rest-375', rest);
   assert.deepEqual(await canvas.screenshot(), rest, 'Reduced motion should keep the idle pose still');
   const restExpression = assertMobileExpression(rest, 'reduced motion');
+  if (clay) {
+    const { data, width, height } = PNG.sync.read(rest);
+    let soil = 0;
+    for (let y = Math.round(height * .569); y < height * .584; y++) {
+      for (let x = Math.round(width * .43); x < width * .57; x++) {
+        const offset = 4 * (y * width + x);
+        const [r, g, b] = data.subarray(offset, offset + 3);
+        if (r > 45 && r < 170 && r - g > 19 && g - b > 10) soil++;
+      }
+    }
+    assert(soil >= 40, `Potting mix was hidden behind the rim (${soil} sampled soil pixels)`);
+  }
 
   await switchPlant(page, /Window Lucky Bamboo/);
   await page.getByRole('heading', { name: 'Check the soil', exact: true }).waitFor();
@@ -191,21 +233,25 @@ try {
   await nav.getByRole('button', { name: 'Home', exact: true }).click();
   const fallback = page.getByRole('img', { name: 'Lucky Bamboo — Wilting — check soil first', exact: true });
   await fallback.waitFor();
-  assert(await fallback.locator('img').evaluate(async (img) => {
+  assert(await fallback.locator('img').evaluate(async (img, id) => {
     await img.decode();
     const sample = document.createElement('canvas');
     sample.width = img.naturalWidth;
     sample.height = img.naturalHeight;
     const ctx = sample.getContext('2d');
     ctx.drawImage(img, 0, 0);
-    return img.src.includes('lucky-bamboo-pilot') && ctx.getImageData(0, 0, 1, 1).data[3] === 0;
-  }), '2D mode did not decode the authored transparent Lucky Bamboo preview');
+    return img.src.endsWith(`/${id}-v1-preview.webp`) && ctx.getImageData(0, 0, 1, 1).data[3] === 0;
+  }, assetId), '2D mode did not decode the authored transparent Lucky Bamboo preview');
   assert.equal(await page.locator('.companion-stage canvas').count(), 0);
   const fallbackImage = await fallback.screenshot();
   await save('preview-375', fallbackImage);
-  const previewExpression = expressionPixels(fallbackImage, previewVessel);
-  assert(previewExpression.leftPink >= 3 && previewExpression.rightPink >= 3 && previewExpression.pinkSpan >= 16,
-    `The transparent preview lacked two visible eyes: ${JSON.stringify(previewExpression)}`);
+  const previewExpression = clay
+    ? assertClayExpression(fallbackImage, { left: .419, right: .581, top: .543, bottom: .607, mouthWidth: .015 }, .45, '2D preview')
+    : expressionPixels(fallbackImage, previewVessel);
+  if (!clay) {
+    assert(previewExpression.leftPink >= 3 && previewExpression.rightPink >= 3 && previewExpression.pinkSpan >= 16,
+      `The transparent preview lacked two visible eyes: ${JSON.stringify(previewExpression)}`);
+  }
   assert.deepEqual(errors, []);
   await page.close();
 
