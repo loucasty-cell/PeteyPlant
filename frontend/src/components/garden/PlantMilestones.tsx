@@ -4,7 +4,7 @@ import { createUuid, gardenApi, type PlantMilestone } from '../../lib/gardenApi'
 
 const milestoneDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
-export function PlantMilestones({ plantId, canSave }: { plantId: string; canSave: boolean }) {
+export function PlantMilestones({ plantId, canRecord, canSave }: { plantId: string; canRecord: boolean; canSave: boolean }) {
   const [entries, setEntries] = useState<PlantMilestone[]>();
   const [listError, setListError] = useState(false);
   const [readAttempt, setReadAttempt] = useState(0);
@@ -40,7 +40,7 @@ export function PlantMilestones({ plantId, canSave }: { plantId: string; canSave
   }
 
   async function save() {
-    if (!canSave || pending.current) return;
+    if (!canRecord || !canSave || pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
     requestId.current ??= createUuid();
@@ -61,6 +61,8 @@ export function PlantMilestones({ plantId, canSave }: { plantId: string; canSave
       if (!controller.signal.aborted) setSaving(false);
     }
   }
+
+  if (!canRecord && !listError && !entries?.length) return null;
 
   return (
     <div className="petey-stack plant-milestones">
@@ -85,14 +87,14 @@ export function PlantMilestones({ plantId, canSave }: { plantId: string; canSave
           </ol>
         ) : <p className="petey-body-muted">No growth milestones recorded yet.</p>
       ) : <p role="status" className="petey-body-muted">Loading growth milestones…</p>}
-      <div>
+      {canRecord && <div>
         <button ref={trigger} type="button" className="hs-btn-subtle"
           disabled={!canSave || !entries} aria-expanded={confirming} onClick={() => {
             setNotice('');
             setConfirming(true);
           }}><Sprout className="h-4 w-4" aria-hidden="true" /> Record a new leaf</button>
-      </div>
-      {confirming && (
+      </div>}
+      {canRecord && confirming && (
         <div className="petey-stack" onKeyDown={(event) => {
           if (event.key === 'Escape' && !saving) cancel();
         }}>

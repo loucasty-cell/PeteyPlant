@@ -340,6 +340,7 @@ export function useGardenWorkspace() {
     setShowCheckChoices(false);
     setCareNotice('');
     setCareError('');
+    setStageToast('');
     setSwitcherOpen(false);
   }, [selectedId]);
 
@@ -590,7 +591,7 @@ export function useGardenWorkspace() {
       || activePlant.species_id !== 'Monstera deliciosa') return;
     setReactionKind('observation');
     setPlayCount((count) => count + 1);
-    flashStageToast(`Soil check saved for ${activePlant.name}.`);
+    flashStageToast(`Observation saved for ${activePlant.name}.`);
   }
 
   function openHealthModal(plantId: string | null = null) {

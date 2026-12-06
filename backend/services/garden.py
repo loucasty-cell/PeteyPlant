@@ -309,14 +309,14 @@ def plant_view(plant, history, timestamp):
         if plant["species_id"] is None:
             message = "Identify this plant in its profile to get species-specific advice."
         elif source is None:
-            message = "This species doesnâ€™t have a verified watering policy yet. Check its care guide or pot drainage before watering."
+            message = "This species doesn’t have a verified watering policy yet. Check its care guide or pot drainage before watering."
         elif plant["drainage"] != "yes":
             message = "Check how the pot drains before deciding whether to water."
         else:
             message = "Use Checkup to verify the soil at the recommended depth, drainage and standing water before watering."
     elif kind == "unsure":
         status = "check"
-        message = "Take another look when you can. If youâ€™re still unsure, hold off on watering."
+        message = "Take another look when you can. If you’re still unsure, hold off on watering."
     else:
         status = "check"
         message = check or "Feel the potting mix and note which parts are dry or moist."
@@ -382,7 +382,7 @@ def list_plants(garden: GardenKey):
 @router.post("/plants")
 def create_plant(payload: NewPlant, garden: GardenKey):
     if payload.species_id is not None and payload.species_id not in SpeciesCatalog and payload.species_id not in GARDEN_IDENTITIES:
-        raise HTTPException(422, "Choose a species from the catalog or select â€˜Iâ€™m not sureâ€™.")
+        raise HTTPException(422, "Choose a species from the catalog or select ‘I’m not sure’.")
     key, plant_id = str(garden), str(payload.id)
     with database() as db:
         db.execute(
@@ -407,7 +407,7 @@ def update_plant(plant_id: UUID4, payload: PlantUpdate, garden: GardenKey):
         raise HTTPException(422, "Drainage must be yes, no, or unknown.")
     if "species_id" in fields and payload.species_id is not None:
         if payload.species_id not in SpeciesCatalog and payload.species_id not in GARDEN_IDENTITIES:
-            raise HTTPException(422, "Choose a species from the catalog or select â€˜Iâ€™m not sureâ€™.")
+            raise HTTPException(422, "Choose a species from the catalog or select ‘I’m not sure’.")
     key, plant_key = str(garden), str(plant_id)
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -463,12 +463,12 @@ def verify_snapshot(plant, history, payload, timestamp):
     current = checkup_revision(plant, history)
     requested = str(payload.based_on) if payload.based_on is not None else None
     if current != requested:
-        raise HTTPException(409, "This plantâ€™s setup or care history changed. Reopen Checkup to use its latest information.")
+        raise HTTPException(409, "This plant’s setup or care history changed. Reopen Checkup to use its latest information.")
     if payload.captured_at > timestamp:
         payload = payload.model_copy(update={"captured_at": timestamp})
     elapsed = timestamp - payload.captured_at
     if elapsed > CHECKUP_MAX_AGE:
-        raise HTTPException(409, "This observationâ€™s time is out of date. Recheck your plant and start a fresh Checkup.")
+        raise HTTPException(409, "This observation’s time is out of date. Recheck your plant and start a fresh Checkup.")
     if history:
         last = history[0]
         latest = datetime.fromisoformat(last["occurred_at"])

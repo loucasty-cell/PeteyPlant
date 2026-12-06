@@ -731,7 +731,7 @@ export function InteractivePlantStage({
     <div
       className="stage-fallback"
       role="img"
-      aria-label={statusAccessibleLabel ? `${entry.commonName} â€” ${statusAccessibleLabel}` : `${entry.commonName} companion illustration`}
+      aria-label={statusAccessibleLabel ? `${entry.commonName} — ${statusAccessibleLabel}` : `${entry.commonName} companion illustration`}
     >
       <div className="stage-fallback-card">
         {entry.thumbnailUrl && failedPreview !== entry.thumbnailUrl ? (

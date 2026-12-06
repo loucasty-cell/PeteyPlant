@@ -92,6 +92,14 @@ try {
     await page.locator('canvas').waitFor();
     await capture(page, '15-plant-lab-synthetic', width, page.locator('#terrarium').getByText(/VPD_leaf/).waitFor());
     await expect(page.locator('#terrarium .ledger-badge.whitespace-nowrap')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Microclimate Check-In', exact: true }).click();
+    await capture(page, '16-lab-microclimate-check-in', width, page.getByRole('dialog').waitFor());
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.getByRole('button', { name: /Precision Leaching Irrigation/ }).click();
+    await capture(page, '17-lab-irrigation-lock', width, page.getByText('Locked — do not water yet', { exact: true }).waitFor());
+    await page.getByRole('button', { name: 'Close quest' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     await page.getByRole('button', { name: 'Back to Petey Plant' }).click();
     await page.getByRole('heading', { name: 'More from Petey Plant' }).waitFor();
     await context.close();

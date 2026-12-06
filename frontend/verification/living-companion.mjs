@@ -40,6 +40,11 @@ try {
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().includes('/api/v1/garden/')) writes.push(request.url());
   });
+  const modelGate = Promise.withResolvers();
+  await page.route('**/characters/monstera-v3.glb', async (route) => {
+    await modelGate.promise;
+    await route.continue();
+  }, { times: 1 });
   await page.clock.setFixedTime(new Date('2026-12-06T11:32:00Z'));
   await page.goto(base);
   const stage = page.getByRole('region', { name: 'Interactive plant companion stage' });
@@ -47,6 +52,8 @@ try {
   const lamp = stage.getByRole('button', { name: 'Room lamp' });
   await expect(lamp).toBeVisible();
   await expect(stage.getByText('Good evening', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open soil checkup' })).toBeEnabled();
+  modelGate.resolve();
   await canvas.waitFor({ state: 'visible', timeout: 30000 }).catch(async (error) => {
     await screenshot(page, 'sanctuary-model-load-failure.png');
     throw new Error(`Monstera GLB was unavailable. Browser errors: ${errors.join('; ')}`, { cause: error });
@@ -76,9 +83,36 @@ try {
   await dialog.getByRole('button', { name: 'Save observation' }).click();
   await expect(dialog.getByText('Observation saved.', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(stage.getByRole('status')).toHaveText('Soil check saved for Milo.');
+  await expect(stage.getByRole('status')).toHaveText('Observation saved for Milo.');
+
+  // A standing-water report is valid even when the owner has not checked the mix.
+  await page.clock.setFixedTime(new Date());
+  await stage.getByRole('button', { name: 'Check plant' }).tap();
+  await dialog.getByRole('radio', { name: 'Wet or soggy' }).check();
+  await dialog.getByRole('button', { name: 'See next step' }).click();
+  await dialog.getByRole('button', { name: 'Answer follow-up' }).click();
+  await dialog.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await dialog.getByRole('button', { name: 'See next step' }).click();
+  await dialog.getByRole('button', { name: 'Edit observations', exact: true }).click();
+  await dialog.getByRole('radio', { name: /haven’t checked/ }).check();
+  await dialog.getByRole('button', { name: 'See next step' }).click();
+  const confirmation = page.waitForRequest((request) => request.url().endsWith('/confirm'));
+  await dialog.getByRole('button', { name: 'Save observation' }).click();
+  const observed = (await confirmation).postDataJSON();
+  assert.equal(observed.soil, 'unknown');
+  assert.equal(observed.standing_water, 'yes');
+  await expect(dialog.getByText('Observation saved.', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(stage.getByRole('status')).toHaveText('Observation saved for Milo.');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const label of ['Room lamp', 'Greet Milo', 'Turn pot left', 'Turn pot right', 'Reset pot view', 'Check plant', 'Journal']) {
+    await stage.getByRole('button', { name: label, exact: true }).tap({ trial: true });
+  }
+  await lamp.tap();
+  await expect(lamp).toHaveAttribute('aria-pressed', 'false');
+  await screenshot(page, 'sanctuary-320.png');
   for (const width of [320, 375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -101,7 +135,6 @@ try {
   }
   assert(changed > 100, 'Turning the pot should visibly change the 3D portrait');
   await stage.getByRole('button', { name: 'Reset pot view' }).press('Enter');
-  await lamp.click();
   await screenshot(page, 'sanctuary-evening-1440.png');
   await stage.getByRole('button', { name: 'Journal', exact: true }).click();
   const journal = page.getByRole('heading', { name: 'Care & observation history' });
@@ -126,10 +159,23 @@ try {
   await expect(page.getByText('Care & observation history', { exact: true })).toBeVisible();
   await screenshot(page, 'journal-new-leaf-saved-1440.png');
 
+  const plantUrl = new URL(`/api/v1/garden/plants/${id}`, base);
+  const corrected = await context.request.patch(plantUrl.href, {
+    headers, data: { species_id: 'Epipremnum aureum' },
+  });
+  assert(corrected.ok(), await corrected.text());
+  await page.reload();
+  await expect(page.getByText('New leaf · Owner reported')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Record a new leaf' })).toHaveCount(0);
+  const restored = await context.request.patch(plantUrl.href, {
+    headers, data: { species_id: 'Monstera deliciosa' },
+  });
+  assert(restored.ok(), await restored.text());
+
   await page.goto(`${base}/?view=more`);
   await page.getByRole('button', { name: /Companion stage: 3D/ }).click();
   await page.goto(base);
-  await expect(stage.getByRole('img', { name: /Monstera/ })).toBeVisible();
+  await expect(stage.getByRole('img', { name: /^Monstera — / })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(stage.getByRole('button', { name: 'Turn pot right' })).toBeHidden();
   await expect(stage.getByRole('button', { name: 'Check plant' })).toBeEnabled();

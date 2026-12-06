@@ -295,3 +295,11 @@ Continued from `b416fcf`. Its [Project Connect run](https://github.com/loucasty-
 ## December 6 · Review for main
 
 The [differential review](PETEYPLANT_DIFFERENTIAL_REVIEW_2026-12-06.md) compares `c3204bc` with the full draft and records the reviewed software changes, test counts and remaining field evidence. The second pass caught the lost Checkup receipt and variable daylight in the Lucky Bamboo fixture. The full Garden journey verified the fix against disposable FastAPI and SQLite. The 60-model browser expansion passed on desktop and mobile. The [soil-grown Lucky Bamboo candidate](assets/characters/lucky-bamboo-clay/README.md) passed the desktop and 375 px Chromium stage, preserved the six runtime clips and fit the pilot geometry budget. GitHub Actions records hosted execution by pushed revision.
+
+## December 6 · Living Monstera and route review
+
+The local `codex/petey-living-companion` worktree starts at `8d759ba`, the verified GitHub `main` revision. See the [route and interaction review](docs/connect/LIVING_COMPANION_REVIEW.md) for the full design assessment, replay commands and remaining device and rollout checks.
+
+- The production capture sweep passed 18 route and workflow states at 1440 and 375 px. On the original stage, leaving Plant Lab raised a DOM teardown error. The Lab now projects all three badges into React-owned HTML while preserving their synthetic values. The capture sweep verified that returning from Lab removes the stage without a browser error.
+- The production Monstera journey passed on Chromium with responsive checks at 320, 375 and 1440 px. It verified keyboard window and focus return, tap and lamp feedback, one canvas, visible rotation, fallback with no canvas, a wet-mix Checkup, a standing-water-only receipt and an owner-confirmed milestone that survived reload and species correction.
+- Smoke coverage uses a disposable v4 SQLite database. `python -m pytest -q` passed 422 backend tests. Garden and Checkup passed 56 focused cases, including migration from v3, private milestone access, exact retry and care-state equivalence. Frontend unit tests passed 23, and the project contrast command passed 28 pairs. Production build passed with two existing large-chunk warnings. The registry matched 60 assets, and the representative stage suite verified 23 authored plants with WebGL recovery and fallback.

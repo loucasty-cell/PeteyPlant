@@ -63,6 +63,7 @@ export interface PlantDetailProfileProps {
   plant: GardenPlant;
   showJournal: boolean;
   showMilestones: boolean;
+  canRecordMilestone: boolean;
   canSaveMilestone: boolean;
   canExportSoilCheck: boolean;
   intel: WateringIntelligenceModel;
@@ -88,6 +89,7 @@ export function PlantDetailProfile({
   plant,
   showJournal,
   showMilestones,
+  canRecordMilestone,
   canSaveMilestone,
   canExportSoilCheck,
   intel,
@@ -539,7 +541,8 @@ export function PlantDetailProfile({
                 ))}
               </ol>
             )}
-            {showMilestones && <PlantMilestones key={plant.id} plantId={plant.id} canSave={canSaveMilestone} />}
+            {showMilestones && <PlantMilestones key={plant.id} plantId={plant.id}
+              canRecord={canRecordMilestone} canSave={canSaveMilestone} />}
           </section>
         </div>
       </div>

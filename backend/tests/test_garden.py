@@ -321,3 +321,15 @@ def test_new_leaf_milestone_is_private_persistent_and_independent_of_care(clock)
         assert client.get(ROOT + "/plants", headers=key).json() == before
     with TestClient(app) as client:
         assert client.get(path, headers=key).json() == [saved.json()]
+
+
+def test_garden_preserves_punctuation_in_owner_guidance(clock):
+    key = {"X-Petey-Garden": str(uuid4())}
+    plant_id = str(uuid4())
+    with TestClient(app) as client:
+        assert add(client, key, plant_id).status_code == 200
+        outcome = care(client, key, plant_id, "unsure")
+        assert outcome.status_code == 200
+        assert outcome.json()["message"] == (
+            "Take another look when you can. If you’re still unsure, hold off on watering."
+        )

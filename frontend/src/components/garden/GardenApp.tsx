@@ -128,7 +128,8 @@ export default function GardenApp() {
             <PlantDetailProfile
               plant={ws.profilePlant}
               showJournal={ws.showJournal}
-              showMilestones={!ws.previewActive && ws.profilePlant.species_id === 'Monstera deliciosa'}
+              showMilestones={!ws.previewActive}
+              canRecordMilestone={ws.profilePlant.species_id === 'Monstera deliciosa'}
               canSaveMilestone={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               canExportSoilCheck={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               intel={ws.activeIntel}
