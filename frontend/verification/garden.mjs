@@ -51,26 +51,39 @@ async function holdGardenResponse(page, path = plantPath) {
   const committed = Promise.withResolvers();
   const release = Promise.withResolvers();
   const delivered = Promise.withResolvers();
+  // The caller may await another browser action before reading either result.
+  void committed.promise.catch(() => {});
+  void delivered.promise.catch(() => {});
   let started = false;
+  const deadline = setTimeout(() => {
+    committed.reject(new Error(`No completed Garden response for ${path} within 15 seconds`));
+  }, 15_000);
   const handler = async (route) => {
     started = true;
     try {
-      const response = await route.fetch();
+      const response = await route.fetch({ timeout: 15_000 });
+      clearTimeout(deadline);
       committed.resolve({ response, request: route.request() });
       await release.promise;
       await route.fulfill({ response });
-    } catch (error) {
-      committed.reject(error);
-      delivered.resolve(error);
-    } finally {
       delivered.resolve();
+    } catch (error) {
+      clearTimeout(deadline);
+      committed.reject(error);
+      delivered.reject(error);
     }
   };
-  await page.route(path, handler, { times: 1 });
+  try {
+    await page.route(path, handler, { times: 1 });
+  } catch (error) {
+    clearTimeout(deadline);
+    throw error;
+  }
   return {
     committed: committed.promise,
     release: release.resolve,
     async finish() {
+      clearTimeout(deadline);
       release.resolve();
       if (started) await delivered.promise;
       else await page.unroute(path, handler);
