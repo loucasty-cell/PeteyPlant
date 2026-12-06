@@ -112,7 +112,9 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
   }, [attempt, draftKey, plant.id]);
 
   const saved = screen.mode === 'result' && screen.saved;
-  const blocked = !saved && (plant.careRefreshRequired || needsReview);
+  const revisionChanged = context !== undefined && plant.checkup_revision !== undefined
+    && context.based_on !== plant.checkup_revision;
+  const blocked = !saved && (plant.careRefreshRequired || needsReview || revisionChanged);
   const focusKey = blocked
     ? (plant.careRefreshRequired ? 'reconnect' : 'review')
     : screen.mode === 'question' ? screen.field : screen.mode;
@@ -134,7 +136,9 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
   }, [validUntil]);
 
   function refresh() {
+    if (revisionChanged) onRefreshGarden();
     setNeedsReview(false);
+    setContext(undefined);
     setScreen({ mode: 'loading' });
     setError('');
     setAttempt((count) => count + 1);
@@ -231,7 +235,8 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
     </header>
     <div className="petey-checkup-body">
       {blocked && <div className="garden-tool-stack">
-        <h3 ref={questionTitle} tabIndex={-1}>Checkup needs a fresh connection</h3>
+        <h3 ref={questionTitle} tabIndex={-1}>{revisionChanged
+          ? 'This plant’s care record changed' : 'Checkup needs a fresh connection'}</h3>
         <p role="status">Refresh your Garden and review your observations before continuing.</p>
         {plant.careRefreshRequired
           ? <button className="garden-secondary" type="button" disabled={pending} onClick={onRefreshGarden}>Refresh garden</button>

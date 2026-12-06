@@ -408,6 +408,68 @@ try {
     await reconnectPage.close();
   }
 
+  const staleCheckupContext = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    reducedMotion: 'reduce',
+  });
+  const staleCheckupPage = await staleCheckupContext.newPage();
+  try {
+    const firstRead = staleCheckupPage.waitForRequest((request) =>
+      request.method() === 'GET' && plantsPath.test(request.url()));
+    await staleCheckupPage.goto(url);
+    const gardenRead = await firstRead;
+    const headers = { 'X-Petey-Garden': await gardenRead.headerValue('X-Petey-Garden') };
+    const plant = {
+      id: randomUUID(), name: 'Checkup Refresh Monstera', species_id: 'Monstera deliciosa', drainage: 'yes',
+    };
+    const created = await staleCheckupPage.request.post(gardenRead.url(), { headers, data: plant });
+    assert.equal(created.status(), 200);
+    const profileLink = new URL(url);
+    profileLink.search = new URLSearchParams({ plant: plant.id, action: 'check' });
+    await staleCheckupPage.goto(profileLink.href);
+    const checkup = staleCheckupPage.getByRole('dialog', { name: plant.name });
+    const next = checkup.getByRole('button', { name: 'See next step', exact: true });
+    const followUp = checkup.getByRole('button', { name: 'Answer follow-up', exact: true });
+    const wateringAdvice = checkup.getByRole('heading', { name: 'The mix is ready for watering', exact: true });
+    await checkup.getByRole('radio', { name: 'Dry', exact: true }).check();
+    await next.click();
+    await followUp.click();
+    await checkup.getByRole('radio', { name: 'At the depth described above', exact: true }).check();
+    await next.click();
+    await followUp.click();
+    await checkup.getByRole('radio', { name: 'I looked and saw none', exact: true }).check();
+    await next.click();
+    await wateringAdvice.waitFor();
+
+    const plantApi = `${gardenRead.url()}/${plant.id}`;
+    const otherClient = await staleCheckupContext.newPage();
+    try {
+      const saved = await otherClient.request.post(`${plantApi}/assessments/${randomUUID()}/confirm`, {
+        headers,
+        data: {
+          soil: 'wet', standing_water: 'yes', based_on: null, captured_at: new Date().toISOString(),
+        },
+      });
+      assert.equal(saved.status(), 200);
+      assert.equal((await saved.json()).watering_locked, true);
+    } finally {
+      await otherClient.close();
+    }
+
+    const freshGarden = staleCheckupPage.waitForResponse((response) =>
+      response.request().method() === 'GET' && plantsPath.test(response.url()) && response.ok());
+    await staleCheckupPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const freshPlants = await (await freshGarden).json();
+    assert.equal(freshPlants.find(({ id }) => id === plant.id)?.watering_locked, true);
+    await checkup.getByRole('button', { name: 'Review observations', exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await wateringAdvice.count(), 0, 'A fresh wet hold must invalidate the earlier dry Checkup');
+    assert.equal(await checkup.getByRole('button', { name: 'Save observation', exact: true }).count(), 0);
+    await checkup.getByRole('button', { name: 'Review observations', exact: true }).click();
+    await checkup.getByRole('radio', { name: 'Wet or soggy', exact: true }).waitFor();
+  } finally {
+    await staleCheckupContext.close();
+  }
+
   const gardenContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await gardenContext.newPage();
   page.on('pageerror', (error) => errors.push(error.message));

@@ -210,6 +210,7 @@ def test_species_change_invalidates_open_checkup_at_the_old_depth(setup):
         fresh = client.get(path + "/checkup", headers=key).json()
         assert fresh["check_prompt"] != context["check_prompt"]
         assert fresh["based_on"] != context["based_on"]
+        assert client.get(ROOT, headers=key).json()[0]["checkup_revision"] == fresh["based_on"]
 
         assert client.post(path + "/assessments", headers=key, json=stale).status_code == 409
         assert save(client, path, key, stale).status_code == 409
