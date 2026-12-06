@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from lens_pipeline.embed import write_audit_embeddings
+from lens_pipeline.embed import read_audit_embeddings, write_audit_embeddings
 from lens_pipeline.manifest import UNKNOWN
 from lens_pipeline.stress import embedding_leakage
 from lens_pipeline.train_species import LABELS, MODEL, REVISION, audited_development, run, train_head
@@ -105,7 +105,7 @@ def test_audited_development_training_exports_runtime_compatible_toy_model(tmp_p
     frozen.write_text("\n".join(map(json.dumps, evaluator_rows)), encoding="utf-8")
     output = tmp_path / "embeddings.jsonl"
     write_audit_embeddings(frozen, tmp_path, output, holdout_sources=["test-only"], allow_download=False)
-    embeddings = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+    _, embeddings = read_audit_embeddings(evaluator_rows, tmp_path, output, holdout_sources=["test-only"])
     assert {record["id"] for record in embeddings} == {row["id"] for row in evaluator_rows}
     assert all(len(record["embedding"]) == 8 for record in embeddings)
     embedding_leakage(evaluator_rows, embeddings)

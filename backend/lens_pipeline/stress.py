@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 
+from .embed import read_audit_embeddings
 from .evaluation import file_sha256
 from .manifest import SPLITS, read_jsonl
 
@@ -239,8 +240,9 @@ def run():
     commands = parser.add_subparsers(dest="command", required=True)
     leakage = commands.add_parser("leakage")
     leakage.add_argument("--manifest", required=True, help="Frozen manifest JSONL")
-    leakage.add_argument("--embeddings", required=True, help="JSONL with id and embedding for every frozen manifest image")
-    leakage.add_argument("--embedding-model", required=True, help="Embedding model and revision, as provided by the evaluator")
+    leakage.add_argument("--images", required=True, type=Path, help="Root of the frozen image snapshot")
+    leakage.add_argument("--holdout-source", required=True, action="append", help="Source reserved exclusively for test")
+    leakage.add_argument("--embeddings", required=True, help="Private JSONL from lens_pipeline.embed")
     leakage.add_argument("--output", required=True, help="New JSON report")
     ood = commands.add_parser("ood")
     ood.add_argument("--scores", required=True, help="JSONL with id, is_plant and dedicated plant_score")
@@ -261,11 +263,15 @@ def run():
             perturbed.save(handle, "PNG")
         return 0
     if args.command == "leakage":
-        report = embedding_leakage(read_jsonl(args.manifest), read_jsonl(args.embeddings))
+        rows = read_jsonl(args.manifest)
+        metadata, vectors = read_audit_embeddings(
+            rows, args.images, args.embeddings, holdout_sources=args.holdout_source,
+        )
+        report = embedding_leakage(rows, vectors)
         report.update({
             "manifest_file_sha256": file_sha256(args.manifest),
             "embedding_file_sha256": file_sha256(args.embeddings),
-            "declared_embedding_model": args.embedding_model,
+            "embedding_audit": metadata,
         })
     else:
         report = ood_metrics(read_jsonl(args.scores))
