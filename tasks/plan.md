@@ -35,3 +35,14 @@ The owner selected the existing household cohort and public originals plus opt-i
 3. Use the [intake checkpoint](../docs/connect/EVIDENCE_INTAKE.md#december-4-to-6-intake-checkpoint) to assign a private reviewer, list gaps by species and reserve test sources. Run the offline leakage audit and one CPU head fit once the reviewed development data cover all eight species and validation unknowns. Freeze the exported artifact before evaluator calibration and testing.
 4. Review one more Fishbone candidate in Blender and the Garden stage. Preserve the candidate’s separate status until art and physical-device gates have evidence.
 5. Run the [verification matrix](../docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification). Record tested SHA, actual outcomes, open work and the next owner in the milestone log and handoff.
+
+## December 7–13 · Internal full-stack draft
+
+| Package | User outcome and acceptance evidence | Scope |
+| --- | --- | --- |
+| PP-04/15/16 · Garden | Reload a saved profile when its first API read fails. Restore the exact pot on browser reconnect. Keep cached care non-actionable after a disconnect until a fresh read succeeds. | Garden workspace hook and real API browser journey |
+| PP-05/07 · Lens | Give the independent evaluator a leakage check against both training and validation. Reject incomplete input. Report which split owned the nearest match. | Private embedding command, leakage audit, existing Python fixtures |
+| PP-01/10/21 · Companions | Recheck the exact Fishbone candidate, six clips and fallback at phone and desktop widths. Verify live registry and representative models. | Candidate files read-only, independent Blender and browser review |
+| PP-20/22/24 · Draft readiness | Start both services, verify normal and failure paths, rehearse Garden migration and rollback using disposable data, and review the complete change. | Existing suites, disposable v2 backup and v3 upgrade, review and handoff |
+
+Household outcomes, physical measurements, approved Lens photos and holdout assignment, and owner art and device evidence need their existing owners. Finish independent software evidence while those inputs are pending.

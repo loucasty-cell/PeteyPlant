@@ -26,3 +26,14 @@ This checklist mirrors the four active rows of the [four-week plan](../docs/conn
 - [x] Lens · verify the development head and validation baseline, ONNX parity and evaluator embedding tooling on fixtures.
 - [ ] Lens · receive approved photos, confirm reviewer and private storage, freeze the eligible development split, finish fetching the pinned weights and run the real-photo experiment.
 - [ ] Lens · independently evaluate the frozen candidate on qualified test sources and measure the exported runtime on target hardware.
+
+## December 7–13 · Internal full-stack draft
+
+- [x] PP-04/15/16 · Verify Garden profile recovery after an unavailable initial read and after losing the connection in an open tab. Re-run concurrent writes, Checkup, calendar export and keyboard paths on production preview.
+- [x] PP-05/07 · Require all frozen-manifest embeddings and audit the holdout against both training and validation. Verify with distinct-ID fixtures and re-run Lens and Plant Tools checks.
+- [x] PP-01/10/21 · Independently inspect the Fishbone candidate source, clips, stage and 2D fallback. Recheck 60 live asset identities and representative stages.
+- [x] PP-20/24 · Rehearse the Garden v2 backup, v3 migration and v2 restore on disposable data. Verify that another Garden token cannot see the restored pot.
+- [ ] PP-20/22 · Obtain hosted CI evidence for the draft revision after authorized publication. Production authorization, account recovery, privacy, and rollback remain release gates.
+- [ ] PP-04/19/23 · Project owner and facilitator run the consented paired household sessions. Check native calendar import/follow-through before scoping any Petey-managed delivery.
+- [ ] PP-05/07/18 · Evaluator approves originals and storage, reserves sources, and runs the frozen data/weights and independent hardware gates. Physical care trials require consented calibrated observations.
+- [ ] PP-10/21 · Owner reviews the Fishbone candidate and QA checks actual phones. Hold broader art work until the candidate has that feedback.
