@@ -111,16 +111,22 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
     return () => controller.abort();
   }, [attempt, draftKey, plant.id]);
 
-  const saved = screen.mode === 'result' && screen.saved;
+  const saved = screen.mode === 'result' && (screen.saved
+    || plant.history.some((event) => event.id === screen.id && event.observation != null));
   const revisionChanged = context !== undefined && plant.checkup_revision !== undefined
     && context.based_on !== plant.checkup_revision;
   const blocked = !saved && (plant.careRefreshRequired || needsReview || revisionChanged);
   const focusKey = blocked
     ? (plant.careRefreshRequired ? 'reconnect' : 'review')
     : screen.mode === 'question' ? screen.field : screen.mode;
-  const validUntil = screen.mode === 'result' && !screen.saved ? screen.answer.valid_until : null;
+  const validUntil = screen.mode === 'result' && !saved ? screen.answer.valid_until : null;
   useEffect(() => { questionTitle.current?.focus(); }, [focusKey]);
-  useEffect(() => { if (saved) done.current?.focus(); }, [saved]);
+  useEffect(() => {
+    if (!saved) return;
+    try { sessionStorage.removeItem(draftKey); }
+    catch { /* The server has already saved the observation. */ }
+    done.current?.focus();
+  }, [draftKey, saved]);
   useEffect(() => {
     if (gardenUnavailable) setNeedsReview(true);
   }, [gardenUnavailable]);
@@ -198,14 +204,12 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
   }
 
   async function save() {
-    if (blocked || screen.mode !== 'result' || screen.saved || !input) return;
+    if (blocked || saved || screen.mode !== 'result' || !input) return;
     const controller = startRequest();
     if (!controller) return;
     try {
       await onConfirm(plant.id, screen.id, input, controller.signal);
       if (controller.signal.aborted) return;
-      try { sessionStorage.removeItem(draftKey); }
-      catch { /* The server has already saved the observation. */ }
       setScreen({ ...screen, saved: true });
     } catch (failure) {
       reportFailure(controller, failure);
@@ -265,7 +269,7 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
           {screen.field !== 'soil' && <button className="garden-secondary" type="button" disabled={pending} onClick={() => ask('soil')}>Back to potting mix</button>}
         </div>
       </form>}
-      {!blocked && screen.mode === 'result' && (screen.saved ? <div className="garden-tool-stack">
+      {!blocked && screen.mode === 'result' && (saved ? <div className="garden-tool-stack">
         <p className="petey-checkup-saved" role="status"><Check /> Observation saved.</p>
         <p>Return to your plant for its current care instructions.</p>
         <button ref={done} type="button" className="garden-primary" onClick={onClose}>Done</button>

@@ -479,7 +479,35 @@ try {
     assert.equal(await wateringAdvice.count(), 0, 'A fresh wet hold must invalidate the earlier dry Checkup');
     assert.equal(await checkup.getByRole('button', { name: 'Save observation', exact: true }).count(), 0);
     await checkup.getByRole('button', { name: 'Review observations', exact: true }).click();
-    await checkup.getByRole('radio', { name: 'Wet or soggy', exact: true }).waitFor();
+    await checkup.getByRole('radio', { name: 'Wet or soggy', exact: true }).check();
+    await next.click();
+    await checkup.getByRole('heading', { name: 'Hold off on watering', exact: true }).waitFor();
+
+    const lostReply = Promise.withResolvers();
+    await staleCheckupPage.route('**/api/v1/garden/plants/*/assessments/*/confirm', async (route) => {
+      try {
+        const response = await route.fetch({ timeout: 10000 });
+        const assessmentId = new URL(route.request().url()).pathname.split('/').at(-2);
+        lostReply.resolve({ response, assessmentId });
+      } catch (error) {
+        lostReply.resolve({ error });
+      } finally {
+        await route.abort();
+      }
+    }, { times: 1 });
+    const refreshed = staleCheckupPage.waitForResponse((response) =>
+      response.request().method() === 'GET' && plantsPath.test(response.url()) && response.ok());
+    await checkup.getByRole('button', { name: 'Save observation', exact: true }).click();
+    const savedPlants = await (await refreshed).json();
+    const { response, assessmentId, error } = await lostReply.promise;
+    if (error) throw error;
+    assert.equal(response.status(), 200);
+    const savedHistory = savedPlants.find(({ id }) => id === plant.id).history;
+    assert.equal(savedHistory.filter(({ id }) => id === assessmentId).length, 1);
+    await checkup.getByText('Observation saved.', { exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await checkup.getByRole('button', { name: 'Save observation', exact: true }).count(), 0);
+    await staleCheckupPage.waitForFunction((id) => sessionStorage.getItem(`petey-checkup-draft:${id}`) === null, plant.id);
+    await checkup.getByRole('button', { name: 'Done', exact: true }).click();
   } finally {
     await staleCheckupContext.close();
   }
