@@ -294,3 +294,30 @@ def test_repeated_dry_records_do_not_replace_conflicting_or_stale_observations(c
                 clock[0] += timedelta(days=1)
             result = care(client, key, plant_id, "watered").json()
         assert datetime.fromisoformat(result["next_check_at"]) == clock[0] + timedelta(days=3)
+
+
+
+def test_new_leaf_milestone_is_private_persistent_and_independent_of_care(clock):
+    key = {"X-Petey-Garden": str(uuid4())}
+    other_garden = {"X-Petey-Garden": str(uuid4())}
+    plant_id, other_plant_id, event_id = (str(uuid4()) for _ in range(3))
+    path = ROOT + f"/plants/{plant_id}/milestones"
+    entry = {"id": event_id, "kind": "new_leaf"}
+    with TestClient(app) as client:
+        assert add(client, key, plant_id).status_code == 200
+        assert add(client, key, other_plant_id).status_code == 200
+        before = client.get(ROOT + "/plants", headers=key).json()
+        assert client.get(path, headers=key).json() == []
+        assert client.post(path, headers=other_garden, json=entry).status_code == 404
+        assert client.post(path, headers=key, json={**entry, "occurred_at": "yesterday"}).status_code == 422
+        saved = client.post(path, headers=key, json=entry)
+        assert saved.status_code == 200
+        assert saved.headers["Cache-Control"] == "no-store"
+        assert saved.json() == {**entry, "occurred_at": clock[0].isoformat()}
+        clock[0] += timedelta(minutes=15)
+        assert client.post(path, headers=key, json=entry).json() == saved.json()
+        assert client.get(ROOT + f"/plants/{other_plant_id}/milestones", headers=key).json() == []
+        assert client.get(path, headers=other_garden).status_code == 404
+        assert client.get(ROOT + "/plants", headers=key).json() == before
+    with TestClient(app) as client:
+        assert client.get(path, headers=key).json() == [saved.json()]

@@ -1,0 +1,219 @@
+.hs-home-workspace .companion-stage.monstera-room {
+  --room-ink: #23382b;
+  --room-linen: #f5f1e7;
+  --room-paper: #fffdf5;
+  --room-wall: #ece4d2;
+  --room-shadow: #b6aa8b;
+  --room-timber: #905b40;
+  --room-honey: #ebc66d;
+  --shelf-height: 20.5%;
+  background: var(--room-wall);
+  color: var(--room-ink);
+}
+
+.hs-home-workspace .companion-stage.monstera-room[data-period='evening'] {
+  --room-wall: #ddd5e8;
+  --room-shadow: #aca0b6;
+}
+
+.monstera-room-scenery {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    linear-gradient(145deg, #fffdf559, transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 55px, #23382b0b 56px 57px);
+  pointer-events: none;
+}
+
+.monstera-room-window,
+.monstera-window-target {
+  position: absolute;
+  inset: 6% 9% auto auto;
+  width: 43%;
+  height: 49%;
+  border-radius: 49% 49% 7px 7px / 36% 36% 7px 7px;
+}
+
+.monstera-room-window {
+  overflow: hidden;
+  background: #cadde3;
+  border: clamp(5px, 1vw, 11px) solid var(--room-paper);
+  box-shadow: 0 0 0 2px var(--room-shadow), 10px 15px 0 #514a401f;
+}
+
+.monstera-room-window .weather-backdrop {
+  transform: translate(var(--room-x, 0), var(--room-y, 0)) scale(1.05);
+}
+
+.monstera-room-window-cross {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 49%, var(--room-paper) 49% 51%, transparent 51%),
+    linear-gradient(0deg, transparent 43%, var(--room-paper) 43% 45%, transparent 45%);
+}
+
+.monstera-room-curtain {
+  position: absolute;
+  z-index: 4;
+  inset: -4px -3px 0 auto;
+  width: 24%;
+  border-radius: 12% 3px 23% 68% / 5px 3px 15% 60%;
+  background: repeating-linear-gradient(96deg, var(--room-linen) 0 9px, #e3d8c3 14px, #ede5d3 21px);
+  transform-origin: top right;
+  animation: room-curtain 8s ease-in-out infinite alternate;
+}
+
+@keyframes room-curtain {
+  from { transform: rotate(0); }
+  to { transform: rotate(-2.5deg); }
+}
+
+.monstera-room-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 83% 61%, #fff1b9 0%, #fce0a07a 33%, transparent 68%);
+  transition: opacity 330ms ease;
+}
+
+.monstera-room[data-lamp='on'] .monstera-room-glow { opacity: 1; }
+
+.monstera-room-shelf {
+  position: absolute;
+  inset: auto 4% var(--shelf-height);
+  height: clamp(14px, 3.5%, 30px);
+  transform: translateY(85%);
+  border-radius: 5px 5px 8px 4px;
+  background: linear-gradient(#d6a27b 0 26%, var(--room-timber) 28% 81%, #6d4635 82%);
+  box-shadow: 0 10px 17px #392a2633;
+}
+
+.monstera-room .stage-canvas-wrap { inset: 1% 0 7%; }
+.monstera-room .stage-fallback-card { transform: translateY(9%); }
+.monstera-room .lv-stage-speech-wrap { bottom: 12%; }
+.monstera-room .lv-speech-bubble {
+  max-width: min(95%, 32rem);
+  color: var(--room-ink);
+  background: var(--room-paper);
+}
+.monstera-room .lv-speech-biome-tag { display: none; }
+.monstera-room .stage-toast {
+  max-width: calc(100% - 24px);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  z-index: 20;
+}
+
+.monstera-room-greeting {
+  position: absolute;
+  inset: 7% 55% auto 7%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.monstera-room-greeting > span {
+  display: block;
+  font-size: clamp(.75rem, 1.4vw, 1rem);
+  font-weight: 650;
+}
+
+.monstera-room-greeting strong {
+  display: block;
+  font-family: var(--petey-font-serif, Fraunces, Georgia, serif);
+  font-size: clamp(1.3rem, 3.25vw, 3.45rem);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.monstera-window-target { z-index: 3; }
+.monstera-window-target:focus-visible { outline: 3px solid var(--room-ink); outline-offset: 4px; }
+
+.monstera-room-lamp,
+.monstera-room-controls button,
+.monstera-room-objects button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #23382b42;
+  color: var(--room-ink);
+  background: var(--room-paper);
+  border-radius: 11px 13px 9px 10px;
+  box-shadow: 0 3px 0 #23382b31;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.monstera-room-lamp:hover,
+.monstera-room-controls button:hover,
+.monstera-room-objects button:not(:disabled):hover { transform: translateY(-2px); }
+.monstera-room-lamp:active,
+.monstera-room-controls button:active,
+.monstera-room-objects button:not(:disabled):active { transform: translateY(2px); }
+
+.monstera-room-lamp {
+  position: absolute;
+  z-index: 4;
+  right: 8%;
+  bottom: calc(var(--shelf-height) + 1%);
+  min-width: clamp(44px, 10%, 82px);
+  height: clamp(50px, 14%, 124px);
+  background: #ecd4bb;
+  color: #513729;
+  border-radius: 46% 46% 12px 12px / 32% 32% 12px 12px;
+}
+.monstera-room-lamp svg { width: 52%; height: 65%; }
+.monstera-room-lamp[aria-pressed='true'] { background: var(--room-honey); }
+
+.monstera-room-controls,
+.monstera-room-objects {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  gap: 6px;
+}
+.monstera-room-controls {
+  left: 5%;
+  bottom: calc(var(--shelf-height) + 2%);
+  flex-wrap: wrap;
+  width: 106px;
+}
+.monstera-room-rotation { display: none; }
+.monstera-room:has(canvas[data-stage-model='monstera']):not(:has(.stage-fallback)) .monstera-room-rotation {
+  display: contents;
+}
+.monstera-room-controls svg,
+.monstera-room-objects svg { width: 17px; height: 17px; flex: none; }
+.monstera-room-objects {
+  bottom: max(8px, 2%);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.monstera-room-objects button {
+  padding: 0 12px;
+  font-size: .84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.monstera-room-objects button:first-child { background: #dce8c3; }
+.monstera-room-objects button:disabled { opacity: .56; }
+
+@media (max-width: 520px) {
+  .hs-home-workspace .companion-stage.monstera-room { --shelf-height: 22.5%; }
+  .monstera-room .stage-canvas-wrap { inset: 9% 0 10%; }
+  .monstera-room-controls { width: 44px; left: 4%; bottom: calc(var(--shelf-height) + 1%); gap: 4px; }
+  .monstera-room-window, .monstera-window-target { inset: 7% 8% auto auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monstera-room-curtain { animation: none; }
+  .monstera-room *,
+  .monstera-room *::before,
+  .monstera-room *::after { transition: none; }
+}

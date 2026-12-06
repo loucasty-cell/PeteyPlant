@@ -60,7 +60,7 @@ function readAnswers(context: CheckupContext, draftKey: string): CheckupInput {
 export default function CheckupDialog({ plant, gardenUnavailable, onClose, onConfirm, onRefreshGarden }: {
   plant: CarePresentationPlant;
   gardenUnavailable: boolean;
-  onClose: () => void;
+  onClose: (saved: boolean) => void;
   onConfirm: typeof gardenApi.confirm;
   onRefreshGarden: () => void;
 }) {
@@ -226,7 +226,7 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
 
   return <dialog className="petey-checkup" ref={dialog} aria-labelledby="checkup-title" onCancel={(event) => {
     event.preventDefault();
-    onClose();
+    onClose(saved);
   }}>
     <header className="petey-checkup-header">
       <span className="petey-checkup-art" aria-hidden="true">{hasMonsteraPortrait
@@ -235,7 +235,7 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
         <p className="garden-kicker"><ClipboardCheck /> Petey Checkup</p>
         <h2 tabIndex={-1} ref={title} id="checkup-title">{context?.name ?? plant.name}</h2>
       </div>
-      <button type="button" className="petey-checkup-close" aria-label="Close checkup" onClick={onClose}><X /></button>
+      <button type="button" className="petey-checkup-close" aria-label="Close checkup" onClick={() => onClose(saved)}><X /></button>
     </header>
     <div className="petey-checkup-body">
       {blocked && <div className="garden-tool-stack">
@@ -272,7 +272,7 @@ export default function CheckupDialog({ plant, gardenUnavailable, onClose, onCon
       {!blocked && screen.mode === 'result' && (saved ? <div className="garden-tool-stack">
         <p className="petey-checkup-saved" role="status"><Check /> Observation saved.</p>
         <p>Return to your plant for its current care instructions.</p>
-        <button ref={done} type="button" className="garden-primary" onClick={onClose}>Done</button>
+        <button ref={done} type="button" className="garden-primary" onClick={() => onClose(true)}>Done</button>
       </div> : <div className="garden-tool-stack">
         <h3 ref={questionTitle} tabIndex={-1}>{screen.answer.headline}</h3>
         <p>{screen.answer.explanation}</p>

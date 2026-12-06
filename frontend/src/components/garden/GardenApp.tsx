@@ -127,6 +127,9 @@ export default function GardenApp() {
           {ws.view === 'detail' && ws.profilePlant && ws.activeIntel && (
             <PlantDetailProfile
               plant={ws.profilePlant}
+              showJournal={ws.showJournal}
+              showMilestones={!ws.previewActive && ws.profilePlant.species_id === 'Monstera deliciosa'}
+              canSaveMilestone={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               canExportSoilCheck={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               intel={ws.activeIntel}
               weather={ws.weather}
@@ -237,7 +240,7 @@ export default function GardenApp() {
             key={ws.checkupPlant.id}
             plant={ws.checkupPlant}
             gardenUnavailable={ws.refreshState === 'unavailable' || ws.connection === 'offline'}
-            onClose={() => ws.setCheckupPlantId(null)}
+            onClose={ws.closeCheckup}
             onConfirm={ws.confirmCheckup}
             onRefreshGarden={ws.retryBackendConnection}
           />
