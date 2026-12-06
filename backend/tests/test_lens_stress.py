@@ -51,7 +51,7 @@ def test_leakage_reports_unique_images_and_group_support_across_batches():
     assert report["groups"]["plant_instance_id"]["test_flagged"] == 1
     assert report["nearest_cosine"]["max"] == pytest.approx(1)
     assert sum(report["nearest_cosine"]["histogram"]["counts"]) == 3
-    assert {pair["train_id"] for pair in report["nearest_pairs_for_review"]} == {"train-b"}
+    assert {pair["development_id"] for pair in report["nearest_pairs_for_review"]} == {"train-b"}
     assert report["ok"] is False
 
 
@@ -65,13 +65,25 @@ def test_leakage_gate_counts_the_entire_test_split(test_count, passed):
     assert report["ok"] is passed
 
 
+def test_validation_images_are_required_and_can_flag_a_holdout_match():
+    rows = [element("tr", "train"), element("v", "val"), element("t", "test")]
+    incomplete = [vector("tr", 1, 0), vector("t", 0, 1)]
+    with pytest.raises(ValueError, match="every manifest ID"):
+        embedding_leakage(rows, incomplete)
+    report = embedding_leakage(rows, [*incomplete, vector("v", 0, 1)], batch_size=1)
+    assert not report["ok"]
+    assert report["flagged_test_images"] == 1
+    match, = report["nearest_pairs_for_review"]
+    assert (match["development_id"], match["development_split"], match["cosine"]) == ("v", "val", 1.0)
+
+
 def test_already_known_cross_split_ids_fail_independently_of_embeddings():
     rows = [
         element("tr", "train", plant_id="shared"),
         element("v", "val", plant_id="shared", cluster_id="vandt"),
         element("t", "test", cluster_id="vandt"),
     ]
-    report = embedding_leakage(rows, [vector("tr", 1, 0), vector("t", 0, 1)])
+    report = embedding_leakage(rows, [vector("tr", 1, 0), vector("v", 1, 0), vector("t", 0, 1)])
     assert not report["ok"]
     assert report["flagged_test_images"] == 0
     assert report["groups"]["plant_instance_id"]["shared_ids_by_split_pair"]["train_val"] == ["shared"]

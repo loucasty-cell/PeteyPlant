@@ -95,7 +95,7 @@ def test_audited_development_training_exports_runtime_compatible_toy_model(tmp_p
     with pytest.raises(ValueError, match="must be new"):
         run(args)
 
-    # The evaluator exports train and test vectors while development sees only train and val.
+    # The private evaluator export covers every split. Development never loads test photos.
     evaluator_rows = [*rows, {
         **rows[0], "id": "held-out", "path": "held-out.png", "split": "test",
         "plant_instance_id": "held-out", "cluster_id": "held-out", "source_id": "test-only",
@@ -106,9 +106,7 @@ def test_audited_development_training_exports_runtime_compatible_toy_model(tmp_p
     output = tmp_path / "embeddings.jsonl"
     write_audit_embeddings(frozen, tmp_path, output, holdout_sources=["test-only"], allow_download=False)
     embeddings = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
-    assert {record["id"] for record in embeddings} == {
-        row["id"] for row in evaluator_rows if row["split"] in {"train", "test"}
-    }
+    assert {record["id"] for record in embeddings} == {row["id"] for row in evaluator_rows}
     assert all(len(record["embedding"]) == 8 for record in embeddings)
     embedding_leakage(evaluator_rows, embeddings)
     with pytest.raises(ValueError, match="new file"):

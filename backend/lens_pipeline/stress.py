@@ -37,7 +37,7 @@ def _unit_vectors(records, ids):
 
 
 def embedding_leakage(rows, embeddings, batch_size=512):
-    """Compare each test image against every training image at the fixed 0.95 gate."""
+    """Compare each test image against training and validation at the fixed 0.95 gate."""
     if type(batch_size) is not int or batch_size <= 0:
         raise ValueError("batch size must be a positive integer")
     manifest = _records_by_id(rows)
@@ -50,10 +50,11 @@ def embedding_leakage(rows, embeddings, batch_size=512):
     train_ids, test_ids = splits["train"], splits["test"]
     if not train_ids or not test_ids:
         raise ValueError("embedding leakage audit requires both train and test images")
+    development_ids = train_ids + splits["val"]
 
     by_id = _records_by_id(embeddings)
-    if set(by_id) != set(train_ids) | set(test_ids):
-        raise ValueError("embeddings must cover every train and test ID exactly once")
+    if by_id.keys() != manifest.keys():
+        raise ValueError("embeddings must cover every manifest ID exactly once")
     group_keys = ("plant_instance_id", "cluster_id")
     for image_id in manifest:
         if any(
@@ -62,10 +63,10 @@ def embedding_leakage(rows, embeddings, batch_size=512):
         ):
             raise ValueError(f"{image_id}: plant-instance and duplicate-cluster IDs are required")
 
-    train = _unit_vectors(by_id, train_ids)
+    development = _unit_vectors(by_id, development_ids)
     test = _unit_vectors(by_id, test_ids)
-    if train.shape[1] != test.shape[1]:
-        raise ValueError("train and test embedding dimensions differ")
+    if development.shape[1] != test.shape[1]:
+        raise ValueError("development and test embedding dimensions differ")
 
     scores = np.full(len(test), -np.inf)
     indices = np.zeros(len(test), dtype=int)
@@ -73,23 +74,25 @@ def embedding_leakage(rows, embeddings, batch_size=512):
         window = slice(test_start, test_start + batch_size)
         samples = test[window]
         positions = np.arange(len(samples))
-        for train_start in range(0, len(train), batch_size):
-            similarities = np.clip(samples @ train[train_start:train_start + batch_size].T, -1.0, 1.0)
+        for start in range(0, len(development), batch_size):
+            similarities = np.clip(samples @ development[start:start + batch_size].T, -1.0, 1.0)
             nearest = similarities.argmax(axis=1)
             nearest_scores = similarities[positions, nearest]
             better = nearest_scores > scores[window]
             scores[window][better] = nearest_scores[better]
-            indices[window][better] = train_start + nearest[better]
+            indices[window][better] = start + nearest[better]
 
     matches = []
     for test_index in np.flatnonzero(scores >= .95):
-        test_id, train_id = test_ids[test_index], train_ids[indices[test_index]]
+        test_id = test_ids[test_index]
+        development_id = development_ids[indices[test_index]]
         matches.append({
             "test_id": test_id,
-            "train_id": train_id,
+            "development_id": development_id,
+            "development_split": manifest[development_id]["split"],
             "cosine": float(scores[test_index]),
             **{f"test_{key}": manifest[test_id][key] for key in group_keys},
-            **{f"train_{key}": manifest[train_id][key] for key in group_keys},
+            **{f"development_{key}": manifest[development_id][key] for key in group_keys},
         })
     matches.sort(key=lambda row: (-row["cosine"], row["test_id"]))
     group_reviews = {}
@@ -113,6 +116,7 @@ def embedding_leakage(rows, embeddings, batch_size=512):
     count = len(matches)
     return {
         "train_images": len(train_ids),
+        "validation_images": len(splits["val"]),
         "test_images": len(test_ids),
         "flagged_test_images": count,
         "flagged_fraction": count / len(test_ids),
@@ -235,7 +239,7 @@ def run():
     commands = parser.add_subparsers(dest="command", required=True)
     leakage = commands.add_parser("leakage")
     leakage.add_argument("--manifest", required=True, help="Frozen manifest JSONL")
-    leakage.add_argument("--embeddings", required=True, help="JSONL with id and embedding for every train/test image")
+    leakage.add_argument("--embeddings", required=True, help="JSONL with id and embedding for every frozen manifest image")
     leakage.add_argument("--embedding-model", required=True, help="Embedding model and revision, as provided by the evaluator")
     leakage.add_argument("--output", required=True, help="New JSON report")
     ood = commands.add_parser("ood")

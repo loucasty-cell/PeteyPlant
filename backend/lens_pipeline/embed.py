@@ -15,11 +15,10 @@ def write_audit_embeddings(manifest, images, output, *, holdout_sources, allow_d
         raise ValueError("manifest audit failed: " + "; ".join(integrity["errors"][:12]))
     if output.exists():
         raise ValueError("embedding output must be a new file")
-    samples = [row for row in rows if row["split"] in {"train", "test"}]
     backbone = load_backbone("cpu", allow_download=allow_download)
-    embeddings = embed_photos(backbone, images, samples, batch_size=8, device="cpu")
+    embeddings = embed_photos(backbone, images, rows, batch_size=8, device="cpu")
     with output.open("x", encoding="utf-8") as handle:
-        for row, vector in zip(samples, embeddings.tolist(), strict=True):
+        for row, vector in zip(rows, embeddings.tolist(), strict=True):
             handle.write(json.dumps({"id": row["id"], "embedding": vector}, allow_nan=False) + "\n")
 
 
