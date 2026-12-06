@@ -12,3 +12,7 @@
 | Reconcile a Garden refresh with a new read if a local save overlaps it. Keep dated care actions suspended while reconciling. | The last response to reach the browser can overwrite a newer commit or reorder equal-ranked plants. | Delay a Garden read, complete a save, commit a later change through a second client and verify the displayed pot reflects the later server record. |
 
 For repeated review findings, prefer an owning API, type or focused executable check. Add a regression that fails on the old behavior. Keep new exceptions narrow and link the reason. [Engineering improvement playbook](docs/connect/SELF_IMPROVEMENT.md)
+
+## Follow through on implied work
+
+Use the requested outcome to identify closely related work the user may have left implicit. Trace the normal user journey and its failure paths, check downstream callers and existing records, and research assumptions that materially affect correctness. Verify the concern and address it in the same task when it is necessary to deliver the outcome and the work is authorized. Record the user impact, decision, and evidence in the current work package. Ask before a significant scope change, a destructive action, or an external side effect that the user has yet to authorize.
