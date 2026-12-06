@@ -52,7 +52,7 @@ The Lens evaluator supplies the approved frozen intake, both audit reports and t
 
 **Owner contributions.** Ask for one whole plant view, one leaf or stem detail and, if useful, another angle in ordinary indoor light. Request the suspected name and a stable pot code for every view of that plant. Confirm permission for the specific uses, keep a withdrawal contact separate and exclude photos containing identifiable household details from the approved corpus.
 
-Copy this ledger header into the approved private store. The developer gets eligible development rows and images only. The evaluator controls the full frozen manifest and can review or withdraw eligible records before issuing a revised dataset.
+Copy this ledger header into the approved private store. Keep owner originals, contact records and the identity mapping with the evaluator. For approved train/val sharing, apply the camera orientation and export fresh RGB copies without EXIF, GPS, XMP or identifying filenames. Keep the original framing and use the pseudonymous image and pot codes. Populate `creator` with the contributor code and `source_url` with the private ledger reference code for owner photos. Keep required public-source attribution. Audit the exact copies and manifest used for development. The evaluator retains test rows and images and can withdraw contributions before issuing a revised dataset.
 
 ```csv
 source_id,original_location,creator,rights_holder,license_or_permission_ref,approved_uses,attribution,reviewer,review_date,review_decision
