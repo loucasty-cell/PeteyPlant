@@ -47,7 +47,7 @@ async function allowHeldGardenResponses(page) {
   };
 }
 
-async function holdGardenWrite(page, path = plantPath) {
+async function holdGardenResponse(page, path = plantPath) {
   const committed = Promise.withResolvers();
   const release = Promise.withResolvers();
   const delivered = Promise.withResolvers();
@@ -167,7 +167,7 @@ async function verifyGardenSaveOrdering(page, potContext, calendarLink) {
     await verifyReload(recorded.id, 'Bark and pumice', 'No watering needed');
 
     await openMixEditor('Orchid bark');
-    heldSave = await holdGardenWrite(page);
+    heldSave = await holdGardenResponse(page);
     await save.click();
     const { response: committed, request: patchRequest } = await heldSave.committed;
     assert.equal(committed.status(), 200);
@@ -356,6 +356,45 @@ try {
     await orchidPage.close();
   }
 
+  const reconnectPage = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  try {
+    await reconnectPage.route(plantsPath, (route) => route.fulfill({ status: 503 }), { times: 1 });
+    const lensLink = new URL(url);
+    lensLink.searchParams.set('view', 'lens');
+    await reconnectPage.goto(lensLink.href);
+    await reconnectPage.getByRole('button', { name: 'Search by plant name' }).click();
+    await reconnectPage.getByRole('button', { name: /not sure which species/ }).click();
+    await reconnectPage.getByLabel('Plant nickname').fill('Reconnect Fern');
+    const restoreTimeout = await allowHeldGardenResponses(reconnectPage);
+    const context = reconnectPage.context();
+    const held = await holdGardenResponse(reconnectPage, plantsPath);
+    let savedPlant;
+    try {
+      await context.setOffline(true);
+      await reconnectPage.waitForFunction(() => !navigator.onLine);
+      await context.setOffline(false);
+      const { response } = await held.committed;
+      assert.deepEqual(await response.json(), [], 'The reconnect snapshot must predate the new plant');
+      const saved = reconnectPage.waitForResponse((reply) =>
+        reply.request().method() === 'POST' && plantsPath.test(reply.url()) && reply.ok());
+      await reconnectPage.getByRole('button', { name: 'Save plant' }).click();
+      savedPlant = await (await saved).json();
+      assert.equal(savedPlant.name, 'Reconnect Fern');
+      await reconnectPage.getByLabel('Plant nickname').waitFor({ state: 'hidden' });
+    } finally {
+      await held.finish();
+      await restoreTimeout();
+    }
+    await reconnectPage.getByRole('heading', { name: 'Reconnect Fern', exact: true }).waitFor({ timeout: 10000 });
+    const profileLink = new URL(url);
+    profileLink.search = new URLSearchParams({ plant: savedPlant.id, action: 'profile' });
+    await reconnectPage.goto(profileLink.href);
+    await reconnectPage.reload();
+    await reconnectPage.getByRole('heading', { name: 'Reconnect Fern', exact: true }).waitFor();
+  } finally {
+    await reconnectPage.close();
+  }
+
   const gardenContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await gardenContext.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
@@ -452,7 +491,7 @@ try {
   await dialog.getByRole('alert').waitFor();
   assert.equal(await dialog.getByText('Observation saved.', { exact: true }).count(), 0);
   const restoreCheckupTimeout = await allowHeldGardenResponses(page);
-  const heldCheckup = await holdGardenWrite(page, confirmRoute);
+  const heldCheckup = await holdGardenResponse(page, confirmRoute);
   try {
     await saveObservation.click();
     const { response } = await heldCheckup.committed;
@@ -562,6 +601,15 @@ try {
   await dialog.getByRole('radio', { name: 'At the depth described above' }).check();
   await nextStep.click();
   await dialog.getByRole('heading', { name: 'The mix is ready for watering' }).waitFor();
+  await gardenContext.setOffline(true);
+  await dialog.getByRole('heading', { name: 'Checkup needs a fresh connection' }).waitFor();
+  assert.equal(await dialog.getByRole('heading', { name: 'The mix is ready for watering' }).count(), 0);
+  assert.equal(await saveObservation.count(), 0);
+  await gardenContext.setOffline(false);
+  await dialog.getByRole('button', { name: 'Review observations', exact: true }).click();
+  assert(await dialog.getByRole('radio', { name: 'Dry', exact: true }).isChecked(), 'Reconnect should keep the unsaved observation');
+  await nextStep.click();
+  await dialog.getByRole('heading', { name: 'The mix is ready for watering' }).waitFor();
   await saveObservation.click();
   await dialog.getByText('Observation saved.', { exact: true }).waitFor();
   assert.equal(await dialog.getByText('Next step', { exact: true }).count(), 0, 'A save receipt must not repeat its earlier care advice');
@@ -630,7 +678,7 @@ try {
   // This tab commits a pot edit before recording care, but receives the care
   // response first. Both successful writes return complete records for the pot.
   const restoreTimeout = await allowHeldGardenResponses(page);
-  const heldPotEdit = await holdGardenWrite(page);
+  const heldPotEdit = await holdGardenResponse(page);
   try {
     const editPot = potContext.getByRole('button', { name: 'Edit species & pot' });
     await editPot.click();
@@ -700,6 +748,16 @@ try {
     .getByText('Owner logged watering', { exact: true }).waitFor({ timeout: 10000 });
   assert.equal(await cachedWatering.count(), 0, 'Returning to the plant must clear the earlier watering action');
   await revisitCalendar.waitFor();
+  await revisit.getByRole('navigation', { name: 'Primary mobile navigation' })
+    .getByRole('button', { name: 'Home', exact: true }).click();
+  const cachedSchedule = revisit.getByText('Next estimated soil check:', { exact: false });
+  await cachedSchedule.waitFor();
+  await gardenContext.setOffline(true);
+  await refresh.waitFor();
+  assert.equal(await cachedSchedule.count(), 0, 'An offline Garden must not show a cached estimate as its next check');
+  await revisit.getByText('Refresh Garden for the next soil check.', { exact: true }).waitFor();
+  await gardenContext.setOffline(false);
+  await cachedSchedule.waitFor();
   await revisit.close();
   await page.reload();
   await navigation.getByRole('button', { name: 'My Garden', exact: true }).click();

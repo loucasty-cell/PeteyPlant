@@ -9,6 +9,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { GardenPlant } from '../../lib/gardenApi';
+import type { CarePresentationPlant } from '../../lib/care/careIntelligence';
 import {
   ALL_ATMOSPHERE_IDS,
   WEATHER_THEMES,
@@ -42,7 +43,8 @@ export const VIEW_TITLES: Record<PrimaryView, string> = {
   lab: 'Petey Plant — Plant Lab (Demo)',
 };
 
-export function nextCheckLabel(plant: GardenPlant): string {
+export function nextCheckLabel(plant: CarePresentationPlant): string {
+  if (plant.careRefreshRequired) return 'Care refresh needed';
   if (plant.status === 'ready') return 'Dry mix reported';
   if (plant.status === 'wait') {
     return plant.next_check_at
@@ -57,7 +59,8 @@ export function nextCheckLabel(plant: GardenPlant): string {
     : `Est. check ${DATE_FORMAT.format(date)}`;
 }
 
-export function isDueNow(plant: GardenPlant): boolean {
+export function isDueNow(plant: CarePresentationPlant): boolean {
+  if (plant.careRefreshRequired) return false;
   if (plant.status === 'ready' || plant.status === 'check') return true;
   if (!plant.next_check_at) return false;
   return new Date(plant.next_check_at).getTime() <= Date.now();

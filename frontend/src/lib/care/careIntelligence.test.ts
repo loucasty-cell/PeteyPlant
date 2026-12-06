@@ -57,8 +57,18 @@ test('cached dry advice cannot authorize watering until the returning garden is 
   const now = Date.parse('2026-11-29T07:00:00Z');
   assert.equal(currentCarePresentation(plant, now, true), plant);
   assert.equal(getHydrationEligibility(currentCarePresentation(plant, now, false)), 'check_first');
-  const wet = makePlant({ status: 'wait', watering_locked: true, next_check_at: plant.watering_advice_expires_at });
-  assert.equal(currentCarePresentation(wet, now, false), wet);
+});
+
+test('an unconfirmed Garden withholds its check date while preserving the wet hold and history', () => {
+  const nextCheck = '2026-11-29T08:00:00Z';
+  const now = Date.parse('2026-11-29T07:00:00Z');
+  const wet = makePlant({ status: 'wait', watering_locked: true, next_check_at: nextCheck });
+  const cached = currentCarePresentation(wet, now, false);
+  assert.equal(cached.next_check_at, null);
+  assert.equal(cached.watering_locked, true);
+  assert.equal(cached.history, wet.history);
+  assert.equal(buildWateringIntelligence(cached).timingSummary, 'Refresh Garden for the next soil check.');
+  assert.equal(currentCarePresentation(wet, now, true).next_check_at, nextCheck);
 });
 
 test('condition registry covers 25+ documented backend identifiers and handles unknown safely', () => {

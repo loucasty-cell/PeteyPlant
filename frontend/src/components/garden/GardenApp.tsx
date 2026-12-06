@@ -236,8 +236,10 @@ export default function GardenApp() {
           <CheckupDialog
             key={ws.checkupPlant.id}
             plant={ws.checkupPlant}
+            gardenUnavailable={ws.refreshState === 'unavailable' || ws.connection === 'offline'}
             onClose={() => ws.setCheckupPlantId(null)}
             onConfirm={ws.confirmCheckup}
+            onRefreshGarden={ws.retryBackendConnection}
           />
         </Suspense>
       )}

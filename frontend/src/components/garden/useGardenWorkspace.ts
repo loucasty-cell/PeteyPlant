@@ -202,10 +202,16 @@ export function useGardenWorkspace() {
     setConnection('loading');
     setConnectionError('');
     try {
-      const [records, species] = await Promise.all([
+      let writeVersion = localWriteVersion.current;
+      const [initialRecords, species] = await Promise.all([
         gardenApi.plants(signal),
         gardenApi.species(signal),
       ]);
+      let records = initialRecords;
+      while (!signal.aborted && writeVersion !== localWriteVersion.current) {
+        writeVersion = localWriteVersion.current;
+        records = await gardenApi.plants(signal);
+      }
       if (signal.aborted) return;
       const prioritized = sortPlantsByActionPriority(records);
       acceptedSnapshotVersion.current += 1;

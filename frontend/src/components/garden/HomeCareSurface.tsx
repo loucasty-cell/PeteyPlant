@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import type { CareKind, GardenPlant } from '../../lib/gardenApi';
 import type {
+  CarePresentationPlant,
   WateringIntelligenceModel,
   WaterVolumeUnit,
 } from '../../lib/care/careIntelligence';
@@ -45,7 +46,7 @@ import type {
 const SHORT_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
 export interface HomeCareSurfaceProps {
-  plant: GardenPlant;
+  plant: CarePresentationPlant;
   intel: WateringIntelligenceModel;
   unit: WaterVolumeUnit;
   reducedMotion: boolean;
@@ -290,7 +291,9 @@ export function HomeCareSurface({
         </div>
 
         <p className="lv-care-summary">{variant.summary}</p>
-        {variant.timingLine && <p className="lv-care-timing">{variant.timingLine}</p>}
+        {(plant.careRefreshRequired || variant.timingLine) && (
+          <p className="lv-care-timing">{plant.careRefreshRequired ? intel.timingSummary : variant.timingLine}</p>
+        )}
 
         {/* Lifecycle feedback after recording care */}
         {intel.lifecycleBanner && (

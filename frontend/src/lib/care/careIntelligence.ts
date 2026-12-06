@@ -40,13 +40,18 @@ export function careExpiresAt(plant: GardenPlant): number | null {
   return null;
 }
 
+export type CarePresentationPlant = GardenPlant & { careRefreshRequired?: true };
+
 /** Expired or unconfirmed cached advice may prompt a check, never watering. */
-export function currentCarePresentation(plant: GardenPlant, now: number, confirmed: boolean): GardenPlant {
+export function currentCarePresentation(plant: GardenPlant, now: number, confirmed: boolean): CarePresentationPlant {
+  const presentation: CarePresentationPlant = confirmed
+    ? plant
+    : { ...plant, next_check_at: null, careRefreshRequired: true };
   const expires = careExpiresAt(plant);
-  const expired = expires !== null && expires <= now;
-  if (!expired && (plant.status !== 'ready' || confirmed)) return plant;
+  const expired = confirmed && expires !== null && expires <= now;
+  if (!expired && (plant.status !== 'ready' || confirmed)) return presentation;
   return {
-    ...plant,
+    ...presentation,
     status: 'check',
     message: expired ? plant.check_prompt : 'Check the latest care record before watering.',
     active_conditions: [],
@@ -87,7 +92,7 @@ export interface OptionalEngineWateringFields {
   assessment_confidence?: number | null;
 }
 
-export type ExtendedGardenPlant = GardenPlant & OptionalEngineWateringFields;
+export type ExtendedGardenPlant = CarePresentationPlant & OptionalEngineWateringFields;
 
 export interface WateringIntelligenceModel {
   plantId: string;
@@ -317,7 +322,9 @@ export function buildWateringIntelligence(
 
   // Timing window (honest distinction between suggested now vs estimated check date)
   let timingSummary = 'Check when convenient';
-  if (plant.watering_locked) {
+  if (plant.careRefreshRequired) {
+    timingSummary = 'Refresh Garden for the next soil check.';
+  } else if (plant.watering_locked) {
     timingSummary = 'Recheck drainage and potting mix before watering';
   } else if (plant.earliest_water_at && plant.latest_water_at) {
     timingSummary = `Window: ${SHORT_DATE.format(new Date(plant.earliest_water_at))} – ${SHORT_DATE.format(

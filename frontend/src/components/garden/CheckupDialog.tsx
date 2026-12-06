@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownRight, ArrowRight, Check, ClipboardCheck, Sprout, X } from 'lucide-react';
-import { createUuid, gardenApi, GardenRequestError, type CheckupContext, type CheckupInput, type CheckupQuestion, type CheckupResult, type GardenPlant } from '../../lib/gardenApi';
+import { createUuid, gardenApi, GardenRequestError, type CheckupContext, type CheckupInput, type CheckupQuestion, type CheckupResult } from '../../lib/gardenApi';
+import type { CarePresentationPlant } from '../../lib/care/careIntelligence';
 import './checkup.css';
 
 const questions = {
@@ -56,8 +57,12 @@ function readAnswers(context: CheckupContext, draftKey: string): CheckupInput {
   }
 }
 
-export default function CheckupDialog({ plant, onClose, onConfirm }: {
-  plant: GardenPlant; onClose: () => void; onConfirm: typeof gardenApi.confirm;
+export default function CheckupDialog({ plant, gardenUnavailable, onClose, onConfirm, onRefreshGarden }: {
+  plant: CarePresentationPlant;
+  gardenUnavailable: boolean;
+  onClose: () => void;
+  onConfirm: typeof gardenApi.confirm;
+  onRefreshGarden: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -70,6 +75,7 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [needsReview, setNeedsReview] = useState(false);
   const draftKey = `petey-checkup-draft:${plant.id}`;
   const hasMonsteraPortrait = plant.species_id === 'Monstera deliciosa';
   const question = screen.mode === 'question' ? questions[screen.field] : null;
@@ -105,11 +111,17 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
     return () => controller.abort();
   }, [attempt, draftKey, plant.id]);
 
-  const focusKey = screen.mode === 'question' ? screen.field : screen.mode;
   const saved = screen.mode === 'result' && screen.saved;
+  const blocked = !saved && (plant.careRefreshRequired || needsReview);
+  const focusKey = blocked
+    ? (plant.careRefreshRequired ? 'reconnect' : 'review')
+    : screen.mode === 'question' ? screen.field : screen.mode;
   const validUntil = screen.mode === 'result' && !screen.saved ? screen.answer.valid_until : null;
   useEffect(() => { questionTitle.current?.focus(); }, [focusKey]);
   useEffect(() => { if (saved) done.current?.focus(); }, [saved]);
+  useEffect(() => {
+    if (gardenUnavailable) setNeedsReview(true);
+  }, [gardenUnavailable]);
 
   useEffect(() => {
     if (validUntil === null) return;
@@ -122,6 +134,7 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
   }, [validUntil]);
 
   function refresh() {
+    setNeedsReview(false);
     setScreen({ mode: 'loading' });
     setError('');
     setAttempt((count) => count + 1);
@@ -157,7 +170,7 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
 
   async function evaluate(event: FormEvent) {
     event.preventDefault();
-    if (screen.mode !== 'question' || screen.selected === null || !input) return;
+    if (blocked || screen.mode !== 'question' || screen.selected === null || !input) return;
     const chosen = questions[screen.field].options.find(([value]) => value === screen.selected);
     if (!chosen) return;
     const controller = startRequest();
@@ -181,7 +194,7 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
   }
 
   async function save() {
-    if (screen.mode !== 'result' || screen.saved || !input) return;
+    if (blocked || screen.mode !== 'result' || screen.saved || !input) return;
     const controller = startRequest();
     if (!controller) return;
     try {
@@ -217,13 +230,20 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
       <button type="button" className="petey-checkup-close" aria-label="Close checkup" onClick={onClose}><X /></button>
     </header>
     <div className="petey-checkup-body">
-      {screen.mode === 'loading' && <p role="status">Opening this plant’s checkup…</p>}
-      {(screen.mode === 'unavailable' || screen.mode === 'stale') && <>
+      {blocked && <div className="garden-tool-stack">
+        <h3 ref={questionTitle} tabIndex={-1}>Checkup needs a fresh connection</h3>
+        <p role="status">Refresh your Garden and review your observations before continuing.</p>
+        {plant.careRefreshRequired
+          ? <button className="garden-secondary" type="button" disabled={pending} onClick={onRefreshGarden}>Refresh garden</button>
+          : <button className="garden-primary" type="button" disabled={pending} onClick={refresh}>Review observations</button>}
+      </div>}
+      {!blocked && screen.mode === 'loading' && <p role="status">Opening this plant’s checkup…</p>}
+      {!blocked && (screen.mode === 'unavailable' || screen.mode === 'stale') && <>
         <h3 ref={questionTitle} tabIndex={-1}>{screen.mode === 'stale' ? 'Refresh your plant’s details' : 'Checkup is unavailable'}</h3>
         <p className="garden-error" role="alert">{error}</p>
         <button className="garden-secondary" type="button" onClick={refresh}>Try again</button>
       </>}
-      {screen.mode === 'question' && question && <form className="garden-tool-stack" onSubmit={(event) => void evaluate(event)}>
+      {!blocked && screen.mode === 'question' && question && <form className="garden-tool-stack" onSubmit={(event) => void evaluate(event)}>
         <h3 ref={questionTitle} tabIndex={-1} id="checkup-question">{question.title}</h3>
         {(screen.field === 'soil' || screen.field === 'inspection_depth') && <p>{context?.check_prompt}</p>}
         <fieldset aria-labelledby="checkup-question" disabled={pending} className="petey-checkup-options">
@@ -240,7 +260,7 @@ export default function CheckupDialog({ plant, onClose, onConfirm }: {
           {screen.field !== 'soil' && <button className="garden-secondary" type="button" disabled={pending} onClick={() => ask('soil')}>Back to potting mix</button>}
         </div>
       </form>}
-      {screen.mode === 'result' && (screen.saved ? <div className="garden-tool-stack">
+      {!blocked && screen.mode === 'result' && (screen.saved ? <div className="garden-tool-stack">
         <p className="petey-checkup-saved" role="status"><Check /> Observation saved.</p>
         <p>Return to your plant for its current care instructions.</p>
         <button ref={done} type="button" className="garden-primary" onClick={onClose}>Done</button>

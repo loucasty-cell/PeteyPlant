@@ -38,8 +38,7 @@ import {
   type WaterVolumeUnit,
 } from '../../lib/care/careIntelligence';
 import { BotanicalThumbnail } from '../../lib/three/BotanicalThumbnails';
-
-const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+import { nextCheckLabel } from './gardenShellShared';
 
 const SLIDE_UP_SPRING = {
   type: 'spring' as const,
@@ -47,21 +46,6 @@ const SLIDE_UP_SPRING = {
   damping: 28,
   mass: 0.85,
 };
-
-function nextCheckLabel(plant: GardenPlant): string {
-  if (plant.status === 'ready') return 'Dry mix reported';
-  if (plant.status === 'wait') {
-    return plant.next_check_at
-      ? `Hold · Est. ${DATE_FORMAT.format(new Date(plant.next_check_at))}`
-      : 'Hold watering';
-  }
-  if (plant.status === 'details') return 'Confirm drainage';
-  if (!plant.next_check_at) return 'Check potting mix';
-  const date = new Date(plant.next_check_at);
-  return date.getTime() <= Date.now()
-    ? 'Soil check due'
-    : `Est. check ${DATE_FORMAT.format(date)}`;
-}
 
 export interface CareAlertCenterProps {
   connection: 'loading' | 'ready' | 'offline';
