@@ -182,6 +182,7 @@ export function useGardenWorkspace() {
   const weatherRequest = useRef<AbortController | null>(null);
   const careInFlight = useRef(false);
   const deepLinkApplied = useRef(false);
+  const initialGardenRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     document.title = VIEW_TITLES[view];
@@ -193,7 +194,11 @@ export function useGardenWorkspace() {
     return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
   }, []);
 
-  const loadGardenData = useCallback(async (signal?: AbortSignal) => {
+  const loadGardenData = useCallback(async () => {
+    initialGardenRequest.current?.abort();
+    const controller = new AbortController();
+    initialGardenRequest.current = controller;
+    const { signal } = controller;
     setConnection('loading');
     setConnectionError('');
     try {
@@ -201,7 +206,7 @@ export function useGardenWorkspace() {
         gardenApi.plants(signal),
         gardenApi.species(signal),
       ]);
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
       const prioritized = sortPlantsByActionPriority(records);
       acceptedSnapshotVersion.current += 1;
       setPlants(records);
@@ -211,7 +216,7 @@ export function useGardenWorkspace() {
       setRefreshState('current');
       setConnection('ready');
     } catch (err) {
-      if (signal?.aborted) return;
+      if (signal.aborted) return;
       setConnection('offline');
       setConnectionError(
         err instanceof BackendUnavailableError || err instanceof Error
@@ -222,17 +227,34 @@ export function useGardenWorkspace() {
   }, [requestedProfileId]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void loadGardenData(controller.signal);
-    return () => controller.abort();
+    void loadGardenData();
+    return () => initialGardenRequest.current?.abort();
   }, [loadGardenData, previewActive]);
+
+  useEffect(() => {
+    if (connection === 'ready' || previewActive) return;
+    function reconnect() {
+      resetBackendStatusCache();
+      void loadGardenData();
+    }
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, [connection, loadGardenData, previewActive]);
 
   // Re-read after an overlapping save because response order does not establish
   // which snapshot reflects the latest committed plant.
   useEffect(() => {
     if (connection !== 'ready' || previewActive) return;
     let controller: AbortController | undefined;
+    function markOffline() {
+      controller?.abort();
+      setRefreshState('unavailable');
+    }
     async function refresh() {
+      if (!navigator.onLine) {
+        markOffline();
+        return;
+      }
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
@@ -258,11 +280,14 @@ export function useGardenWorkspace() {
     refreshCare.current = refresh;
     document.addEventListener('visibilitychange', refreshWhenVisible);
     window.addEventListener('online', refreshWhenVisible);
+    window.addEventListener('offline', markOffline);
+    if (!navigator.onLine) markOffline();
     return () => {
       controller?.abort();
       refreshCare.current = null;
       document.removeEventListener('visibilitychange', refreshWhenVisible);
       window.removeEventListener('online', refreshWhenVisible);
+      window.removeEventListener('offline', markOffline);
     };
   }, [connection, previewActive]);
 

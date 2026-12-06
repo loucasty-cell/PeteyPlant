@@ -323,6 +323,26 @@ try {
     await orchidPage.goto(profileLink.href);
     await orchidPage.getByRole('heading', { name: 'Desk Orchid', exact: true }).waitFor();
 
+    // Keep the app shell available while the saved Garden request loses its network.
+    // Playwright then delivers an actual browser online event on reconnect.
+    await orchidPage.route(plantsPath, (route) => route.abort('internetdisconnected'), { times: 1 });
+    await orchidPage.reload();
+    await orchidPage.getByRole('heading', { name: 'Plant profile unavailable offline' }).waitFor();
+    const orchidContext = orchidPage.context();
+    await orchidContext.setOffline(true);
+    await orchidPage.waitForFunction(() => !navigator.onLine);
+    await orchidContext.setOffline(false);
+    await orchidPage.getByRole('heading', { name: 'Desk Orchid', exact: true }).waitFor({ timeout: 10000 });
+
+    await orchidContext.setOffline(true);
+    await orchidPage.getByRole('button', { name: 'Refresh garden', exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await orchidPage.getByRole('heading', { name: 'Desk Orchid', exact: true }).count(), 1);
+    const freshGarden = orchidPage.waitForResponse((response) =>
+      response.request().method() === 'GET' && plantsPath.test(response.url()) && response.ok());
+    await orchidContext.setOffline(false);
+    assert((await (await freshGarden).json()).some((plant) => plant.id === orchid.id));
+    await orchidPage.getByRole('button', { name: 'Refresh garden', exact: true }).waitFor({ state: 'hidden' });
+
     profileLink.searchParams.set('plant', '00000000-0000-4000-8000-000000000001');
     await orchidPage.goto(profileLink.href);
     const main = orchidPage.getByRole('main');
@@ -795,7 +815,7 @@ try {
   await page.getByRole('button', { name: 'Back to Petey Plant' }).waitFor();
   await page.getByText('Plant Lab · Synthetic experimental demo').waitFor();
   assert.deepEqual(errors, []);
-  console.log('Garden browser journey passed. A closed Checkup recovered its committed wet observation, surface-only dryness withheld advice, and replayed watering produced one event. Garden reconciled overlapping reads and same-pot writes, retried a failed refresh, and recovered a committed save with a lost response.');
+  console.log('Garden browser journey passed. The same plant recovered after an offline restart and an in-session disconnect. A closed Checkup recovered its committed wet observation, surface-only dryness withheld advice, and replayed watering produced one event. Garden reconciled overlapping reads and same-pot writes, retried a failed refresh, and recovered a committed save with a lost response.');
 } finally {
   await browser.close();
 }
