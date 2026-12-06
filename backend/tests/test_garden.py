@@ -68,6 +68,20 @@ def test_plant_and_care_survive_new_requests_without_duplicate_entries(clock):
         assert saved[1]["history"] == []
 
 
+def test_private_garden_responses_are_not_cacheable(clock):
+    key = {"X-Petey-Garden": str(uuid4())}
+    plant_id = str(uuid4())
+    with TestClient(app) as client:
+        assert add(client, key, plant_id).headers.get("Cache-Control") == "no-store"
+        path = ROOT + f"/plants/{plant_id}/checkup"
+        assert client.get(ROOT + "/plants", headers=key).headers.get("Cache-Control") == "no-store"
+        assert client.get(path, headers=key).headers.get("Cache-Control") == "no-store"
+        missing = client.get(path, headers={"X-Petey-Garden": str(uuid4())})
+        assert missing.status_code == 404
+        assert missing.headers.get("Cache-Control") == "no-store"
+        assert client.get(ROOT + "/species").headers.get("Cache-Control") is None
+
+
 @pytest.mark.parametrize(("species", "drainage"), [(None, "yes"), ("Monstera deliciosa", "unknown"), ("Dracaena trifasciata", "yes")])
 def test_dry_alone_cannot_trigger_watering_without_supported_context(clock, species, drainage):
     key = {"X-Petey-Garden": str(uuid4())}
