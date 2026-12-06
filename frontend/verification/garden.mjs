@@ -989,6 +989,10 @@ try {
   await page.getByRole('button', { name: 'Open Plant Lab', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Petey Plant' }).waitFor();
   await page.getByText('Plant Lab · Synthetic experimental demo').waitFor();
+  await page.getByText(/VPD_leaf/).waitFor();
+  await page.getByRole('button', { name: 'Back to Petey Plant' }).click();
+  await page.getByRole('heading', { name: 'More from Petey Plant' }).waitFor();
+  assert.equal(await page.locator('#terrarium').count(), 0, 'Lab must remove its stage after returning');
   assert.deepEqual(errors, []);
   console.log('Garden browser journey passed. The same plant recovered after an offline restart and an in-session disconnect. A closed Checkup recovered its committed wet observation, surface-only dryness withheld advice, and replayed watering produced one event. Garden reconciled overlapping reads and same-pot writes, retried a failed refresh, and recovered a committed save with a lost response.');
 } finally {

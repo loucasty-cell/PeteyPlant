@@ -12,9 +12,9 @@
  * R3F disposes the renderer, geometries, and materials on unmount.
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { ContactShadows, Html, OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { clamp } from '../../lib/biophysicsEngine';
 import { useActiveSpecies, useLiveMetrics, usePeteyStore } from '../../store/usePeteyStore';
@@ -388,42 +388,54 @@ function Particles() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Telemetry badges pinned in 3D space (drei Html)                     */
+/* Telemetry projected to a React-owned DOM overlay                    */
 /* ------------------------------------------------------------------ */
 
-function TelemetryBadges() {
+const telemetryAnchors = [
+  new THREE.Vector3(-0.75, 3.05, 0),
+  new THREE.Vector3(0.85, 2.9, 0),
+  new THREE.Vector3(0, 1, 0),
+];
+
+type TelemetryRefs = RefObject<(HTMLDivElement | null)[]>;
+
+function ProjectTelemetry({ labels }: { labels: TelemetryRefs }) {
+  const group = useRef<THREE.Group>(null);
+  const point = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, size }) => {
+    const anchorGroup = group.current;
+    if (!anchorGroup) return;
+    anchorGroup.updateWorldMatrix(true, false);
+    telemetryAnchors.forEach((anchor, index) => {
+      const label = labels.current[index];
+      if (!label) return;
+      point.copy(anchor).applyMatrix4(anchorGroup.matrixWorld).project(camera);
+      const x = clamp((point.x + 1) / 2, 0, 1) * size.width;
+      const y = clamp((1 - point.y) / 2, 0, 1) * size.height;
+      label.style.left = `clamp(0px, calc(${x}px - var(--telemetry-half-width)), calc(100% - 2 * var(--telemetry-half-width)))`;
+      label.style.top = `clamp(0px, ${y - 13}px, calc(100% - 26px))`;
+    });
+  });
+
+  return <group ref={group} />;
+}
+
+function TelemetryBadges({ labels }: { labels: TelemetryRefs }) {
   const metrics = useLiveMetrics();
-  // whitespace-nowrap utility is included so the verification gate's
-  // #terrarium div.whitespace-nowrap selector keeps finding the badges.
-  const badge = 'ledger-badge whitespace-nowrap';
-  // Badge positions + short text keep every badge inside the canvas at
-  // 320px wide (canvas half-width ≈ 1.72 world units): ±0.75 with short
-  // labels spans roughly −0.15…1.65 world units, so nothing clips.
-  // Screen-space Html (no transform/distanceFactor): drei still pins
-  // each badge to its 3D anchor every frame, but without the giant
-  // transform layer that transform mode creates (measured 24,301px
-  // wide), which hung headless screenshot compositing.
-  // drei v10 + R3F v9 + React 19 reliably drops the FIRST Html mounted
-  // in a Canvas (reproduced across orders, keys, and nesting: whichever
-  // badge is first never appears in the DOM). The empty sacrificial
-  // Html below absorbs that drop so all three real badges mount.
+  const values = [
+    ['VPD', `VPD_leaf ${metrics.vpdLeafKpa.toFixed(2)}`, 62],
+    ['CO2', `A_net ${metrics.aNet.toFixed(2)}`, 58],
+    ['Soil', `VWC ${(metrics.meanVwc * 100).toFixed(0)}% · O₂ ${(metrics.airFilledPorosity * 100).toFixed(0)}%`, 75],
+  ] as const;
   return (
-    <group>
-      <Html position={[0, -10, 0]} center zIndexRange={[10, 0]}>
-        <div aria-hidden="true" />
-      </Html>
-      <Html position={[-0.75, 3.05, 0]} center zIndexRange={[10, 0]}>
-        <div className={badge}>VPD_leaf {metrics.vpdLeafKpa.toFixed(2)}</div>
-      </Html>
-      <Html position={[0.85, 2.9, 0]} center zIndexRange={[10, 0]}>
-        <div className={badge}>A_net {metrics.aNet.toFixed(2)}</div>
-      </Html>
-      <Html position={[0, 1.0, 0]} center zIndexRange={[10, 0]}>
-        <div className={badge}>
-          VWC {(metrics.meanVwc * 100).toFixed(0)}% · O₂ {(metrics.airFilledPorosity * 100).toFixed(0)}%
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {values.map(([key, value, halfWidth], index) => (
+        <div key={key} className="absolute" ref={(node) => { labels.current[index] = node; }}
+          style={{ '--telemetry-half-width': `${halfWidth}px`, left: `${15 + index * 18}%`, top: '20%' } as CSSProperties}>
+          <div className="ledger-badge whitespace-nowrap">{value}</div>
         </div>
-      </Html>
-    </group>
+      ))}
+    </div>
   );
 }
 
@@ -431,7 +443,7 @@ function TelemetryBadges() {
 /* Whole plant: happy jump on irrigation burst                         */
 /* ------------------------------------------------------------------ */
 
-function PeteyPlant() {
+function PeteyPlant({ labels }: { labels: TelemetryRefs }) {
   const species = useActiveSpecies();
   const metrics = useLiveMetrics();
   const irrigationBurstAt = usePeteyStore((s) => s.irrigationBurstAt);
@@ -456,7 +468,7 @@ function PeteyPlant() {
       <Eyes wiltT={wiltT} />
       <Foliage />
       <Particles />
-      <TelemetryBadges />
+      <ProjectTelemetry labels={labels} />
     </group>
   );
 }
@@ -466,6 +478,7 @@ function PeteyPlant() {
 /* ------------------------------------------------------------------ */
 
 export default function PeteyTerrariumCanvas() {
+  const labels = useRef<(HTMLDivElement | null)[]>([]);
   return (
     <div
       className="relative h-[420px] w-full overflow-hidden rounded-xl border-2 border-rulestrong bg-parchment sm:h-[480px] lg:h-[560px]"
@@ -485,7 +498,7 @@ export default function PeteyTerrariumCanvas() {
           castShadow
           shadow-mapSize={[1024, 1024]}
         />
-        <PeteyPlant />
+        <PeteyPlant labels={labels} />
         <ContactShadows position={[0, 0, 0]} opacity={0.35} scale={8} blur={2.4} />
         <OrbitControls
           enablePan={false}
@@ -495,6 +508,7 @@ export default function PeteyTerrariumCanvas() {
           target={[0, 2.1, 0]}
         />
       </Canvas>
+      <TelemetryBadges labels={labels} />
       <div className="ledger-badge absolute bottom-3 left-1/2 -translate-x-1/2">
         Drag to orbit Petey
       </div>
