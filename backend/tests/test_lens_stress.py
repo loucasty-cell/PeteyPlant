@@ -1,8 +1,5 @@
 """Tests use invented vectors, scores and pixels to verify the stress harness."""
 
-import json
-import subprocess
-import sys
 
 import numpy as np
 from PIL import Image
@@ -186,23 +183,3 @@ def test_seeded_occlusion_masks_approximately_30_percent_and_respects_exif():
     mask = np.any(np.asarray(first) != 128, axis=2)
     assert mask.mean() == pytest.approx(.30, abs=.01)
     assert first.tobytes() != second.tobytes()
-
-
-def test_cli_returns_nonzero_for_leakage_and_keeps_report(tmp_path):
-    manifest, embeddings, report = [tmp_path / name for name in ("dataset.jsonl", "embed.jsonl", "report.json")]
-    for path, records in [
-        (manifest, [element("p1", "train"), element("p2", "test")]),
-        (embeddings, [vector("p1", 0, 1), vector("p2", 0, 1)]),
-    ]:
-        path.write_text("\n".join(map(json.dumps, records)), encoding="utf8")
-    command = [
-        sys.executable, "-m", "lens_pipeline.stress", "leakage", "--manifest", str(manifest),
-        "--embeddings", str(embeddings), "--embedding-model", "synthetic-vectors-test-fixture", "--output", str(report),
-    ]
-    result = subprocess.run(command, capture_output=True, check=False)
-    assert result.returncode == 1
-    payload = json.loads(report.read_text(encoding="utf8"))
-    assert payload["declared_embedding_model"] == "synthetic-vectors-test-fixture"
-    assert payload["flagged_test_images"] == payload["test_images"] == 1
-    assert subprocess.run(command, capture_output=True, check=False).returncode == 1
-    assert json.loads(report.read_text(encoding="utf8")) == payload

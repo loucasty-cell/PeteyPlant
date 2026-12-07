@@ -51,26 +51,39 @@ async function holdGardenResponse(page, path = plantPath) {
   const committed = Promise.withResolvers();
   const release = Promise.withResolvers();
   const delivered = Promise.withResolvers();
+  // The caller may await another browser action before reading either result.
+  void committed.promise.catch(() => {});
+  void delivered.promise.catch(() => {});
   let started = false;
+  const deadline = setTimeout(() => {
+    committed.reject(new Error(`No completed Garden response for ${path} within 15 seconds`));
+  }, 15_000);
   const handler = async (route) => {
     started = true;
     try {
-      const response = await route.fetch();
+      const response = await route.fetch({ timeout: 15_000 });
+      clearTimeout(deadline);
       committed.resolve({ response, request: route.request() });
       await release.promise;
       await route.fulfill({ response });
-    } catch (error) {
-      committed.reject(error);
-      delivered.resolve(error);
-    } finally {
       delivered.resolve();
+    } catch (error) {
+      clearTimeout(deadline);
+      committed.reject(error);
+      delivered.reject(error);
     }
   };
-  await page.route(path, handler, { times: 1 });
+  try {
+    await page.route(path, handler, { times: 1 });
+  } catch (error) {
+    clearTimeout(deadline);
+    throw error;
+  }
   return {
     committed: committed.promise,
     release: release.resolve,
     async finish() {
+      clearTimeout(deadline);
       release.resolve();
       if (started) await delivered.promise;
       else await page.unroute(path, handler);
@@ -343,6 +356,20 @@ try {
     assert((await (await freshGarden).json()).some((plant) => plant.id === orchid.id));
     await orchidPage.getByRole('button', { name: 'Refresh garden', exact: true }).waitFor({ state: 'hidden' });
 
+    await orchidPage.route(plantsPath, (route) => route.abort('internetdisconnected'), { times: 1 });
+    await orchidPage.reload();
+    await orchidPage.getByRole('heading', { name: 'Plant profile unavailable offline' }).waitFor();
+    await orchidPage.getByRole('button', { name: 'Open My Garden', exact: true }).click();
+    const collection = orchidPage.getByRole('region', { name: 'My Garden', exact: true });
+    await collection.waitFor();
+    await orchidContext.setOffline(true);
+    await orchidPage.waitForFunction(() => !navigator.onLine);
+    await orchidContext.setOffline(false);
+    const recoveredOrchid = collection.getByRole('listitem', { name: 'Desk Orchid', exact: true });
+    await recoveredOrchid.waitFor({ timeout: 10000 });
+    await orchidPage.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await recoveredOrchid.count(), 1, 'Reconnect must keep the owner in the collection they chose');
+
     profileLink.searchParams.set('plant', '00000000-0000-4000-8000-000000000001');
     await orchidPage.goto(profileLink.href);
     const main = orchidPage.getByRole('main');
@@ -393,6 +420,96 @@ try {
     await reconnectPage.getByRole('heading', { name: 'Reconnect Fern', exact: true }).waitFor();
   } finally {
     await reconnectPage.close();
+  }
+
+  const staleCheckupContext = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    reducedMotion: 'reduce',
+  });
+  const staleCheckupPage = await staleCheckupContext.newPage();
+  try {
+    const firstRead = staleCheckupPage.waitForRequest((request) =>
+      request.method() === 'GET' && plantsPath.test(request.url()));
+    await staleCheckupPage.goto(url);
+    const gardenRead = await firstRead;
+    const headers = { 'X-Petey-Garden': await gardenRead.headerValue('X-Petey-Garden') };
+    const plant = {
+      id: randomUUID(), name: 'Checkup Refresh Monstera', species_id: 'Monstera deliciosa', drainage: 'yes',
+    };
+    const created = await staleCheckupPage.request.post(gardenRead.url(), { headers, data: plant });
+    assert.equal(created.status(), 200);
+    const profileLink = new URL(url);
+    profileLink.search = new URLSearchParams({ plant: plant.id, action: 'check' });
+    await staleCheckupPage.goto(profileLink.href);
+    const checkup = staleCheckupPage.getByRole('dialog', { name: plant.name });
+    const next = checkup.getByRole('button', { name: 'See next step', exact: true });
+    const followUp = checkup.getByRole('button', { name: 'Answer follow-up', exact: true });
+    const wateringAdvice = checkup.getByRole('heading', { name: 'The mix is ready for watering', exact: true });
+    await checkup.getByRole('radio', { name: 'Dry', exact: true }).check();
+    await next.click();
+    await followUp.click();
+    await checkup.getByRole('radio', { name: 'At the depth described above', exact: true }).check();
+    await next.click();
+    await followUp.click();
+    await checkup.getByRole('radio', { name: 'I looked and saw none', exact: true }).check();
+    await next.click();
+    await wateringAdvice.waitFor();
+
+    const plantApi = `${gardenRead.url()}/${plant.id}`;
+    const otherClient = await staleCheckupContext.newPage();
+    try {
+      const saved = await otherClient.request.post(`${plantApi}/assessments/${randomUUID()}/confirm`, {
+        headers,
+        data: {
+          soil: 'wet', standing_water: 'yes', based_on: null, captured_at: new Date().toISOString(),
+        },
+      });
+      assert.equal(saved.status(), 200);
+      assert.equal((await saved.json()).watering_locked, true);
+    } finally {
+      await otherClient.close();
+    }
+
+    const freshGarden = staleCheckupPage.waitForResponse((response) =>
+      response.request().method() === 'GET' && plantsPath.test(response.url()) && response.ok());
+    await staleCheckupPage.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const freshPlants = await (await freshGarden).json();
+    assert.equal(freshPlants.find(({ id }) => id === plant.id)?.watering_locked, true);
+    await checkup.getByRole('button', { name: 'Review observations', exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await wateringAdvice.count(), 0, 'A fresh wet hold must invalidate the earlier dry Checkup');
+    assert.equal(await checkup.getByRole('button', { name: 'Save observation', exact: true }).count(), 0);
+    await checkup.getByRole('button', { name: 'Review observations', exact: true }).click();
+    await checkup.getByRole('radio', { name: 'Wet or soggy', exact: true }).check();
+    await next.click();
+    await checkup.getByRole('heading', { name: 'Hold off on watering', exact: true }).waitFor();
+
+    const lostReply = Promise.withResolvers();
+    await staleCheckupPage.route('**/api/v1/garden/plants/*/assessments/*/confirm', async (route) => {
+      try {
+        const response = await route.fetch({ timeout: 10000 });
+        const assessmentId = new URL(route.request().url()).pathname.split('/').at(-2);
+        lostReply.resolve({ response, assessmentId });
+      } catch (error) {
+        lostReply.resolve({ error });
+      } finally {
+        await route.abort();
+      }
+    }, { times: 1 });
+    const refreshed = staleCheckupPage.waitForResponse((response) =>
+      response.request().method() === 'GET' && plantsPath.test(response.url()) && response.ok());
+    await checkup.getByRole('button', { name: 'Save observation', exact: true }).click();
+    const savedPlants = await (await refreshed).json();
+    const { response, assessmentId, error } = await lostReply.promise;
+    if (error) throw error;
+    assert.equal(response.status(), 200);
+    const savedHistory = savedPlants.find(({ id }) => id === plant.id).history;
+    assert.equal(savedHistory.filter(({ id }) => id === assessmentId).length, 1);
+    await checkup.getByText('Observation saved.', { exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await checkup.getByRole('button', { name: 'Save observation', exact: true }).count(), 0);
+    await staleCheckupPage.waitForFunction((id) => sessionStorage.getItem(`petey-checkup-draft:${id}`) === null, plant.id);
+    await checkup.getByRole('button', { name: 'Done', exact: true }).click();
+  } finally {
+    await staleCheckupContext.close();
   }
 
   const gardenContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });

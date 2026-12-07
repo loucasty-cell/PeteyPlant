@@ -78,7 +78,7 @@ export function useGardenWorkspace() {
   const initialQuery = useMemo(() => new URLSearchParams(window.location.search), []);
   const requestedProfileId = initialQuery.get('action') === 'profile' ? initialQuery.get('plant') : null;
 
-  const [view, setView] = useState<PrimaryView>(() => {
+  const [view, setCurrentView] = useState<PrimaryView>(() => {
     const v = initialQuery.get('view');
     if (v === 'lab' || v === 'garden' || v === 'lens' || v === 'care' || v === 'more') return v;
     if (requestedProfileId) return 'detail';
@@ -181,8 +181,13 @@ export function useGardenWorkspace() {
   const toastTimer = useRef<number | null>(null);
   const weatherRequest = useRef<AbortController | null>(null);
   const careInFlight = useRef(false);
-  const deepLinkApplied = useRef(false);
+  const deepLinkHandled = useRef(false);
   const initialGardenRequest = useRef<AbortController | null>(null);
+
+  const setView = useCallback((next: PrimaryView) => {
+    deepLinkHandled.current = true;
+    setCurrentView(next);
+  }, []);
 
   useEffect(() => {
     document.title = VIEW_TITLES[view];
@@ -298,8 +303,8 @@ export function useGardenWorkspace() {
   }, [connection, previewActive]);
 
   useEffect(() => {
-    if (deepLinkApplied.current || connection !== 'ready') return;
-    deepLinkApplied.current = true;
+    if (deepLinkHandled.current || connection !== 'ready') return;
+    deepLinkHandled.current = true;
     const requestedPlant = initialQuery.get('plant');
     const requestedAction = initialQuery.get('action');
     if (requestedPlant && plants.some((p) => p.id === requestedPlant)) {
@@ -307,7 +312,7 @@ export function useGardenWorkspace() {
       if (requestedAction === 'check') {
         setCheckupPlantId(requestedPlant);
       } else if (requestedAction === 'profile') {
-        setView('detail');
+        setCurrentView('detail');
       }
     }
   }, [initialQuery, plants, connection]);

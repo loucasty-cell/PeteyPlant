@@ -112,3 +112,8 @@ The draft is on `codex/petey-dec07`, based on `e856865`, with reviewed software 
 The private Lens leakage audit now includes validation alongside training when it checks holdout photos. Regenerate older train/test-only embedding inputs. Independent reviewer, storage, approved originals, reserved sources, pinned weights and qualifying target-hardware runs remain open. [Lens intake](docs/connect/EVIDENCE_INTAKE.md)
 
 Fishbone is ready for draft art review after independent Blender, clip and browser checks. The candidate awaits owner approval and physical phones. The release checklist also needs consented household sessions, native calendar import, physical care validation, production authorization/recovery and hosted CI for the published draft revision. The [latest hosted baseline](https://github.com/loucasty-cell/PeteyPlant/actions/runs/47274138068) is still `c3204bc`.
+
+
+## Reviewed draft for main
+
+Use the [December 6 differential review](PETEYPLANT_DIFFERENTIAL_REVIEW_2026-12-06.md) for the reviewed code and test evidence. The Lens scorer now requires a fresh embedding export with audited provenance for the full snapshot. Follow the [intake runbook](docs/connect/EVIDENCE_INTAKE.md#lens-photos) to regenerate older inputs before qualification. [Hosted software checks](https://github.com/loucasty-cell/PeteyPlant/actions/workflows/project-connect.yml)

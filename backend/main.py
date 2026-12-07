@@ -67,6 +67,9 @@ app.add_middleware(
 class HeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         response = await call_next(request)
+        path = request.url.path
+        if path == "/api/v1/garden/plants" or path.startswith("/api/v1/garden/plants/"):
+            response.headers["Cache-Control"] = "no-store"
         response.headers["X-Model-Provider"] = config.MODEL_PROVIDER
         response.headers["X-Muse-Model-ID"] = config.MUSE_MODEL_ID
         response.headers["X-Muse-Creative-Model"] = config.MUSE_CREATIVE_MODEL

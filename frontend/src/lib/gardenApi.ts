@@ -44,6 +44,7 @@ export interface GardenPlant extends PlantDraft {
   check_prompt: string;
   next_check_at: string | null;
   watering_advice_expires_at?: string | null;
+  checkup_revision?: string | null;
   watering_guidance: string | null;
   watering_source: string | null;
   active_conditions?: string[] | null;

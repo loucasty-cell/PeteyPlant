@@ -305,6 +305,7 @@ def plant_view(plant, history, timestamp):
         "id": plant["id"], "name": plant["name"], "species_id": plant["species_id"],
         "common_name": species.common_name if species else GARDEN_IDENTITIES.get(plant["species_id"]),
         "drainage": plant["drainage"], "status": status, "message": message,
+        "checkup_revision": checkup_revision(plant, history),
         "container_volume_ml": plant["container_volume_ml"],
         "potting_mix": plant["potting_mix"],
         "check_prompt": check or "Feel the potting mix and note whether it feels dry or moist.",

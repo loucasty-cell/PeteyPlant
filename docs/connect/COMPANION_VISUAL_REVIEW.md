@@ -47,6 +47,13 @@ To regenerate the study with Blender 5.2.2, run the expansion builder from the r
 blender --disable-autoexec -b --factory-startup --python-exit-code 1 -P tools/blender/expansion_common.py -- architecture --only fishbone-prayer-plant --fishbone-expression-study --repo <output-folder> --review-dir <review-folder> --samples 12
 ```
 
+To repeat the Garden check, start `npm run dev` from `frontend` and use a disposable Playwright context. Use the Fittonia fixture as a template for routing the candidate and Garden responses. [Stage fixture](../../frontend/verification/yangon-companion.mjs)
+
+1. Before navigation, intercept `/src/lib/three/speciesExpansion.json?import`. In the served module, update the existing `fishbone-prayer-plant` entry with `stageScale` and `design` from the candidate record. [Registry](../../frontend/src/lib/three/speciesExpansion.json) · [Candidate record](../../assets/characters/fishbone-prayer-plant/candidate/candidate.json)
+2. Fulfill `**/characters/fishbone-prayer-plant-v1.glb` and `**/characters/fishbone-prayer-plant-v1-preview.webp` with the files named by the candidate record. Use `model/gltf-binary` and `image/webp`, and verify the GLB response matches the candidate bytes before checking the canvas. Keep the overrides in Playwright's routes.
+3. Route the Garden species and plant lists with one `Ctenanthe burle-marxii` pot and a second authored species. Seed `petey-selected-plant-v1` with the Fishbone pot ID once, then switch pots and reload to check selection. To reproduce the Clear Night lighting, set the page's local time to 23:15 before navigation and return 503 for `/api/weather`.
+4. At 375 px and desktop, verify one canvas. Check a stable reduced-motion pose, orbit, tap feedback in ordinary motion, and the 116 px roster portrait. In a fresh context with `WebGL2RenderingContext` disabled before navigation, verify that the candidate preview decodes with no stage canvas.
+
 ## Candidate review and Blender-to-stage handoff
 
 - Start with one named species, one baseline render and one botanical claim per major structure. Block silhouette and joins, then clay-check the front, side and back. Preserve explicit joins between petioles, stems and blade bases through the animation poses. Put fine pigment and surface grain on their matching materials after silhouette reads.

@@ -8,7 +8,7 @@ The Fishbone Prayer Plant expression candidate has an [editable Blender scene](f
 
 The [Fittonia pilot source](fittonia-pilot/source/fittonia-pilot.blend), [GLB and preview](fittonia-pilot/runtime/) and [spec](fittonia-pilot/spec.json) are available for the Yangon review. It can be exercised in the [Garden browser fixture](../../frontend/verification/yangon-companion.mjs).
 
-Lucky Bamboo has an [editable anatomy study](lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) and a separate [animated runtime master](lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend). Review the [pot face and roots](lucky-bamboo-pilot/review/lucky-bamboo-roots.png), the [375 px Garden view](lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png), and the [candidate measurements](lucky-bamboo-pilot/spec.json) before promotion.
+Lucky Bamboo has an [editable anatomy study](lucky-bamboo-pilot/source/lucky-bamboo-pilot.blend) and a separate [animated runtime master](lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend). Review the [pot face and roots](lucky-bamboo-pilot/review/lucky-bamboo-roots.png), the [375 px Garden view](lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png), and the [candidate measurements](lucky-bamboo-pilot/spec.json) before promotion. The [soil-grown Lucky Bamboo candidate](lucky-bamboo-clay/README.md) has a celadon pot, visible potting mix and its own editable Blender source.
 
 | Botanical identity | Blender source | Asset spec |
 | --- | --- | --- |
