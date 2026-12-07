@@ -92,6 +92,7 @@ export function useGardenWorkspace() {
   const plantWriteVersions = useRef(new Map<string, number>());
   const acceptedSnapshotVersion = useRef(0);
   const [careClock, setCareClock] = useState(Date.now);
+  const [showJournal, setShowJournal] = useState(false);
   const [checkupPlantId, setCheckupPlantId] = useState<string | null>(null);
   const plantSwitcherTrigger = useRef<HTMLButtonElement>(null);
   const pendingCareIds = useRef(new Map<string, string>());
@@ -156,7 +157,7 @@ export function useGardenWorkspace() {
   const [stageParallax, setStageParallax] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const [playCount, setPlayCount] = useState(0);
-  const [reactionKind, setReactionKind] = useState<'pet' | 'water'>('pet');
+  const [reactionKind, setReactionKind] = useState<'pet' | 'water' | 'observation'>('pet');
   const [stageToast, setStageToast] = useState('');
   const [carePendingId, setCarePendingId] = useState<string | null>(null);
   const [careError, setCareError] = useState('');
@@ -339,6 +340,7 @@ export function useGardenWorkspace() {
     setShowCheckChoices(false);
     setCareNotice('');
     setCareError('');
+    setStageToast('');
     setSwitcherOpen(false);
   }, [selectedId]);
 
@@ -413,11 +415,11 @@ export function useGardenWorkspace() {
     toastTimer.current = window.setTimeout(() => setStageToast(''), 2400);
   }
 
-  function triggerCompanionGreet() {
+  function triggerCompanionGreet(message?: string) {
     setReactionKind('pet');
     setPlayCount((c) => c + 1);
     flashStageToast(
-      activeIntel ? activeIntel.companionSpeech.message : `${activePlant?.name ?? 'Companion'} says hello`,
+      message ?? (activeIntel ? activeIntel.companionSpeech.message : `${activePlant?.name ?? 'Companion'} says hello`),
     );
   }
 
@@ -583,12 +585,22 @@ export function useGardenWorkspace() {
     return savePlant(plantId, () => gardenApi.confirm(plantId, assessmentId, input, signal), signal);
   }
 
+  function closeCheckup(saved: boolean) {
+    setCheckupPlantId(null);
+    if (!saved || view !== 'home' || checkupPlant?.id !== activePlant?.id || !activePlant
+      || activePlant.species_id !== 'Monstera deliciosa') return;
+    setReactionKind('observation');
+    setPlayCount((count) => count + 1);
+    flashStageToast(`Observation saved for ${activePlant.name}.`);
+  }
+
   function openHealthModal(plantId: string | null = null) {
     setHealthPlantId(plantId);
     setHealthModalOpen(true);
   }
 
-  function openPlantProfile(plantId: string) {
+  function openPlantProfile(plantId: string, journal = false) {
+    setShowJournal(journal);
     setSelectedId(plantId);
     setView('detail');
   }
@@ -796,6 +808,8 @@ export function useGardenWorkspace() {
     startAddPlant,
     createPlant,
     confirmCheckup,
+    closeCheckup,
+    showJournal,
     patchPlantDetails,
     openHealthModal,
     openPlantProfile,

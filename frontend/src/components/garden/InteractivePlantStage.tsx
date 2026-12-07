@@ -14,6 +14,8 @@ import { loadSpeciesGltf, type LoadedGltfAsset } from '../../lib/three/assetLoad
 import { BotanicalThumbnail } from '../../lib/three/BotanicalThumbnails';
 import type { PosturePreset } from '../../lib/care/conditionRegistry';
 
+type StageReaction = 'pet' | 'water' | 'observation';
+
 const _dummy = new THREE.Object3D();
 const _targetFogColor = new THREE.Color();
 
@@ -103,7 +105,7 @@ function SceneAtmosphereRig({ theme, enableFog, contextLost }: {
 }
 
 function AuthoredCompanion({
-  asset, entry, clips, mood, animationState, posturePreset, playCount, reactionKind, reduced, castShadow, onPet,
+  asset, entry, clips, mood, animationState, posturePreset, playCount, reactionKind, reduced, castShadow, onPet, inRoom, resting,
 }: {
   asset: LoadedGltfAsset;
   entry: SpeciesAssetManifestEntry;
@@ -112,14 +114,29 @@ function AuthoredCompanion({
   animationState: CompanionAnimationId;
   posturePreset?: PosturePreset;
   playCount: number;
-  reactionKind: 'pet' | 'water';
+  reactionKind: StageReaction;
   reduced: boolean;
   castShadow: boolean;
   onPet?: () => void;
+  inRoom: boolean;
+  resting: boolean;
 }) {
   const { gl, invalidate } = useThree();
   const mixer = useMemo(() => new THREE.AnimationMixer(asset.scene), [asset.scene]);
   const animations = useMemo(() => new Map(asset.animations.map(clip => [clip.name, clip])), [asset.animations]);
+  const accents = useMemo(() => {
+    const leaves: { node: THREE.Object3D; base: THREE.Quaternion }[] = [];
+    const eyes: { node: THREE.Object3D; base: THREE.Vector3 }[] = [];
+    if (inRoom) asset.scene.traverse((node) => {
+      if (/hinge$/i.test(node.name)) leaves.push({ node, base: node.quaternion.clone() });
+      if (/^(Iris|Pupil|Catchlight)/i.test(node.name)) eyes.push({ node, base: node.position.clone() });
+    });
+    return { leaves, eyes };
+  }, [asset.scene, inRoom]);
+  const twist = useMemo(() => new THREE.Quaternion(), []);
+  const hingeAxis = useMemo(() => new THREE.Vector3(0, 0, 1), []);
+  const gaze = useRef(new THREE.Vector2());
+  const idleSeconds = useRef(0);
   const wiltTargets = useMemo(() => {
     const targets: { weights: number[]; index: number }[] = [];
     asset.scene.traverse((object) => {
@@ -133,6 +150,8 @@ function AuthoredCompanion({
   const wilt = posturePreset === 'thirsty_droop' ? 1 : 0;
   const lastPlayCount = useRef(playCount);
   const activeReaction = useRef<{ action: THREE.AnimationAction; after: THREE.AnimationAction } | null>(null);
+  const current = useRef<THREE.AnimationAction | null>(null);
+  const retiring = useRef<{ action: THREE.AnimationAction; until: number } | null>(null);
   const idleName = (mood === 'curious' || mood === 'concerned' || mood === 'relieved' ? clips.moods[mood] : undefined) ?? clips.idle;
 
   useEffect(() => {
@@ -145,6 +164,9 @@ function AuthoredCompanion({
   }, [asset.scene, castShadow, entry.assetId, gl, invalidate]);
 
   useEffect(() => () => {
+    current.current = null;
+    retiring.current = null;
+    activeReaction.current = null;
     mixer.stopAllAction();
     mixer.uncacheRoot(asset.scene);
   }, [asset.scene, mixer]);
@@ -152,7 +174,7 @@ function AuthoredCompanion({
   useEffect(() => {
     const idleClip = animations.get(idleName) ?? animations.get(clips.idle);
     if (!idleClip) return;
-    const idleAction = mixer.clipAction(idleClip).reset();
+    const idleAction = mixer.clipAction(idleClip);
     if (idleClip.name === clips.idle) {
       idleAction.setLoop(THREE.LoopRepeat, Infinity);
       idleAction.clampWhenFinished = false;
@@ -163,25 +185,32 @@ function AuthoredCompanion({
     const wasTriggered = lastPlayCount.current !== playCount;
     lastPlayCount.current = playCount;
     const reactionName = wasTriggered
-      ? (reactionKind === 'water' ? clips.careAcknowledged : clips.greeting)
+      ? (reactionKind !== 'pet' ? clips.careAcknowledged : clips.greeting)
       : animationState === 'care_acknowledged' ? clips.careAcknowledged
         : animationState === 'greeting' || animationState === 'selected' ? clips.greeting : undefined;
     const reactionClip = !reduced && reactionName ? animations.get(reactionName) : undefined;
-    const reaction = reactionClip ? mixer.clipAction(reactionClip).reset() : undefined;
+    const reaction = reactionClip ? mixer.clipAction(reactionClip) : undefined;
     if (reaction) {
-      reaction.setLoop(THREE.LoopOnce, 1).play();
-      activeReaction.current = { action: reaction, after: idleAction };
-    } else {
-      idleAction.play();
-      if (reduced && idleClip.name !== clips.idle) idleAction.time = idleClip.duration * 0.65;
+      reaction.setLoop(THREE.LoopOnce, 1);
+      reaction.clampWhenFinished = true;
     }
+    const next = reaction ?? idleAction;
+    const previous = current.current;
+    if (retiring.current && retiring.current.action !== next) retiring.current.action.stop();
+    retiring.current = null;
+    next.reset().play();
+    if (previous && previous !== next) {
+      if (inRoom && !reduced) {
+        previous.crossFadeTo(next, 0.2, false);
+        retiring.current = { action: previous, until: mixer.time + 0.2 };
+      } else previous.stop();
+    }
+    current.current = next;
+    activeReaction.current = reaction ? { action: reaction, after: idleAction } : null;
+    if (reduced && idleClip.name !== clips.idle) next.time = idleClip.duration * 0.65;
     mixer.update(0);
     invalidate();
-    return () => {
-      activeReaction.current = null;
-      mixer.stopAllAction();
-    };
-  }, [animations, animationState, clips, idleName, invalidate, mixer, playCount, reactionKind, reduced]);
+  }, [animations, animationState, clips, idleName, inRoom, invalidate, mixer, playCount, reactionKind, reduced]);
 
   useEffect(() => {
     if (!reduced || wiltTargets.length === 0) return;
@@ -189,18 +218,52 @@ function AuthoredCompanion({
     invalidate();
   }, [invalidate, reduced, wilt, wiltTargets]);
 
-  useFrame((_, delta) => {
+  useEffect(() => {
+    if (!inRoom || !reduced) return;
+    for (const { node, base } of accents.leaves) node.quaternion.copy(base);
+    for (const { node, base } of accents.eyes) node.position.copy(base);
+    gaze.current.set(0, 0);
+    invalidate();
+  }, [accents, inRoom, invalidate, reduced]);
+
+  useFrame(({ pointer }, delta) => {
     if (reduced) return;
-    mixer.update(Math.min(delta, 0.08));
+    const step = Math.min(delta, 0.08);
+    mixer.update(step);
+    if (retiring.current && mixer.time >= retiring.current.until) {
+      retiring.current.action.stop();
+      retiring.current = null;
+    }
     const reaction = activeReaction.current;
     if (reaction && !reaction.action.isRunning()) {
       activeReaction.current = null;
-      reaction.action.stop();
-      reaction.after.play();
+      reaction.after.reset().play();
+      current.current = reaction.after;
+      if (inRoom) {
+        reaction.action.crossFadeTo(reaction.after, 0.27, false);
+        retiring.current = { action: reaction.action, until: mixer.time + 0.27 };
+      } else reaction.action.stop();
       mixer.update(0);
     }
+    if (inRoom) {
+      idleSeconds.current += step * (resting ? 0.58 : 1);
+      const time = idleSeconds.current;
+      const greetingAge = activeReaction.current && reactionKind === 'pet' ? activeReaction.current.action.time : Infinity;
+      accents.leaves.forEach(({ node, base }, index) => {
+        const sway = Math.sin(time * (0.9 + index * 0.06) + index * 1.8) * 0.025
+          + Math.sin(time * 0.39 + index) * 0.012;
+        const age = Math.max(0, greetingAge - index * 0.025);
+        const recoil = age < 0.75 ? 0.065 * Math.sin(age * 16) * Math.exp(-6 * age) : 0;
+        node.quaternion.copy(base).multiply(twist.setFromAxisAngle(hingeAxis, sway + recoil));
+      });
+      gaze.current.x = THREE.MathUtils.damp(gaze.current.x, THREE.MathUtils.clamp(pointer.x, -1, 1), 4, step);
+      gaze.current.y = THREE.MathUtils.damp(gaze.current.y, THREE.MathUtils.clamp(pointer.y, -1, 1), 4, step);
+      for (const { node, base } of accents.eyes) {
+        node.position.set(base.x + gaze.current.x * 0.016, base.y + gaze.current.y * 0.012, base.z);
+      }
+    }
     for (const { weights, index } of wiltTargets) {
-      weights[index] = THREE.MathUtils.damp(weights[index], wilt, 6, Math.min(delta, 0.08));
+      weights[index] = THREE.MathUtils.damp(weights[index], wilt, 6, step);
     }
   });
 
@@ -216,18 +279,20 @@ function AuthoredCompanion({
 }
 
 function SpeciesCompanionNode({
-  entry, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet,
+  entry, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting,
 }: {
   entry: SpeciesAssetManifestEntry;
   mood: PalMood;
   animationState: CompanionAnimationId;
   posturePreset?: PosturePreset;
   playCount: number;
-  reactionKind: 'pet' | 'water';
+  reactionKind: StageReaction;
   reduced: boolean;
   windKmh: number;
   castShadow: boolean;
   onPet?: () => void;
+  inRoom: boolean;
+  resting: boolean;
 }) {
   const [loadedGltf, setLoadedGltf] = useState<LoadedGltfAsset | null>(null);
   const { modelUrl, authoredClips } = entry;
@@ -252,7 +317,7 @@ function SpeciesCompanionNode({
   if (loadedGltf && authoredClips) {
     return <AuthoredCompanion asset={loadedGltf} entry={entry} clips={authoredClips} mood={mood}
       animationState={animationState} posturePreset={posturePreset} playCount={playCount} reactionKind={reactionKind}
-      reduced={reduced} castShadow={castShadow} onPet={onPet} />;
+      reduced={reduced} castShadow={castShadow} onPet={onPet} inRoom={inRoom} resting={resting} />;
   }
 
   return (
@@ -442,7 +507,7 @@ function WeatherParticles({
 /**
  * Watering droplet feedback burst (only triggered on care acknowledgement).
  */
-function WateringBurst({ trigger, kind, reduced }: { trigger: number; kind: 'pet' | 'water'; reduced: boolean }) {
+function WateringBurst({ trigger, kind, reduced }: { trigger: number; kind: StageReaction; reduced: boolean }) {
   const count = 18;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const lastTrigger = useRef(trigger);
@@ -596,7 +661,7 @@ export interface InteractivePlantStageProps {
   theme: WeatherAtmosphereTheme;
   windKmh: number;
   playCount: number;
-  reactionKind: 'pet' | 'water';
+  reactionKind: StageReaction;
   reduced: boolean;
   onPet?: () => void;
   /** Optional command counter for keyboard/button rotation & reset-view accessibility */
@@ -607,6 +672,8 @@ export interface InteractivePlantStageProps {
   disable3D?: boolean;
   /** Accessible caption for screen readers and 2D fallback */
   statusAccessibleLabel?: string;
+  roomLamp?: boolean;
+  resting?: boolean;
 }
 
 export function InteractivePlantStage({
@@ -624,6 +691,8 @@ export function InteractivePlantStage({
   showAtmosphere = true,
   disable3D = false,
   statusAccessibleLabel,
+  roomLamp,
+  resting = false,
 }: InteractivePlantStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglReady, setWebglReady] = useState(false);
@@ -732,6 +801,7 @@ export function InteractivePlantStage({
           />
 
           <group position={[0, 0.28, 0]}>
+            {roomLamp && <pointLight position={[2.5, 1.4, 3]} color="#ffda95" intensity={9} distance={8} />}
             <BotanicalPedestal theme={theme} castShadow={!isSoftwareGl} />
             <SpeciesCompanionNode
               key={entry.assetId}
@@ -745,6 +815,8 @@ export function InteractivePlantStage({
               windKmh={windKmh}
               castShadow={!isSoftwareGl}
               onPet={onPet}
+              inRoom={roomLamp !== undefined}
+              resting={resting}
             />
             <WateringBurst trigger={playCount} kind={reactionKind} reduced={reduced} />
           </group>

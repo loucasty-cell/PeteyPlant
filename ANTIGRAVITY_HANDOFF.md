@@ -24,6 +24,10 @@ The Garden orchid is reachable by real Tab navigation and survives save/reload. 
 
 Open the [Lucky Bamboo runtime master](assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend) and compare the [375 px Garden capture](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png) with the [pot face close-up](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-roots.png). The stage fixture injects the candidate into an isolated Garden. Physical-phone and owner review precede catalog registration. Run the consented two-pot comparison and obtain the independent Lens corpus before claiming those weekly outcomes.
 
+## December 6 living companion follow-up
+
+Read the [living companion review](docs/connect/LIVING_COMPANION_REVIEW.md) for the local Monstera worktree, reproducible route captures and design priorities. Review the slice on physical phones before extending it to the other species. Back up original Garden records before using the v4 milestone schema with them.
+
 ## Blender assets
 
 Read the [model index](assets/characters/README.md) before creating or replacing an asset. Each species folder has an editable Blender source and metadata. The spec points to the corresponding animated GLB and transparent WebP. Add new models to the same structure and index.

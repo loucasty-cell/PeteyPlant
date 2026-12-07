@@ -522,7 +522,17 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
+export interface PlantMilestone {
+  id: string;
+  kind: 'new_leaf';
+  occurred_at: string;
+}
+
 export const gardenApi = {
+  milestones: (plantId: string, signal?: AbortSignal) =>
+    request<PlantMilestone[]>(`/plants/${plantId}/milestones`, undefined, signal),
+  recordMilestone: (plantId: string, id: string, signal?: AbortSignal) =>
+    request<PlantMilestone>(`/plants/${plantId}/milestones`, { id, kind: 'new_leaf' }, signal),
   checkup: (plantId: string, signal?: AbortSignal) => request<CheckupContext>(`/plants/${plantId}/checkup`, undefined, signal),
   assess: (plantId: string, input: CheckupInput, signal?: AbortSignal) => request<CheckupResult>(`/plants/${plantId}/assessments`, input, signal),
   confirm: (plantId: string, assessmentId: string, input: CheckupInput, signal?: AbortSignal) =>

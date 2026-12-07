@@ -31,7 +31,7 @@ GARDEN_IDENTITIES = {
     **{key: entry["name"] for key, entry in YANGON_PLANTS.items()},
 }
 CARE_KIND = Literal["dry", "moist", "unsure", "watered"]
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 CHECKUP_CLOCK_SKEW = timedelta(minutes=2)
 GUIDED_SPECIES = {
     "Monstera deliciosa": "Check whether the top quarter to one-third of the mix is dry.",
@@ -61,6 +61,17 @@ class CareAction(BaseModel):
     kind: CARE_KIND
 
 
+class PlantMilestoneInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: UUID4
+    kind: Literal["new_leaf"]
+
+
+class PlantMilestone(PlantMilestoneInput):
+    occurred_at: str
+
+
 def migrate(db):
     """Apply additive schema changes under one write lock."""
     if db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION:
@@ -68,7 +79,7 @@ def migrate(db):
     with db:
         db.execute("BEGIN IMMEDIATE")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2, SCHEMA_VERSION):
+        if version not in (0, 1, 2, 3, SCHEMA_VERSION):
             raise RuntimeError(f"Unsupported garden schema version: {version}")
         if version == 0:
             db.execute("""
@@ -93,7 +104,16 @@ def migrate(db):
         if version < 3:
             db.execute("ALTER TABLE garden_plants ADD COLUMN checkup_reset_id TEXT")
             db.execute("ALTER TABLE garden_plants ADD COLUMN checkup_reset_after TEXT")
-            db.execute("PRAGMA user_version = 3")
+        if version < 4:
+            db.execute("""
+                CREATE TABLE garden_milestones (
+                    garden TEXT NOT NULL, plant TEXT NOT NULL, id TEXT NOT NULL,
+                    kind TEXT NOT NULL CHECK (kind = 'new_leaf'), occurred_at TEXT NOT NULL,
+                    PRIMARY KEY (garden, plant, id),
+                    FOREIGN KEY (garden, plant) REFERENCES garden_plants (garden, id)
+                )
+            """)
+            db.execute("PRAGMA user_version = 4")
 
 
 @contextmanager
@@ -471,6 +491,34 @@ def _same_checkup_retry(prior, payload: AssessmentInput) -> bool:
         and str(saved.captured_at.isoformat()) == str(prior["occurred_at"])
         and payload.captured_at >= saved.captured_at
     )
+
+
+@router.get("/plants/{plant_id}/milestones", response_model=list[PlantMilestone])
+def list_milestones(plant_id: UUID4, garden: GardenKey):
+    key, plant = str(garden), str(plant_id)
+    with database() as db:
+        owned_plant(db, key, plant)
+        rows = db.execute("""
+            SELECT id, kind, occurred_at FROM garden_milestones
+            WHERE garden = ? AND plant = ? ORDER BY occurred_at DESC, rowid DESC
+        """, (key, plant)).fetchall()
+        return [dict(row) for row in rows]
+
+
+@router.post("/plants/{plant_id}/milestones", response_model=PlantMilestone)
+def record_milestone(plant_id: UUID4, garden: GardenKey, payload: PlantMilestoneInput):
+    key, plant, event = str(garden), str(plant_id), str(payload.id)
+    with database() as db:
+        owned_plant(db, key, plant)
+        db.execute("""
+            INSERT INTO garden_milestones (garden, plant, id, kind, occurred_at)
+            VALUES (?, ?, ?, ?, ?) ON CONFLICT (garden, plant, id) DO NOTHING
+        """, (key, plant, event, payload.kind, now().isoformat()))
+        entry = db.execute("""
+            SELECT id, kind, occurred_at FROM garden_milestones
+            WHERE garden = ? AND plant = ? AND id = ?
+        """, (key, plant, event)).fetchone()
+        return dict(entry)
 
 
 @router.get("/plants/{plant_id}/checkup", response_model=CheckupContext)

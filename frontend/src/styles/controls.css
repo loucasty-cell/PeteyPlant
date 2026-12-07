@@ -1,0 +1,153 @@
+:is(.petey-shell, .petey-control-scope) {
+  --control-ink: #26382d;
+  --control-paper: #f8f7ef;
+  --control-outline: #626c60;
+  --control-edge: #35443b;
+  --control-focus: #315e47;
+  --control-primary: #dce8c3;
+  --control-primary-edge: #46563c;
+}
+
+.dark :is(.petey-shell, .petey-control-scope) { --control-focus: #b8d0a1; }
+
+/* Legacy class names still identify the existing actions across routes. */
+:is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary))
+  :where(svg) {
+  flex-shrink: 0;
+}
+
+:is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary)):not(:where(.monstera-window-target, .monstera-room-lamp, .monstera-notebook, .lv-speech-bubble, .petey-shutter-btn)) {
+  --fill: var(--control-paper);
+  --hover-fill: #eeefe4;
+  --outline: var(--control-outline);
+  --edge: var(--control-edge);
+  --depth: 3px;
+  --radius: 13px;
+  --control-height: 44px;
+  --stroke: 1.5px;
+  color: var(--control-ink);
+  background: var(--fill);
+  border: var(--stroke) solid var(--outline);
+  border-radius: var(--radius);
+  box-shadow: 0 var(--depth) 0 var(--edge);
+  min-block-size: var(--control-height);
+  font-weight: 600;
+  touch-action: manipulation;
+  transition: translate 180ms ease, box-shadow 180ms ease, background-color 140ms ease;
+}
+
+:is(.petey-shell, .petey-control-scope) :is(button, a):is(.garden-primary, .garden-secondary, .petey-btn-primary, .petey-btn-secondary, .hs-btn-primary, .hs-btn-subtle, .care-action:not(.care-action-xs), .ledger-btn:not(.ledger-btn-sm)) {
+  @apply px-4 py-2;
+  font-size: 0.9375rem;
+}
+
+:is(.petey-shell, .petey-control-scope) :is(button, a):is(.garden-primary, .petey-btn-primary, .hs-btn-primary, .care-action-primary, .care-action-amber, .ledger-btn-leaf, .ledger-btn-water) {
+  --fill: var(--control-primary);
+  --hover-fill: #ceddb1;
+  --outline: var(--control-primary-edge);
+  --edge: var(--control-primary-edge);
+}
+
+:is(.petey-shell, .petey-control-scope) :is(button, summary).petey-disclosure,
+:is(.petey-shell, .petey-control-scope) button:is(.hs-btn-ghost, .hs-inline-link, .garden-text-button, .petey-link-btn, .petey-back-btn, .petey-sidebar-brand, .petey-sidebar-item, .petey-nav-tab, .petey-nav-lens-tab, .lv-details-link, .lv-subtle-link, .lv-footer-chip, .lv-plant-switcher-btn, .lv-switcher-item, .lv-switcher-footer, .hs-toolbar-brand-mobile),
+:is(.petey-shell, .petey-control-scope) :is(.hs-toolbar-seg, .hs-unit-seg, .petey-preview-banner) button {
+  --fill: transparent;
+  --hover-fill: #eeefe4;
+  --outline: transparent;
+  --depth: 0px;
+}
+
+:is(.petey-shell, .petey-control-scope) button:is(.petey-orbit-btn, .petey-icon-close, .petey-checkup-close, .weather-popover-close, .petey-instrument, .hs-cart-remove-btn) {
+  --radius: 11px;
+  --depth: 2px;
+  min-inline-size: 44px;
+}
+
+:is(.petey-shell, .petey-control-scope) button:is(.petey-plant-card, .weather-theme-card, .weather-choice-btn, .weather-cat-chip, .petey-step-item, .ledger-row) {
+  --depth: 0px;
+}
+
+.dark :is(.petey-shell, .petey-control-scope) button.ledger-row {
+  --fill: var(--surface);
+  --hover-fill: var(--parchment);
+  --outline: var(--rulestrong);
+  color: var(--ink);
+}
+
+:is(.petey-shell, .petey-control-scope) button:is(.hs-cart-remove-btn, .petey-destructive) {
+  --fill: #f3dfd7;
+  --hover-fill: #ebc9bb;
+  --outline: #875543;
+  --edge: #704735;
+}
+
+:is(.petey-shell, .petey-control-scope) button:is([aria-pressed='true'], [aria-current='page'], .active, .is-selected):not(:where(.monstera-room-lamp)) {
+  --fill: #e4ecd4;
+  --hover-fill: #d7e3c3;
+}
+
+@media (hover: hover) {
+  :is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary)):hover:not(:disabled, [aria-disabled='true'], .monstera-window-target, .monstera-room-lamp, .monstera-notebook, .lv-speech-bubble, .petey-shutter-btn) {
+    background-color: var(--hover-fill);
+    box-shadow: 0 var(--depth) 0 var(--edge);
+  }
+}
+
+:is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary)):active:not(:disabled, [aria-disabled='true'], .monstera-window-target, .monstera-room-lamp, .monstera-notebook, .lv-speech-bubble, .petey-shutter-btn) {
+  translate: 0 var(--depth);
+  transform: none;
+  box-shadow: 0 0 0 var(--edge);
+  transition-duration: 130ms;
+}
+
+:is(.petey-shell, .petey-control-scope) :is(button, summary, a):focus-visible {
+  outline: 3px solid var(--control-focus);
+  outline-offset: 3px;
+}
+
+:is(.petey-shell, .petey-control-scope) button:focus-visible:is(.petey-sidebar-item, .petey-nav-tab, .petey-nav-lens-tab, .weather-theme-card) {
+  outline-offset: -3px;
+}
+
+:is(.petey-shell, .petey-control-scope) button:is(:disabled, [aria-disabled='true']) {
+  --fill: #eeede5;
+  --outline: #8c9386;
+  --depth: 0px;
+  color: #59635a;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+:is(.petey-shell, .petey-control-scope) .petey-nav-lens-disc {
+  background: var(--control-paper);
+  color: var(--control-ink);
+  border: 1.5px solid var(--control-outline);
+  border-radius: 13px;
+  box-shadow: 0 3px 0 var(--control-edge);
+  translate: 0 0;
+  transition: translate 180ms ease, box-shadow 180ms ease;
+}
+
+:is(.petey-shell, .petey-control-scope) .petey-nav-lens-tab:active .petey-nav-lens-disc {
+  translate: 0 3px;
+  box-shadow: 0 0 0 var(--control-edge);
+}
+
+:is(.petey-shell, .petey-control-scope) .petey-nav-lens-tab[aria-current='page'] .petey-nav-lens-disc {
+  background: var(--control-primary);
+}
+
+:is(.petey-shell, .petey-control-scope) .petey-shutter-btn {
+  background: var(--control-paper);
+  border-color: var(--control-outline);
+  box-shadow: 0 3px 0 var(--control-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary)),
+  :is(.petey-shell, .petey-control-scope) .petey-nav-lens-disc {
+    transition: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
+}

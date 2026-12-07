@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const css = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
 const gardenCss = fs.readFileSync(path.join(ROOT, 'src/components/garden/garden.css'), 'utf8');
+const controls = fs.readFileSync(path.join(ROOT, 'src/styles/controls.css'), 'utf8');
 const tokens = fs.readFileSync(path.join(ROOT, 'src/styles/tokens.css'), 'utf8');
 
 function lum(hex) {
@@ -50,7 +51,17 @@ function peteyToken(name) {
   return color;
 }
 
+function controlToken(name) {
+  const color = controls.match(new RegExp('--control-' + name + ':\\s*(#[0-9a-fA-F]{6})'))?.[1];
+  if (!color) throw new Error('Control color missing: ' + name);
+  return color;
+}
+
 const PAIRS = [
+  ['tactile secondary text', controlToken('ink'), controlToken('paper')],
+  ['tactile primary text', controlToken('ink'), controlToken('primary')],
+  ['tactile focus on paper', controlToken('focus'), controlToken('paper')],
+  ['tactile secondary outline on paper', controlToken('outline'), controlToken('paper')],
   // [name, foreground, background]
   ['ink on paper (light)', '#181b1f', '#f8f5ea'],
   ['inksoft on paper (light)', '#4a4d53', '#f8f5ea'],

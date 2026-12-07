@@ -284,7 +284,7 @@ def test_partial_checkups_do_not_extend_standing_water_expiry(setup):
         assert (expired["status"], expired["watering_locked"], expired["active_conditions"]) == ("check", False, [])
 
 
-@pytest.mark.parametrize("version", [0, 1, 2])
+@pytest.mark.parametrize("version", [0, 1, 2, 3])
 def test_legacy_database_is_upgraded_without_losing_saved_plant_or_care(setup, version):
     path, _, key = setup
     garden_id = key["X-Petey-Garden"]
@@ -304,19 +304,22 @@ def test_legacy_database_is_upgraded_without_losing_saved_plant_or_care(setup, v
         ))
         if version >= 1:
             database.execute("ALTER TABLE garden_care ADD COLUMN checkup TEXT")
-        if version == 2:
+        if version >= 2:
             database.execute("ALTER TABLE garden_plants ADD COLUMN container_volume_ml INTEGER")
             database.execute("ALTER TABLE garden_plants ADD COLUMN potting_mix TEXT")
             database.execute("UPDATE garden_plants SET container_volume_ml = 500, potting_mix = 'Bark'")
+        if version >= 3:
+            database.execute("ALTER TABLE garden_plants ADD COLUMN checkup_reset_id TEXT")
+            database.execute("ALTER TABLE garden_plants ADD COLUMN checkup_reset_after TEXT")
         database.execute(f"PRAGMA user_version = {version}")
     with TestClient(app) as client:
         plants = client.get(ROOT, headers=key).json()
         assert [(plant["id"], plant["status"]) for plant in plants] == [(plant_id, "details")]
-        assert plants[0]["container_volume_ml"] == (500 if version == 2 else None)
-        assert plants[0]["potting_mix"] == ("Bark" if version == 2 else None)
+        assert plants[0]["container_volume_ml"] == (500 if version >= 2 else None)
+        assert plants[0]["potting_mix"] == ("Bark" if version >= 2 else None)
         assert plants[0]["history"] == [{"id": care_id, "kind": "dry", "occurred_at": NOW.isoformat()}]
     with sqlite3.connect(path) as database:
-        assert database.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert database.execute("PRAGMA user_version").fetchone()[0] == 4
 
 
 def test_capture_age_is_enforced_without_losing_exact_late_retries(setup):

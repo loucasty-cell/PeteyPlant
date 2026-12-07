@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import './styles/tokens.css';
+import './styles/controls.css';
 
 // Bundled fonts (installed at build time via @fontsource — no CDN links,
 // so the app stays fully offline at runtime).
