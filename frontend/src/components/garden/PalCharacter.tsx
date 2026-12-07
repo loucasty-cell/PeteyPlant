@@ -14,6 +14,7 @@ import {
   Vector3,
 } from 'three';
 import type { CompanionAnimationId } from '../../lib/three/speciesAssetRegistry';
+import { COMPANION_MOTION, companionGreeting } from '../../lib/three/companionGesture';
 import type { PosturePreset } from '../../lib/care/conditionRegistry';
 
 export type PalMood = 'idle' | 'curious' | 'concerned' | 'relieved' | 'happy';
@@ -960,6 +961,7 @@ export function PalCharacterModel({
   onPet,
 }: PalModelProps) {
   const safeVariant = ((variant % 8) + 8) % 8;
+  const movement = COMPANION_MOTION[safeVariant] ?? COMPANION_MOTION[0];
   const pot = POT_STYLES[safeVariant] ?? POT_STYLES[0];
   const flex = SPECIES_DROOP_FLEXIBILITY[safeVariant] ?? SPECIES_DROOP_FLEXIBILITY[0];
 
@@ -1010,11 +1012,11 @@ export function PalCharacterModel({
     const decay = reacting ? Math.max(0, 1 - elapsed / 1.9) : 0;
     const bounce = reacting ? Math.sin(elapsed * 11.5) * decay : 0;
 
-    // Gentle organic vertical breathing + tactile tap bounce
-    const hop = Math.abs(bounce) * 0.14;
-    body.current.position.y = reduced ? 0 : Math.sin(t * 1.55) * 0.01 * energy + hop;
+    const gesture = companionGreeting(reduced ? Infinity : elapsed * movement.pace, movement.lift);
+    body.current.position.y = reduced ? 0 : gesture.height;
+    body.current.rotation.x = gesture.pitch;
 
-    const stretch = reduced ? 1 : 1 + hop * 0.18;
+    const stretch = gesture.stretch;
     const squash = reduced ? 1 : 1 / Math.sqrt(stretch);
     body.current.scale.set(
       MathUtils.damp(body.current.scale.x, squash, 10, clampedDelta),

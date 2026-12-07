@@ -1,5 +1,6 @@
 import { Component, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { COMPANION_MOTION, companionGreeting } from '../../lib/three/companionGesture';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -122,6 +123,9 @@ function AuthoredCompanion({
   resting: boolean;
 }) {
   const { gl, invalidate } = useThree();
+  const body = useRef<THREE.Group>(null);
+  const greetingStartedAt = useRef(-Infinity);
+  const movement = COMPANION_MOTION[entry.proceduralVariantIndex] ?? COMPANION_MOTION[0];
   const mixer = useMemo(() => new THREE.AnimationMixer(asset.scene), [asset.scene]);
   const animations = useMemo(() => new Map(asset.animations.map(clip => [clip.name, clip])), [asset.animations]);
   const accents = useMemo(() => {
@@ -184,6 +188,7 @@ function AuthoredCompanion({
     }
     const wasTriggered = lastPlayCount.current !== playCount;
     lastPlayCount.current = playCount;
+    if (wasTriggered && reactionKind === 'pet' && !reduced) greetingStartedAt.current = mixer.time;
     const reactionName = wasTriggered
       ? (reactionKind !== 'pet' ? clips.careAcknowledged : clips.greeting)
       : animationState === 'care_acknowledged' ? clips.careAcknowledged
@@ -200,7 +205,7 @@ function AuthoredCompanion({
     retiring.current = null;
     next.reset().play();
     if (previous && previous !== next) {
-      if (inRoom && !reduced) {
+      if (!reduced) {
         previous.crossFadeTo(next, 0.2, false);
         retiring.current = { action: previous, until: mixer.time + 0.2 };
       } else previous.stop();
@@ -210,7 +215,7 @@ function AuthoredCompanion({
     if (reduced && idleClip.name !== clips.idle) next.time = idleClip.duration * 0.65;
     mixer.update(0);
     invalidate();
-  }, [animations, animationState, clips, idleName, inRoom, invalidate, mixer, playCount, reactionKind, reduced]);
+  }, [animations, animationState, clips, idleName, invalidate, mixer, playCount, reactionKind, reduced]);
 
   useEffect(() => {
     if (!reduced || wiltTargets.length === 0) return;
@@ -219,17 +224,32 @@ function AuthoredCompanion({
   }, [invalidate, reduced, wilt, wiltTargets]);
 
   useEffect(() => {
-    if (!inRoom || !reduced) return;
+    if (!reduced) return;
+    greetingStartedAt.current = -Infinity;
+    body.current?.position.set(0, 0, 0);
+    body.current?.rotation.set(0, 0, 0);
+    body.current?.scale.setScalar(1);
     for (const { node, base } of accents.leaves) node.quaternion.copy(base);
     for (const { node, base } of accents.eyes) node.position.copy(base);
     gaze.current.set(0, 0);
     invalidate();
-  }, [accents, inRoom, invalidate, reduced]);
+  }, [accents, invalidate, reduced]);
 
   useFrame(({ pointer }, delta) => {
     if (reduced) return;
     const step = Math.min(delta, 0.08);
     mixer.update(step);
+    idleSeconds.current += step * movement.pace * (resting ? 0.58 : 1);
+    const time = idleSeconds.current;
+    if (body.current) {
+      const root = body.current;
+      const age = (mixer.time - greetingStartedAt.current) * movement.pace;
+      const gesture = companionGreeting(age, movement.lift);
+      root.position.y = THREE.MathUtils.damp(root.position.y, gesture.height, 24, step);
+      root.rotation.x = gesture.pitch + (0.028 * Math.sin(time * 1.7) + 0.014 * Math.sin(time * 0.53));
+      root.rotation.z = 0.024 * Math.sin(time * 1.2);
+      root.scale.set(1 / Math.sqrt(gesture.stretch), gesture.stretch, 1 / Math.sqrt(gesture.stretch));
+    }
     if (retiring.current && mixer.time >= retiring.current.until) {
       retiring.current.action.stop();
       retiring.current = null;
@@ -239,15 +259,11 @@ function AuthoredCompanion({
       activeReaction.current = null;
       reaction.after.reset().play();
       current.current = reaction.after;
-      if (inRoom) {
-        reaction.action.crossFadeTo(reaction.after, 0.27, false);
-        retiring.current = { action: reaction.action, until: mixer.time + 0.27 };
-      } else reaction.action.stop();
+      reaction.action.crossFadeTo(reaction.after, 0.27, false);
+      retiring.current = { action: reaction.action, until: mixer.time + 0.27 };
       mixer.update(0);
     }
     if (inRoom) {
-      idleSeconds.current += step * (resting ? 0.58 : 1);
-      const time = idleSeconds.current;
       const greetingAge = activeReaction.current && reactionKind === 'pet' ? activeReaction.current.action.time : Infinity;
       accents.leaves.forEach(({ node, base }, index) => {
         const sway = Math.sin(time * (0.9 + index * 0.06) + index * 1.8) * 0.025
@@ -268,12 +284,14 @@ function AuthoredCompanion({
   });
 
   return (
-    <group position={entry.pivotOffset} scale={entry.scale} rotation={entry.rotation} onClick={(event) => {
-      if (!onPet) return;
-      event.stopPropagation();
-      onPet();
-    }}>
-      <primitive object={asset.scene} />
+    <group ref={body}>
+      <group position={entry.pivotOffset} scale={entry.scale} rotation={entry.rotation} onClick={(event) => {
+        if (!onPet) return;
+        event.stopPropagation();
+        onPet();
+      }}>
+        <primitive object={asset.scene} />
+      </group>
     </group>
   );
 }

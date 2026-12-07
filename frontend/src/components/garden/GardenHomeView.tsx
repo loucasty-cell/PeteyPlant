@@ -6,6 +6,7 @@ import {
   Camera,
   Check,
   ChevronDown,
+  Hand,
   MapPin,
   Plus,
   RefreshCw,
@@ -41,9 +42,15 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   const [controlsOpen, setControlsOpen] = useState(false);
   const [potTurn, setPotTurn] = useState<PotTurn>({ seq: 0, action: 'reset' });
   const roomPlant = !ws.previewActive && ws.activePlant?.species_id === 'Monstera deliciosa' ? ws.activePlant : null;
+  const companionPlant = ws.activePlant;
+  const companionMessage = ws.activeIntel?.companionSpeech.message;
+  const hasCompanionNote = !roomPlant && Boolean(companionPlant && companionMessage);
+  const greetCompanion = companionPlant ? () => ws.triggerCompanionGreet(`Hello, ${companionPlant.name}.`) : undefined;
+
   const period = useRoomPeriod(Boolean(roomPlant));
   const { scrollY } = useScroll();
   const toolbarEdge = useSpring(useTransform(scrollY, [0, 56], [0, 1]), { stiffness: 320, damping: 36 });
+  const backdropY = useSpring(useTransform(scrollY, [0, 220], [0, 14]), { stiffness: 170, damping: 30 });
 
   useEffect(() => {
     setControlsOpen(false);
@@ -73,9 +80,10 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   }
 
   return (
-    <div className="hs-home-workspace" data-living-room={roomPlant ? "" : undefined}>
+    <div className="hs-home-workspace" data-living-room={roomPlant ? "" : undefined}
+      data-companion-note={hasCompanionNote ? "" : undefined}>
       <header className="hs-toolbar" aria-label="Workspace toolbar">
-        {roomPlant && <motion.span className="monstera-toolbar-edge" style={{ opacity: ws.reduced ? 0 : toolbarEdge }} aria-hidden="true" />}
+        <motion.span className="hs-toolbar-scroll-edge" style={{ opacity: ws.reduced ? 0 : toolbarEdge }} aria-hidden="true" />
         <div className="hs-toolbar-left">
           <button
             type="button"
@@ -214,7 +222,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
 
       <div className="companion-shell">
         <section
-          className={roomPlant ? 'companion-stage monstera-room' : 'companion-stage'}
+          className={`companion-stage${roomPlant ? ' monstera-room' : hasCompanionNote ? ' companion-stage-with-note' : ''}`}
           data-period={roomPlant ? period : undefined}
           data-lamp={roomPlant && lampOn ? 'on' : undefined}
           aria-label="Interactive plant companion stage"
@@ -252,34 +260,40 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
               onProfile={() => ws.openPlantProfile(roomPlant.id)}
               onJournal={() => ws.openPlantProfile(roomPlant.id, true)}
             />
-          ) : <WeatherBackdrop theme={ws.weatherTheme} parallaxOffset={ws.stageParallax} />}
+          ) : (
+            <motion.div className="lv-stage-weather" style={{ y: ws.reduced ? 0 : backdropY }} aria-hidden="true">
+              <WeatherBackdrop theme={ws.weatherTheme} parallaxOffset={ws.stageParallax} />
+            </motion.div>
+          )}
 
-          <Suspense
-            fallback={
+          <div className="lv-stage-portrait">
+            <Suspense
+              fallback={
                 <div className="stage-fallback" role="status" aria-label="Loading the plant companion">
-                  <BotanicalThumbnail speciesId={ws.activePlant ? ws.activePlant.species_id : 'Monstera deliciosa'} size={160} preferRender />
-              </div>
-            }
-          >
-            <InteractivePlantStage
-              speciesId={ws.activePlant ? ws.activePlant.species_id : 'Monstera deliciosa'}
-              mood={ws.activeIntel?.primaryCondition.companionMood ?? 'happy'}
-              animationState={ws.activeIntel?.primaryCondition.animationPreset ?? 'idle'}
-              posturePreset={ws.activeIntel?.primaryCondition.posturePreset}
-              theme={ws.weatherTheme}
-              windKmh={ws.weather.windKmh ?? 0}
-              playCount={ws.playCount}
-              reactionKind={ws.reactionKind}
-              reduced={ws.reduced}
-              disable3D={ws.disable3D}
-              statusAccessibleLabel={ws.activeIntel?.primaryCondition.staticFallbackLabel}
-              onPet={() => ws.triggerCompanionGreet(roomPlant ? `Hello, ${roomPlant.name}.` : undefined)}
-              orbitCommand={roomPlant ? potTurn : undefined}
-              roomLamp={roomPlant ? lampOn : undefined}
-              resting={Boolean(roomPlant && (period === 'evening' || period === 'night'))}
-              showAtmosphere={!roomPlant}
-            />
-          </Suspense>
+                  <BotanicalThumbnail speciesId={companionPlant?.species_id ?? 'Monstera deliciosa'} size={160} preferRender />
+                </div>
+              }
+            >
+              <InteractivePlantStage
+                speciesId={companionPlant?.species_id ?? 'Monstera deliciosa'}
+                mood={ws.activeIntel?.primaryCondition.companionMood ?? 'happy'}
+                animationState={ws.activeIntel?.primaryCondition.animationPreset ?? 'idle'}
+                posturePreset={ws.activeIntel?.primaryCondition.posturePreset}
+                theme={ws.weatherTheme}
+                windKmh={ws.weather.windKmh ?? 0}
+                playCount={ws.playCount}
+                reactionKind={ws.reactionKind}
+                reduced={ws.reduced}
+                disable3D={ws.disable3D}
+                statusAccessibleLabel={ws.activeIntel?.primaryCondition.staticFallbackLabel}
+                onPet={greetCompanion}
+                orbitCommand={roomPlant ? potTurn : undefined}
+                roomLamp={roomPlant ? lampOn : undefined}
+                resting={Boolean(roomPlant && (period === 'evening' || period === 'night'))}
+                showAtmosphere={!roomPlant}
+              />
+            </Suspense>
+          </div>
 
           {ws.stageToast && (
             <div className="stage-toast" role="status">
@@ -287,35 +301,31 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
             </div>
           )}
 
-          {ws.activePlant && ws.activeIntel && (
+          {roomPlant && companionMessage && (
             <div className="lv-stage-speech-wrap">
-              {roomPlant ? (
-                <p className="monstera-room-quote">“{ws.activeIntel.companionSpeech.message}”</p>
-              ) : <button
-                type="button"
-                className="lv-speech-bubble"
-                onClick={() => ws.triggerCompanionGreet()}
-                aria-label={`${ws.activePlant.name} says: ${ws.activeIntel.companionSpeech.message}`}
-              >
-                <span className="hs-severity-dot" data-severity={ws.activeIntel.urgency} aria-hidden="true" />
-                <span className="lv-speech-copy">“{ws.activeIntel.companionSpeech.message}”</span>
-                <span className="lv-speech-biome-tag" aria-hidden="true">
-                  <WeatherIcon atmosphere={ws.weather.atmosphere} />
-                  <span>{ws.weatherTheme.label}</span>
-                </span>
-              </button>}
+              <p className="monstera-room-quote">“{companionMessage}”</p>
+            </div>
+          )}
 
-              {!roomPlant && <button
-                type="button"
-                className="lv-biome-cycle-btn"
-                onClick={ws.cycleNextNatureTheme}
+          {hasCompanionNote && companionPlant && (
+            <>
+              <button type="button" className="lv-biome-cycle-btn" onClick={ws.cycleNextNatureTheme}
                 aria-label={`Switch nature theme (current: ${ws.weatherTheme.label})`}
-                title={`Next nature theme (${ATMOSPHERE_LIST.indexOf(ws.weather.atmosphere) + 1}/${ATMOSPHERE_LIST.length})`}
-              >
+                title={ws.weatherTheme.label}>
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Biome</span>
-              </button>}
-            </div>
+              </button>
+              <div className="lv-companion-note" role="group" aria-label={`Note from ${companionPlant.name}`}>
+                <div>
+                  <p className="lv-companion-note-name">{companionPlant.name}</p>
+                  <p className="lv-companion-note-copy">{companionMessage}</p>
+                </div>
+                <button type="button" className="petey-instrument" aria-label={`Greet ${companionPlant.name}`}
+                  title={`Greet ${companionPlant.name}`} onClick={greetCompanion}>
+                  <Hand className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </>
           )}
 
           {ws.weatherMenuOpen && (

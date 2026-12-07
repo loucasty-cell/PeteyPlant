@@ -70,8 +70,11 @@ try {
   await canvas(page, 'monstera').click({ position: { x: dimensions.width * 0.5, y: dimensions.height * 0.66 } });
   await page.locator('.companion-stage .stage-toast').waitFor();
   for (const entry of authoredSpecies.slice(1)) {
-    await choose(page, `Test ${entry.commonName}`);
+    const name = `Test ${entry.commonName}`;
+    await choose(page, name);
     await canvas(page, entry.assetId).waitFor();
+    await page.getByRole('button', { name: `Greet ${name}`, exact: true }).press('Enter');
+    await page.getByRole('status').filter({ hasText: `Hello, ${name}.` }).waitFor();
     await shot(page, `stage-${entry.assetId}`);
   }
   await choose(page, 'Test Monstera');

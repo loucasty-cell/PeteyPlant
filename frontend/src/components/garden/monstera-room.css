@@ -101,14 +101,9 @@
 .monstera-room .stage-canvas-wrap { inset: 1% 0 7%; }
 .monstera-room .stage-fallback-card { transform: translateY(9%); }
 .monstera-room .lv-stage-speech-wrap { bottom: 12%; }
-.monstera-room .lv-speech-bubble {
-  max-width: min(95%, 32rem);
-  color: var(--room-ink);
-  background: var(--room-paper);
-}
 .monstera-room .lv-speech-biome-tag { display: none; }
 .monstera-room .stage-toast {
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - var(--petey-space-6));
   text-align: center;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -128,7 +123,7 @@
   --fill: transparent;
   --hover-fill: transparent;
   --outline: transparent;
-  --depth: 0px;
+  --depth: 0;
   display: block;
   text-align: left;
   font-family: Fraunces, Georgia, serif;
@@ -150,7 +145,7 @@
   display: grid;
   place-items: end center;
   width: 54px;
-  min-height: 48px;
+  min-height: var(--petey-space-12);
   padding: 0 2px;
   color: var(--room-ink);
   touch-action: manipulation;
@@ -167,7 +162,7 @@
   background: #d6b087;
   border: 1px solid #795b42;
   clip-path: polygon(18% 0, 82% 0, 100% 97%, 0 97%);
-  border-radius: 6px;
+  border-radius: var(--petey-radius-xs);
 }
 .monstera-room-lamp[aria-pressed='true'] i { background: #f4d795; filter: drop-shadow(0 0 8px #f5bf55); }
 .monstera-lamp-art b {
@@ -187,8 +182,8 @@
 .monstera-notebook-cover {
   position: relative;
   display: block;
-  width: 32px;
-  height: 40px;
+  width: var(--petey-space-8);
+  height: var(--petey-space-10);
   background: #738265;
   border: 1px solid #394b37;
   border-radius: 3px 5px 4px 3px;
@@ -214,13 +209,13 @@
   display: flex;
   gap: 6px;
   border: 1px solid #626c60;
-  border-radius: 14px;
+  border-radius: var(--petey-radius-stage);
   background: #f8f7ef;
 }
 .monstera-room-controls button { padding: 0; }
 .monstera-room-rotation { display: none; }
 .monstera-room:has(canvas[data-stage-model='monstera']):not(:has(.stage-fallback)) .monstera-room-rotation { display: contents; }
-.monstera-room-controls svg { width: 16px; height: 16px; margin: auto; }
+.monstera-room-controls svg { width: var(--petey-space-4); height: var(--petey-space-4); margin: auto; }
 
 .monstera-room .lv-stage-speech-wrap {
   bottom: 1.75%;
@@ -230,7 +225,7 @@
 .monstera-room-quote {
   margin: 0;
   max-width: 28rem;
-  padding: 7px 12px;
+  padding: 7px var(--petey-space-3);
   background: var(--room-paper);
   color: var(--room-ink);
   border-radius: 11px 15px 13px 7px;
@@ -244,7 +239,7 @@
   border-radius: 0;
   box-shadow: none;
   border-color: #c7c8b9;
-  padding: clamp(18px, 3vw, 40px);
+  padding: clamp(18px, 3vw, var(--petey-space-10));
   justify-content: safe center;
 }
 .lv-care-surface[data-field-note] .lv-care-card {
@@ -253,7 +248,7 @@
   box-shadow: none;
   background: transparent;
   padding: 0;
-  gap: 12px;
+  gap: var(--petey-space-3);
 }
 .lv-care-surface[data-field-note] .lv-status-pill {
   border-radius: 0;
@@ -273,10 +268,9 @@
   font-size: .875rem;
 }
 .living-care-records { border-top: 1px solid #c7c8b9; padding-block: 9px; font-size: .875rem; }
-.living-care-records p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 0; }
+.living-care-records p { display: flex; justify-content: space-between; gap: var(--petey-space-3); margin: 0; padding: 6px 0; }
 .living-care-records strong { text-align: right; font-weight: 600; }
 
-.monstera-toolbar-edge { position: absolute; inset: auto 0 0; height: 1px; background: #626c60; pointer-events: none; }
 @media (max-width: 1023px) {
   .hs-home-workspace[data-living-room] { height: auto; min-height: 0; }
   .hs-home-workspace[data-living-room] .hs-toolbar { position: sticky; top: 0; z-index: 15; }

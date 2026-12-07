@@ -119,5 +119,3 @@ try {
   await browser.close();
   await writeFile(resolve(output, 'captures.json'), JSON.stringify({ captures, errors }, null, 2));
 }
-
-
