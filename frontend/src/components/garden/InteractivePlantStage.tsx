@@ -248,10 +248,13 @@ function AuthoredCompanion({
     if (inRoom) {
       idleSeconds.current += step * (resting ? 0.58 : 1);
       const time = idleSeconds.current;
+      const greetingAge = activeReaction.current && reactionKind === 'pet' ? activeReaction.current.action.time : Infinity;
       accents.leaves.forEach(({ node, base }, index) => {
         const sway = Math.sin(time * (0.9 + index * 0.06) + index * 1.8) * 0.025
           + Math.sin(time * 0.39 + index) * 0.012;
-        node.quaternion.copy(base).multiply(twist.setFromAxisAngle(hingeAxis, sway));
+        const age = Math.max(0, greetingAge - index * 0.025);
+        const recoil = age < 0.75 ? 0.065 * Math.sin(age * 16) * Math.exp(-6 * age) : 0;
+        node.quaternion.copy(base).multiply(twist.setFromAxisAngle(hingeAxis, sway + recoil));
       });
       gaze.current.x = THREE.MathUtils.damp(gaze.current.x, THREE.MathUtils.clamp(pointer.x, -1, 1), 4, step);
       gaze.current.y = THREE.MathUtils.damp(gaze.current.y, THREE.MathUtils.clamp(pointer.y, -1, 1), 4, step);

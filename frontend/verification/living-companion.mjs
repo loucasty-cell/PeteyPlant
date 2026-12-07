@@ -27,8 +27,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 375, height: 844 }, isMobile: true,
     hasTouch: true, timezoneId: 'Asia/Yangon', reducedMotion: 'no-preference' });
   await context.addInitScript(({ key, id }) => {
-    localStorage.setItem('petey-garden-key-v1', key);
-    localStorage.setItem('petey-selected-plant-v1', id);
+    if (localStorage.getItem('petey-garden-key-v1') === null) {
+      localStorage.setItem('petey-garden-key-v1', key);
+      localStorage.setItem('petey-selected-plant-v1', id);
+    }
   }, { key, id });
   const headers = { 'X-Petey-Garden': key };
   const seeded = await context.request.post(`${base}/api/v1/garden/plants`, {
@@ -59,6 +61,17 @@ try {
     throw new Error(`Monstera GLB was unavailable. Browser errors: ${errors.join('; ')}`, { cause: error });
   });
   await expect(page.locator('canvas')).toHaveCount(1);
+  const care = page.getByRole('region', { name: 'Plant care decision' });
+  const primary = care.getByRole('button', { name: 'Open soil checkup' });
+  const dock = stage.getByRole('button', { name: 'Companion controls' });
+  const turnRight = stage.getByRole('button', { name: 'Turn pot right' });
+  await expect(primary).toHaveCount(1);
+  await expect(stage.getByRole('button', { name: 'Check plant', exact: true })).toHaveCount(0);
+  await expect(primary).toHaveCSS('background-color', 'rgb(220, 232, 195)');
+  await expect(primary).toHaveCSS('box-shadow', 'rgb(70, 86, 60) 0px 3px 0px 0px');
+  await expect(turnRight).toBeHidden();
+  assert(await stage.locator('.monstera-room-quote').evaluate((quote) =>
+    getComputedStyle(quote).whiteSpace === 'normal' && quote.scrollWidth <= quote.clientWidth));
   await screenshot(page, 'sanctuary-evening-375.png');
   const windowControl = stage.getByRole('button', { name: 'Look out the window' });
   await windowControl.press('Enter');
@@ -70,12 +83,16 @@ try {
   await lamp.tap();
   await expect(lamp).toHaveAttribute('aria-pressed', 'true');
   await screenshot(page, 'sanctuary-lamp-375.png');
+  const portrait = await canvas.boundingBox();
+  await canvas.tap({ position: { x: portrait.width * 0.5, y: portrait.height * 0.71 } });
+  await expect(dock).toHaveAttribute('aria-expanded', 'true');
+  await expect(turnRight).toBeVisible();
   await stage.getByRole('button', { name: 'Greet Milo' }).tap();
   await expect(stage.getByRole('status')).toHaveText('Hello, Milo.');
   assert.deepEqual(writes, [], 'Room interactions must leave Garden records alone');
 
   await page.clock.setFixedTime(new Date());
-  await stage.getByRole('button', { name: 'Check plant' }).tap();
+  await primary.tap();
   const dialog = page.getByRole('dialog', { name: 'Milo' });
   await dialog.getByRole('radio', { name: 'Wet or soggy' }).check();
   await dialog.getByRole('button', { name: 'See next step' }).click();
@@ -87,7 +104,7 @@ try {
 
   // A standing-water report is valid even when the owner has not checked the mix.
   await page.clock.setFixedTime(new Date());
-  await stage.getByRole('button', { name: 'Check plant' }).tap();
+  await care.getByRole('button', { name: 'Check moisture & drainage' }).tap();
   await dialog.getByRole('radio', { name: 'Wet or soggy' }).check();
   await dialog.getByRole('button', { name: 'See next step' }).click();
   await dialog.getByRole('button', { name: 'Answer follow-up' }).click();
@@ -107,12 +124,19 @@ try {
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 800 });
-  for (const label of ['Room lamp', 'Greet Milo', 'Turn pot left', 'Turn pot right', 'Reset pot view', 'Check plant', 'Journal']) {
+  for (const label of ['Room lamp', 'Greet Milo', 'Turn pot left', 'Turn pot right', 'Reset pot view', 'Plant journal']) {
     await stage.getByRole('button', { name: label, exact: true }).tap({ trial: true });
   }
   await lamp.tap();
   await expect(lamp).toHaveAttribute('aria-pressed', 'false');
-  await screenshot(page, 'sanctuary-320.png');
+  await screenshot(page, 'sanctuary-320-dock.png');
+  await turnRight.focus();
+  await page.keyboard.press('Escape');
+  await expect(dock).toBeFocused();
+  await expect(turnRight).toBeHidden();
+  await expect(dock).toHaveCSS('transition-duration', '0s');
+  await dock.press('Enter');
+  await expect(turnRight).toBeVisible();
   for (const width of [320, 375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -135,8 +159,9 @@ try {
   }
   assert(changed > 100, 'Turning the pot should visibly change the 3D portrait');
   await stage.getByRole('button', { name: 'Reset pot view' }).press('Enter');
+  await dock.press('Enter');
   await screenshot(page, 'sanctuary-evening-1440.png');
-  await stage.getByRole('button', { name: 'Journal', exact: true }).click();
+  await stage.getByRole('button', { name: 'Plant journal', exact: true }).click();
   const journal = page.getByRole('heading', { name: 'Care & observation history' });
   await expect(journal).toBeFocused();
   const start = page.getByRole('button', { name: 'Record a new leaf' });
@@ -178,10 +203,49 @@ try {
   await expect(stage.getByRole('img', { name: /^Monstera — / })).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(stage.getByRole('button', { name: 'Turn pot right' })).toBeHidden();
-  await expect(stage.getByRole('button', { name: 'Check plant' })).toBeEnabled();
+  await expect(care.getByRole('button', { name: 'Check moisture & drainage' })).toBeEnabled();
   await screenshot(page, 'sanctuary-illustration-1440.png');
+
+  const readyId = randomUUID();
+  const adopted = await context.request.post(`${base}/api/v1/garden/plants`, {
+    headers, data: { id: readyId, name: 'Window Monstera', species_id: 'Monstera deliciosa', drainage: 'yes' },
+  });
+  assert(adopted.ok(), await adopted.text());
+  const readyUrl = `${base}/api/v1/garden/plants/${readyId}`;
+  const checkup = await context.request.get(`${readyUrl}/checkup`, { headers });
+  assert(checkup.ok(), await checkup.text());
+  const { based_on } = await checkup.json();
+  const confirmed = await context.request.post(`${readyUrl}/assessments/${randomUUID()}/confirm`, {
+    headers, data: { soil: 'dry', inspection_depth: 'recommended', standing_water: 'no', based_on,
+      captured_at: new Date().toISOString() },
+  });
+  assert(confirmed.ok(), await confirmed.text());
+  assert.equal((await confirmed.json()).status, 'ready');
+  await page.evaluate((plantId) => localStorage.setItem('petey-selected-plant-v1', plantId), readyId);
+  await page.setViewportSize({ width: 375, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(base);
+  const guideButton = care.getByRole('button', { name: 'Watering guide' });
+  await guideButton.scrollIntoViewIfNeeded();
+  const guideBox = await guideButton.boundingBox();
+  await page.mouse.move(guideBox.x + guideBox.width / 2, guideBox.y + guideBox.height / 2);
+  await page.mouse.down();
+  await expect(guideButton).toHaveCSS('translate', /3px$/);
+  await page.mouse.up();
+  const wateringGuide = page.getByRole('dialog', { name: 'How to water today' });
+  await expect(wateringGuide.getByRole('heading', { name: 'How to water today' })).toBeFocused();
+  await expect(wateringGuide.locator('.lv-sheet-dialog')).toHaveCSS('opacity', '1');
+  await expect(wateringGuide.locator('.lv-sheet-dialog')).toHaveCSS('transform', 'none');
+  await screenshot(page, 'watering-guide-375.png');
+  await page.keyboard.press('Tab');
+  await expect(wateringGuide.getByRole('button', { name: 'Close watering guide' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(wateringGuide).toBeHidden();
+  await expect(guideButton).toBeFocused();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(guideButton).toHaveCSS('transition-duration', '0s');
   assert.deepEqual(errors, []);
-  console.log('Monstera room passed at 320, 375 and 1440px');
+  console.log('Monstera room and tactile watering guide passed at 320, 375 and 1440px');
 } finally {
   await browser.close();
 }

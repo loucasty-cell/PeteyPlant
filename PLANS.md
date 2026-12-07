@@ -303,3 +303,30 @@ The local `codex/petey-living-companion` worktree starts at `8d759ba`, the verif
 - The production capture sweep passed 18 route and workflow states at 1440 and 375 px. On the original stage, leaving Plant Lab raised a DOM teardown error. The Lab now projects all three badges into React-owned HTML while preserving their synthetic values. The capture sweep verified that returning from Lab removes the stage without a browser error.
 - The production Monstera journey passed on Chromium with responsive checks at 320, 375 and 1440 px. It verified keyboard window and focus return, tap and lamp feedback, one canvas, visible rotation, fallback with no canvas, a wet-mix Checkup, a standing-water-only receipt and an owner-confirmed milestone that survived reload and species correction.
 - Smoke coverage uses a disposable v4 SQLite database. `python -m pytest -q` passed 422 backend tests. Garden and Checkup passed 56 focused cases, including migration from v3, private milestone access, exact retry and care-state equivalence. Frontend unit tests passed 23, and the project contrast command passed 28 pairs. Production build passed with two existing large-chunk warnings. The registry matched 60 assets, and the representative stage suite verified 23 authored plants with WebGL recovery and fallback.
+
+## December 7 · Tactile controls and Monstera Home
+
+The frontend pass starts at `cced82a` on `codex/petey-living-companion`. The shared [control styles](frontend/src/styles/controls.css) cover existing actions, navigation, instruments and the diagnostic drawer. Monstera Home has an illustrated lamp and notebook, an on-demand instrument dock, a full companion message and one primary care action. The guide renders as a native modal dialog. Its CSS entrance respects reduced motion.
+
+Ruling: Deliver the tactile reference in the existing Vite, Tailwind, React Three Fiber and Motion web stack. This satisfies the existing routes and keeps the one-canvas scene. A native mobile client would be a separate implementation.
+
+- The independent diff review found pale dark-mode ledger text on ivory. The gallery reproduced the incorrect fill and passed after the row adopted the dark surface colors for rest and hover.
+- The Monstera journey reproduced an opened Watering Guide with opacity stuck at zero. It passed after the modal entrance moved to CSS. The journey checks the pressed 3 px offset, visible sheet, keyboard focus, Escape, reduced motion and the server-authorized readiness transition.
+- On the final production build, `npm test` passed 23 tests, `npm run verify:contrast` passed 32 pairs and `npm run build` passed with the existing large-chunk warning. `python -m pytest -q` passed 422 tests. `node verification/living-companion.mjs` and `node verification/plant-tools.mjs` passed against local FastAPI and disposable SQLite. `node verification/route-gallery.mjs` captured 36 images covering 18 states at desktop and mobile widths with no page errors.
+- `node verification/garden.mjs` passed on a dedicated Chromium run after an overlapping run timed out waiting for a held response. The dedicated run covered offline restart, one recorded watering per retry, stale read and write recovery, and navigation out of Plant Lab.
+- Browser widths cover 320, 375 and 1440 px. Physical-device frame pacing, GPU memory, thermals and screen-reader operation remain unmeasured.
+
+### Maturity evidence for this change
+
+| Area | Assessment | Evidence |
+| --- | --- | --- |
+| Arithmetic and data integrity | Satisfactory for the changed interface | The [care policy](backend/services/care_policy.py) and [volume tests](frontend/src/lib/care/careIntelligence.test.ts) cover supported observations and qualitative fallback. The UI changes introduce no watering thresholds or volume formulas. |
+| Auditing and operations | Partial evidence | [Checkup confirmation](backend/services/garden.py) stores the confirmed observation and server timestamp. Operational monitoring and incident response were outside this review. |
+| Access controls | Satisfactory for the local draft | [Garden service](backend/services/garden.py) checks Garden ownership for Checkup. [Garden tests](backend/tests/test_garden.py) cover record isolation. Multi-user account ownership remains a production workstream. |
+| Complexity management | Satisfactory | Shared state styling uses one control stylesheet. The modal uses browser focus containment and the scene retains one renderer. The branch adds no runtime packages. |
+| Documentation | Satisfactory | The [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification) and this log capture the scope and evidence limits. |
+| Ordering and replay | Satisfactory for Checkup | The [confirmation transaction](backend/services/garden.py) compares snapshot revisions and handles repeated event IDs. The [Garden journey](frontend/verification/garden.mjs) exercises delayed reads and writes through the browser. |
+| Runtime boundaries | Partial evidence | [The stage](frontend/src/components/garden/InteractivePlantStage.tsx) handles context loss and illustration mode. Mobile GPU memory and thermals still require physical-device evidence. |
+| Testing and verification | Satisfactory for the draft | [Browser coverage](frontend/verification/living-companion.mjs) includes pressure feedback, modal visibility, Escape and focus return. [Route checks](frontend/verification/route-gallery.mjs) exercise rendered dark-theme ledger colors. |
+
+Decentralization, contract upgrade controls and blockchain transaction-ordering threats are outside this web application’s architecture. The ordering evidence above applies to Garden’s SQLite writes and browser reconciliation.

@@ -629,7 +629,7 @@ export default function MuseDiagnosticSheet() {
         <Drawer.Root open={diagnosticOpen} onOpenChange={setDiagnosticOpen}>
           <Drawer.Portal>
             <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/50" />
-            <Drawer.Content className="ledger-drawer fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-xl border-2 border-b-0 border-rulestrong bg-surface p-4 pb-8 outline-none">
+            <Drawer.Content className="petey-control-scope ledger-drawer fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto rounded-t-xl border-2 border-b-0 border-rulestrong bg-surface p-4 pb-8 outline-none">
               <div className="mx-auto mb-4 h-1 w-12 rounded-sm bg-rule" aria-hidden="true" />
               <Drawer.Title className="sr-only">Diagnostic Inspector</Drawer.Title>
               <DiagnosticContent />

@@ -643,7 +643,7 @@ try {
   await conditions.getByText('Wet potting mix reported', { exact: true }).waitFor();
   await conditions.getByText('Owner reported', { exact: true }).waitFor();
   await navigation.getByRole('button', { name: 'Home', exact: true }).click();
-  await page.getByRole('button', { name: /Window Monstera says: You spotted water collecting/ }).waitFor();
+  await page.getByText(/You spotted water collecting/).waitFor();
   const holdHeading = page.getByRole('heading', { name: 'Hold off on watering', exact: true });
   await holdHeading.waitFor();
   assert(await holdHeading.evaluate(heading => parseFloat(getComputedStyle(heading).fontSize) >= 18));

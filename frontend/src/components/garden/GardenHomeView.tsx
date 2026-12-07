@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   Bell,
@@ -37,9 +38,16 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   const weatherPopover = useRef<HTMLDivElement>(null);
   const lastWeatherTrigger = useRef<HTMLButtonElement>(null);
   const [lampOn, setLampOn] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [potTurn, setPotTurn] = useState<PotTurn>({ seq: 0, action: 'reset' });
   const roomPlant = !ws.previewActive && ws.activePlant?.species_id === 'Monstera deliciosa' ? ws.activePlant : null;
   const period = useRoomPeriod(Boolean(roomPlant));
+  const { scrollY } = useScroll();
+  const toolbarEdge = useSpring(useTransform(scrollY, [0, 56], [0, 1]), { stiffness: 320, damping: 36 });
+
+  useEffect(() => {
+    setControlsOpen(false);
+  }, [roomPlant?.id]);
 
   useEffect(() => {
     if (ws.weatherMenuOpen) weatherPopover.current?.focus();
@@ -65,8 +73,9 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   }
 
   return (
-    <div className="hs-home-workspace">
+    <div className="hs-home-workspace" data-living-room={roomPlant ? "" : undefined}>
       <header className="hs-toolbar" aria-label="Workspace toolbar">
+        {roomPlant && <motion.span className="monstera-toolbar-edge" style={{ opacity: ws.reduced ? 0 : toolbarEdge }} aria-hidden="true" />}
         <div className="hs-toolbar-left">
           <button
             type="button"
@@ -210,8 +219,14 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
           data-lamp={roomPlant && lampOn ? 'on' : undefined}
           aria-label="Interactive plant companion stage"
           onPointerMove={moveRoom}
+          onPointerDownCapture={(event) => {
+            if (roomPlant && event.target instanceof HTMLCanvasElement) setControlsOpen(true);
+          }}
           onPointerLeave={(event) => {
             if (roomPlant) {
+              if (event.pointerType === 'mouse' && !event.currentTarget.querySelector('.monstera-room-controls :focus')) {
+                setControlsOpen(false);
+              }
               event.currentTarget.style.removeProperty('--room-x');
               event.currentTarget.style.removeProperty('--room-y');
             } else if (!ws.reduced) ws.setStageParallax({ x: 0, y: 0 });
@@ -223,7 +238,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
               period={period}
               theme={ws.weatherTheme}
               lampOn={lampOn}
-              canCheck={ws.connection === 'ready' && ws.refreshState === 'current'}
+              controlsOpen={controlsOpen}
+              onControlsOpen={setControlsOpen}
               onLamp={() => setLampOn((on) => !on)}
               weatherOpen={ws.weatherMenuOpen}
               onWeather={(trigger) => {
@@ -233,7 +249,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
               }}
               onTurn={(action) => setPotTurn((turn) => ({ seq: turn.seq + 1, action }))}
               onGreet={() => ws.triggerCompanionGreet(`Hello, ${roomPlant.name}.`)}
-              onCheck={() => ws.setCheckupPlantId(roomPlant.id)}
+              onProfile={() => ws.openPlantProfile(roomPlant.id)}
               onJournal={() => ws.openPlantProfile(roomPlant.id, true)}
             />
           ) : <WeatherBackdrop theme={ws.weatherTheme} parallaxOffset={ws.stageParallax} />}
@@ -260,7 +276,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
               onPet={() => ws.triggerCompanionGreet(roomPlant ? `Hello, ${roomPlant.name}.` : undefined)}
               orbitCommand={roomPlant ? potTurn : undefined}
               roomLamp={roomPlant ? lampOn : undefined}
-              resting={Boolean(roomPlant && period === 'evening')}
+              resting={Boolean(roomPlant && (period === 'evening' || period === 'night'))}
               showAtmosphere={!roomPlant}
             />
           </Suspense>
@@ -273,7 +289,9 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
 
           {ws.activePlant && ws.activeIntel && (
             <div className="lv-stage-speech-wrap">
-              <button
+              {roomPlant ? (
+                <p className="monstera-room-quote">“{ws.activeIntel.companionSpeech.message}”</p>
+              ) : <button
                 type="button"
                 className="lv-speech-bubble"
                 onClick={() => ws.triggerCompanionGreet()}
@@ -285,7 +303,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                   <WeatherIcon atmosphere={ws.weather.atmosphere} />
                   <span>{ws.weatherTheme.label}</span>
                 </span>
-              </button>
+              </button>}
 
               {!roomPlant && <button
                 type="button"
@@ -507,6 +525,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 {ws.activePlant && ws.activeIntel ? (
                   <HomeCareSurface
                     plant={ws.activePlant}
+                    fieldNote={Boolean(roomPlant)}
+                    onOpenHealth={(id) => ws.openHealthModal(id)}
                     intel={ws.activeIntel}
                     unit={ws.waterUnit}
                     reducedMotion={ws.reduced}
@@ -523,7 +543,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                     onOpenProfile={(id) => ws.openPlantProfile(id)}
                     inHydrationCart={ws.validCartPlantIds.includes(ws.activePlant.id)}
                     onToggleHydrationCart={(id) => ws.toggleCartPlant(id)}
-                    activeBiomeLabel={ws.weatherTheme.label}
+                    activeBiomeLabel={roomPlant ? undefined : ws.weatherTheme.label}
                     weatherLocationLabel={
                       ws.weather.source === 'google-weather' ? ws.weather.locationLabel : 'Atmosphere preview'
                     }

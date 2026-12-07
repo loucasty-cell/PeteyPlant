@@ -92,6 +92,16 @@ try {
     await page.locator('canvas').waitFor();
     await capture(page, '15-plant-lab-synthetic', width, page.locator('#terrarium').getByText(/VPD_leaf/).waitFor());
     await expect(page.locator('#terrarium .ledger-badge.whitespace-nowrap')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    const ledgerRow = page.getByRole('button', { name: 'Microclimate Check-In', exact: true });
+    await expect(ledgerRow).toHaveCSS('background-color', 'rgb(40, 51, 42)');
+    await expect(ledgerRow.locator('.font-bold')).toHaveCSS('color', 'rgb(242, 239, 227)');
+    await expect(ledgerRow.locator('.text-inksoft').last()).toHaveCSS('color', 'rgb(185, 189, 178)');
+    if (width === 1440) {
+      await ledgerRow.hover();
+      await expect(ledgerRow).toHaveCSS('background-color', 'rgb(35, 44, 36)');
+    }
+    await page.getByRole('button', { name: 'Switch to light mode' }).click();
     await page.getByRole('button', { name: 'Microclimate Check-In', exact: true }).click();
     await capture(page, '16-lab-microclimate-check-in', width, page.getByRole('dialog').waitFor());
     await page.keyboard.press('Escape');
