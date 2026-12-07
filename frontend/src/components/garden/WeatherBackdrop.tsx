@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, type CSSProperties } from 'react';
 import type { WeatherAtmosphereTheme } from '../../lib/weatherService';
 
 /**
@@ -13,19 +13,22 @@ import type { WeatherAtmosphereTheme } from '../../lib/weatherService';
 export function WeatherBackdrop({
   theme,
   parallaxOffset = { x: 0, y: 0 },
+  throughWindow = false,
 }: {
   theme: WeatherAtmosphereTheme;
   parallaxOffset?: { x: number; y: number };
+  throughWindow?: boolean;
 }) {
   const uid = useId().replace(/:/g, '');
-  const [pulseCount, setPulseCount] = useState(0);
 
   const px = parallaxOffset.x;
   const py = parallaxOffset.y;
 
   const skyStyle = {
     background: `linear-gradient(180deg, ${theme.skyTop} 0%, ${theme.skyMid} 54%, ${theme.skyHorizon} 100%)`,
-  };
+    '--weather-light': theme.keyColor,
+  } as CSSProperties;
+  const windowRain = throughWindow && (theme.particles === 'rain' || theme.particles === 'storm-rain');
 
   return (
     <div
@@ -34,8 +37,13 @@ export function WeatherBackdrop({
       aria-hidden="true"
       data-atmosphere={theme.id}
       data-landscape={theme.landscape}
-      onClick={() => setPulseCount((c) => c + 1)}
     >
+      {!throughWindow && (
+        <svg className="weather-glass-ribs" viewBox="0 0 1000 520" preserveAspectRatio="none" fill="none">
+          <path d="M0 155 500 -45l500 200M0 221 500 23l500 198M185 520V99m630 421V99M0 429h185m630 0h185" />
+        </svg>
+      )}
+      <div className="weather-ambient-light" />
       {/* 1. SPECIAL ATMOSPHERIC PHENOMENA */}
       {theme.specialEffect === 'starlight' && (
         <svg className="weather-phenomenon-svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMin slice">
@@ -182,7 +190,6 @@ export function WeatherBackdrop({
 
       {/* 5. ARTISTIC BIOME LANDSCAPE ARCHETYPE SVG (WITH PARALLAX LAYERS) */}
       <svg
-        key={pulseCount > 0 ? 'interactive' : 'base'}
         className="weather-landscape"
         viewBox="0 0 1200 420"
         preserveAspectRatio="xMidYMax slice"
@@ -401,6 +408,11 @@ export function WeatherBackdrop({
           opacity="0.32"
         />
       </svg>
+      {windowRain && (
+        <svg className="weather-window-rain" viewBox="0 0 200 240" preserveAspectRatio="none" fill="none">
+          <path d="M23 17v37m46-26v23m36-43v54m38-34v28m35-46v42M39 97v46m51-41v34m70-44v53M19 172v39m50-53v48m49-23v33m58-40v52" />
+        </svg>
+      )}
     </div>
   );
 }

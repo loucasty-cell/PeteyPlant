@@ -250,22 +250,6 @@
   background: linear-gradient(180deg, rgba(16, 28, 22, 0.34) 0%, rgba(16, 28, 22, 0) 100%);
 }
 
-.weather-stars {
-  position: absolute;
-  inset: 0 0 auto 0;
-  width: 100%;
-  height: 62%;
-}
-
-.weather-star {
-  animation: weather-twinkle 4.5s ease-in-out infinite;
-}
-
-@keyframes weather-twinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.95; }
-}
-
 .weather-sun {
   position: absolute;
   top: 10%;
@@ -308,26 +292,6 @@
   background: radial-gradient(circle at 40% 40%, #fff6d6 0%, #ffc06e 72%, #ef8752 100%);
 }
 
-.weather-sunbeams {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 400px;
-  height: 400px;
-  transform: translate(-50%, -50%) rotate(-18deg);
-  background: conic-gradient(
-    from 200deg,
-    transparent 0deg,
-    rgba(255, 248, 214, 0.12) 14deg,
-    transparent 30deg,
-    rgba(255, 248, 214, 0.09) 48deg,
-    transparent 68deg,
-    rgba(255, 248, 214, 0.07) 88deg,
-    transparent 110deg
-  );
-  opacity: 0.7;
-}
-
 .weather-moon {
   position: absolute;
   top: 11%;
@@ -362,9 +326,8 @@
 .weather-clouds-storm { color: rgba(45, 62, 82, 0.78); }
 
 .weather-cloud { position: absolute; will-change: transform; }
-.weather-cloud.cloud-a { top: 10%; left: -8%; width: clamp(160px, 34vw, 300px); opacity: 0.85; animation: weather-drift 42s linear infinite; }
-.weather-cloud.cloud-b { top: 24%; right: -10%; width: clamp(140px, 28vw, 250px); opacity: 0.68; animation: weather-drift-reverse 54s linear infinite; }
-.weather-cloud.cloud-c { top: 16%; left: 28%; width: clamp(190px, 40vw, 340px); opacity: 0.62; animation: weather-drift 64s linear infinite; }
+.weather-cloud.cloud-a { top: 10%; left: -8%; width: clamp(160px, 34vw, 300px); opacity: 0.85; animation: weather-drift 42s ease-in-out infinite; }
+.weather-cloud.cloud-b { top: 24%; right: -10%; width: clamp(140px, 28vw, 250px); opacity: 0.68; animation: weather-drift-reverse 54s ease-in-out infinite; }
 
 @keyframes weather-drift {
   0% { transform: translateX(-12%); }
@@ -389,19 +352,6 @@
 .weather-mist-1 { bottom: 26%; }
 .weather-mist-2 { bottom: 4%; opacity: 0.72; animation-duration: 48s; animation-direction: reverse; }
 
-.weather-storm-flash {
-  position: absolute;
-  inset: 0;
-  background: rgba(226, 240, 255, 0.22);
-  opacity: 0;
-  animation: storm-flash 9s infinite;
-}
-@keyframes storm-flash {
-  0%, 88%, 92%, 95%, 100% { opacity: 0; }
-  89% { opacity: 0.52; }
-  93% { opacity: 0.26; }
-}
-
 .weather-phenomenon-svg {
   position: absolute;
   inset: 0 0 auto 0;
@@ -423,6 +373,56 @@
     transform: translateY(-6px) scaleY(1.05);
     opacity: 1;
   }
+}
+
+.weather-glass-ribs,
+.weather-window-rain {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.weather-glass-ribs {
+  stroke: var(--weather-light);
+  stroke-width: 2;
+  opacity: 0.23;
+}
+
+.weather-ambient-light {
+  position: absolute;
+  inset: -8%;
+  background: radial-gradient(ellipse at 32% 8%,
+    color-mix(in srgb, var(--weather-light) 47%, transparent), transparent 63%);
+  opacity: 0.55;
+  animation: greenhouse-light 16s ease-in-out infinite alternate;
+}
+
+@keyframes greenhouse-light {
+  from { transform: translateX(-5%); opacity: 0.38; }
+  to { transform: translate(8%, 5%); opacity: 0.69; }
+}
+
+.weather-window-rain {
+  stroke: var(--petey-white);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  opacity: 0.32;
+  animation: rain-across-glass 3.8s ease-in infinite;
+}
+
+@keyframes rain-across-glass {
+  0% { transform: translateY(-7%); opacity: 0; }
+  24% { opacity: 0.44; }
+  82% { opacity: 0.3; }
+  100% { transform: translateY(13%); opacity: 0; }
+}
+
+.companion-stage[data-scene-motion='paused'] :is(
+  .weather-ambient-light, .weather-window-rain, .weather-cloud,
+  .weather-mist, .weather-aurora-svg, .monstera-room-curtain
+) {
+  animation-play-state: paused;
 }
 
 .weather-landscape {
@@ -4128,10 +4128,10 @@
   .lv-footer-chip {
     transition: none;
   }
-  .weather-star,
+  .weather-ambient-light,
+  .weather-window-rain,
   .weather-cloud,
   .weather-mist,
-  .weather-storm-flash,
   .weather-aurora-svg,
   .lv-status-pill[data-tone='ready'],
   .lv-status-pill[data-tone='ready']::after,

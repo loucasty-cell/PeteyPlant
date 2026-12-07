@@ -6,6 +6,7 @@
   --room-shadow: #b6aa8b;
   --room-timber: #905b40;
   --room-honey: #ebc66d;
+  --room-window-light: 0.52;
   --shelf-height: 20.5%;
   background: var(--room-wall);
   color: var(--room-ink);
@@ -13,14 +14,17 @@
 
 .hs-home-workspace .companion-stage.monstera-room[data-period='golden'] {
   --room-wall: #ead4ad;
+  --room-window-light: 0.62;
 }
 .hs-home-workspace .companion-stage.monstera-room[data-period='night'] {
   --room-wall: #c1c7da;
   --room-shadow: #8b92ac;
+  --room-window-light: 0.16;
 }
 .hs-home-workspace .companion-stage.monstera-room[data-period='evening'] {
   --room-wall: #ddd5e8;
   --room-shadow: #aca0b6;
+  --room-window-light: 0.26;
 }
 
 .monstera-room-scenery {
@@ -31,6 +35,25 @@
     linear-gradient(145deg, #fffdf559, transparent 60%),
     repeating-linear-gradient(90deg, transparent 0 55px, #23382b0b 56px 57px);
   pointer-events: none;
+}
+
+.monstera-room-scenery::before {
+  content: '';
+  position: absolute;
+  inset: 11% 8% 18% 4%;
+  background: linear-gradient(141deg, transparent 32%, var(--room-paper) 57%, transparent 80%);
+  clip-path: polygon(55% 6%, 91% 18%, 70% 90%, 7% 75%);
+  opacity: var(--room-window-light);
+  animation: room-daylight 18s ease-in-out infinite alternate;
+}
+
+@keyframes room-daylight {
+  from { transform: translateX(-3%); opacity: calc(var(--room-window-light) * 0.58); }
+  to { transform: translateX(3%); opacity: var(--room-window-light); }
+}
+
+.monstera-room[data-scene-motion='paused'] .monstera-room-scenery::before {
+  animation-play-state: paused;
 }
 
 .monstera-room-window,
@@ -101,7 +124,6 @@
 .monstera-room .stage-canvas-wrap { inset: 1% 0 7%; }
 .monstera-room .stage-fallback-card { transform: translateY(9%); }
 .monstera-room .lv-stage-speech-wrap { bottom: 12%; }
-.monstera-room .lv-speech-biome-tag { display: none; }
 .monstera-room .stage-toast {
   max-width: calc(100% - var(--petey-space-6));
   text-align: center;
@@ -288,7 +310,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .monstera-room-curtain { animation: none; }
+  .monstera-room-curtain,
+  .monstera-room-scenery::before { animation: none; }
   .monstera-room *,
   .monstera-room *::before,
   .monstera-room *::after { transition: none; }

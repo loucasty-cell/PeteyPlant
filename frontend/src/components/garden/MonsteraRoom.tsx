@@ -50,7 +50,7 @@ export function MonsteraRoom({ name, period, theme, lampOn, controlsOpen, weathe
     <>
       <div className="monstera-room-scenery" aria-hidden="true">
         <div className="monstera-room-window">
-          <WeatherBackdrop theme={theme} />
+          <WeatherBackdrop theme={theme} throughWindow />
           <div className="monstera-room-window-cross" />
           <div className="monstera-room-curtain" />
         </div>

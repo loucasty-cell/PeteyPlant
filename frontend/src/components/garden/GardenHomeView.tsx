@@ -8,6 +8,8 @@ import {
   ChevronDown,
   Hand,
   MapPin,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   ShoppingBasket,
@@ -28,6 +30,7 @@ import { MonsteraRoom, useRoomPeriod, type PotTurn } from './MonsteraRoom';
 import { HomeCareSurface } from './HomeCareSurface';
 import { ATMOSPHERE_LIST, STATUS_LABELS, WeatherIcon } from './gardenShellShared';
 import type { useGardenWorkspace } from './useGardenWorkspace';
+import { useSceneVisibility } from './useSceneVisibility';
 
 const InteractivePlantStage = lazy(() =>
   import('./InteractivePlantStage').then((module) => ({ default: module.InteractivePlantStage })),
@@ -35,6 +38,9 @@ const InteractivePlantStage = lazy(() =>
 
 export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspace> }) {
   const weatherTrigger = useRef<HTMLButtonElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
+  const stageVisible = useSceneVisibility(stageRef);
+  const stillScene = ws.reduced || ws.scenePaused;
 
   const weatherPopover = useRef<HTMLDivElement>(null);
   const lastWeatherTrigger = useRef<HTMLButtonElement>(null);
@@ -61,7 +67,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   }, [ws.weatherMenuOpen]);
 
   function moveRoom(event: PointerEvent<HTMLElement>) {
-    if (ws.reduced || event.pointerType === 'touch') return;
+    if (stillScene || event.pointerType === 'touch') return;
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
@@ -172,6 +178,14 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
         </div>
 
         <div className="hs-toolbar-right">
+          {!ws.reduced && (
+            <button type="button" className="petey-instrument inline-grid place-items-center p-0"
+              aria-label="Pause scene motion" aria-pressed={ws.scenePaused}
+              title={ws.scenePaused ? 'Resume scene motion' : 'Pause scene motion'}
+              onClick={() => ws.setScenePaused(!ws.scenePaused)}>
+              {ws.scenePaused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          )}
           <button
             type="button"
             className="hs-toolbar-pill"
@@ -222,7 +236,9 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
 
       <div className="companion-shell">
         <section
+          ref={stageRef}
           className={`companion-stage${roomPlant ? ' monstera-room' : hasCompanionNote ? ' companion-stage-with-note' : ''}`}
+          data-scene-motion={stillScene || !stageVisible ? 'paused' : 'playing'}
           data-period={roomPlant ? period : undefined}
           data-lamp={roomPlant && lampOn ? 'on' : undefined}
           aria-label="Interactive plant companion stage"
@@ -261,7 +277,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
               onJournal={() => ws.openPlantProfile(roomPlant.id, true)}
             />
           ) : (
-            <motion.div className="lv-stage-weather" style={{ y: ws.reduced ? 0 : backdropY }} aria-hidden="true">
+            <motion.div className="lv-stage-weather" style={{ y: stillScene ? 0 : backdropY }} aria-hidden="true">
               <WeatherBackdrop theme={ws.weatherTheme} parallaxOffset={ws.stageParallax} />
             </motion.div>
           )}
@@ -283,7 +299,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 windKmh={ws.weather.windKmh ?? 0}
                 playCount={ws.playCount}
                 reactionKind={ws.reactionKind}
-                reduced={ws.reduced}
+                reduced={stillScene}
                 disable3D={ws.disable3D}
                 statusAccessibleLabel={ws.activeIntel?.primaryCondition.staticFallbackLabel}
                 onPet={greetCompanion}

@@ -14,6 +14,7 @@ import {
 import { loadSpeciesGltf, type LoadedGltfAsset } from '../../lib/three/assetLoader';
 import { BotanicalThumbnail } from '../../lib/three/BotanicalThumbnails';
 import type { PosturePreset } from '../../lib/care/conditionRegistry';
+import { useSceneVisibility } from './useSceneVisibility';
 
 type StageReaction = 'pet' | 'water' | 'observation';
 
@@ -716,10 +717,7 @@ export function InteractivePlantStage({
   const [webglReady, setWebglReady] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [failedPreview, setFailedPreview] = useState<string | null>(null);
-  const [inViewport, setInViewport] = useState(true);
-  const [tabVisible, setTabVisible] = useState(
-    () => (typeof document === 'undefined' ? true : !document.hidden),
-  );
+  const visible = useSceneVisibility(containerRef);
 
   const { entry } = useMemo(() => resolveSpeciesAsset(speciesId), [speciesId]);
 
@@ -727,26 +725,7 @@ export function InteractivePlantStage({
     setWebglReady(typeof WebGL2RenderingContext !== 'undefined');
   }, []);
 
-  // Pause rendering when scrolled off-screen
-  useEffect(() => {
-    const node = containerRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entryObs]) => setInViewport(entryObs.isIntersecting),
-      { threshold: 0.05 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  // Pause rendering when browser tab is hidden
-  useEffect(() => {
-    const onVisibility = () => setTabVisible(!document.hidden);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  const isRenderingActive = inViewport && tabVisible && !reduced && !contextLost;
+  const isRenderingActive = visible && !reduced && !contextLost;
 
   const fallback = (
     <div

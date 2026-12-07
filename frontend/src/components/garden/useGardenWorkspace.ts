@@ -133,6 +133,7 @@ export function useGardenWorkspace() {
   const [waterUnit, setWaterUnit] = useState<WaterVolumeUnit>(() => readWaterUnitPreference());
   const [technicalView, setTechnicalView] = useState(false);
   const [disable3D, setDisable3D] = useState<boolean>(() => readDisable3D());
+  const [scenePaused, setScenePaused] = useState(false);
 
   const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<Record<string, string>>(() =>
     readAcknowledgedAlerts(),
@@ -752,6 +753,8 @@ export function useGardenWorkspace() {
     setTechnicalView,
     disable3D,
     handleToggleDisable3D,
+    scenePaused,
+    setScenePaused,
     activeAlerts,
     ackedAlerts,
     careGroups,
