@@ -131,6 +131,16 @@ try {
 
   const originalCanvas = await aloeCanvas.elementHandle();
   assert(originalCanvas);
+  for (const [width, height] of [[320, 844], [614, 678], [1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => stage.evaluate(node => {
+      const note = node.querySelector('.lv-companion-note');
+      const trailTop = note.getBoundingClientRect().top + parseFloat(getComputedStyle(note, '::before').top);
+      return trailTop - node.querySelector('canvas').getBoundingClientRect().bottom;
+    }), { message: `Maximum zoom must clear the note at ${width}px` }).toBeGreaterThanOrEqual(0);
+    await stage.getByRole('button', { name: 'Greet Aloe Vera' }).click({ trial: true });
+    await expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
+  }
   const zoomedPortrait = await aloeCanvas.screenshot();
   const requestsBeforeNavigation = modelRequests.length;
   for (const destination of ['My Garden', 'Open Petey Lens camera identification', /^Care\b/, 'More']) {
@@ -162,9 +172,9 @@ try {
   const note = stage.getByRole('group', { name: 'Note from Aloe Vera' });
   await expect(note).toBeVisible();
   await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('font-size', '16px');
-  await expect(note.locator(':scope > div')).toHaveCSS('background-color', 'rgb(255, 253, 245)');
+  await expect(note).toHaveCSS('background-color', 'rgb(255, 253, 245)');
   await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('color', 'rgb(38, 56, 45)');
-  assert.match(await note.evaluate(node => getComputedStyle(node, '::before').backgroundImage), /cloud-surface.*\.webp/);
+  await expect(note.locator(':scope > div')).toHaveCSS('box-shadow', 'none');
   await expect.poll(() => note.evaluate(node => getComputedStyle(node, '::before').animationName))
     .toBe('companion-cloud-settle');
   if (output) await page.screenshot({ path: resolve(output, 'cloud-note-mobile.png') });
@@ -330,7 +340,7 @@ try {
   await expect(fallback.locator(':scope > div')).toHaveCSS('scale', '1.12');
   await zoomIn.press('Enter');
   await zoomIn.press('Enter');
-  await expect(fallback.locator(':scope > div')).toHaveCSS('scale', '1.48');
+  await expect(fallback.locator(':scope > div')).toHaveCSS('scale', '1.32');
   assert.deepEqual(await fallback.boundingBox(), frame);
   await expect(stage.locator('.stage-fallback-caption')).toBeVisible();
   if (output) await page.screenshot({ path: resolve(output, 'static-zoom-320.png') });

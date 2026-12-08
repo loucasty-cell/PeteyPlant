@@ -56,7 +56,7 @@
   65% { transform: rotate(2deg); }
 }
 
-.hs-home-workspace :is(.lv-care-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card),
+.hs-home-workspace :is(.lv-care-card, .living-care-records, .monstera-room-quote, .stage-fallback-card),
 .hs-home-workspace .lv-care-surface .lv-desktop-history-card {
   --cloud-paper: #fffdf5;
   --cloud-base: #dce7ed;
@@ -70,15 +70,15 @@
   box-shadow: none;
 }
 
-.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card)::before,
-.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card)::after {
+.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .monstera-room-quote, .stage-fallback-card)::before,
+.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .monstera-room-quote, .stage-fallback-card)::after {
   content: '';
   position: absolute;
   z-index: -1;
   pointer-events: none;
 }
 
-.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card)::before {
+.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .monstera-room-quote, .stage-fallback-card)::before {
   inset: calc(-1 * var(--cloud-rise)) -0.45rem auto;
   aspect-ratio: 2.8;
   background: var(--cloud-art) center / 100% 100% no-repeat;
@@ -86,7 +86,7 @@
   filter: drop-shadow(0 0.44rem 0.65rem rgb(16 36 45 / 24%));
 }
 
-.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card)::after {
+.hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .monstera-room-quote, .stage-fallback-card)::after {
   inset: auto -0.45rem -0.65rem;
   aspect-ratio: 2.8;
   background: var(--cloud-art) center / 100% 100% no-repeat;
@@ -99,10 +99,16 @@
 }
 
 .hs-home-workspace .lv-companion-note {
-  --cloud-rise: 2.5rem;
-  background: transparent;
-  margin-block-start: 2.625rem;
-  padding: 0.9rem var(--petey-space-4) 1rem;
+  --note-paper: #fffdf5;
+  --note-edge: var(--control-outline);
+  --cloud-rise: 1.35rem;
+  margin-block-start: calc(var(--cloud-rise) + 0.65rem);
+  align-items: center;
+  padding: 1rem 1.125rem;
+  background: var(--note-paper);
+  border: 1px solid var(--note-edge);
+  border-radius: 1.55rem 1.85rem 1.55rem 1.15rem;
+  box-shadow: 0 3px 0 var(--note-edge);
 }
 
 .petey-shell .hs-home-workspace .companion-dock {
@@ -110,28 +116,30 @@
 }
 
 .hs-home-workspace .lv-companion-note::before {
-  inset: calc(-1 * var(--cloud-rise)) -0.95rem -0.75rem;
-  aspect-ratio: auto;
-  mask-image: none;
-  animation: companion-cloud-settle 860ms var(--petey-ease-out) both;
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: calc(-1 * var(--cloud-rise));
+  left: 46%;
+  width: 0.42rem;
+  height: 0.33rem;
+  border-radius: 50%;
+  background: var(--note-paper);
+  box-shadow: -0.55rem 0.53rem 0 0.12rem var(--note-paper);
+  animation: companion-cloud-settle 420ms var(--petey-ease-out) both;
 }
 
-.hs-home-workspace .lv-companion-note::after {
-  inset: 0.55rem 0.5rem 0.1rem;
-  aspect-ratio: auto;
-  border-radius: inherit;
-  mask-image: none;
-  background: radial-gradient(ellipse at 49% 54%, rgb(255 253 245 / 94%) 45%, rgb(255 253 245 / 76%) 70%, transparent 100%);
+.hs-home-workspace .lv-companion-note .petey-instrument {
+  align-self: center;
+  border-radius: 50%;
+  background-color: var(--control-primary);
 }
 
 .companion-stage[data-scene-motion='paused'] .lv-companion-note::before { animation: none; }
 
 .hs-home-workspace .lv-companion-note > div {
   min-inline-size: 0;
-  background-color: var(--cloud-paper);
-  border-radius: 0.6rem;
   color: var(--control-ink);
-  box-shadow: 0 0 0.65rem 0.35rem var(--cloud-paper);
 }
 
 .hs-home-workspace .lv-companion-note-copy {
@@ -146,7 +154,7 @@
     inset: calc(-1 * var(--cloud-rise)) auto auto 49%;
     inline-size: 1.4rem;
     aspect-ratio: 2;
-    background: var(--cloud-art) center / contain no-repeat;
+    background: url('./cloud-surface.webp') center / contain no-repeat;
     animation: companion-cloud-greeting 650ms ease-out both;
   }
 }
@@ -359,7 +367,7 @@
 }
 
 @media (forced-colors: active) {
-  .hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card)::before,
-  .hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .lv-companion-note, .monstera-room-quote, .stage-fallback-card)::after,
+  .hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .monstera-room-quote, .stage-fallback-card)::before,
+  .hs-home-workspace :is(.lv-care-card, .lv-desktop-history-card, .living-care-records, .monstera-room-quote, .stage-fallback-card)::after,
   .petey-shell .lv-care-decision .lv-footer-chip[data-shortcut='watered']::after { display: none; }
 }
