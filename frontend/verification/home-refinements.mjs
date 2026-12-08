@@ -56,9 +56,11 @@ try {
   const page = await context.newPage();
   const errors = [];
   const writes = [];
+  const modelRequests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     if (request.method() !== 'GET' && request.url().includes('/api/v1/garden/')) writes.push(request.url());
+    if (new URL(request.url()).pathname.endsWith('.glb')) modelRequests.push(request.url());
   });
   await page.goto(base);
   const stage = page.getByRole('region', { name: 'Interactive plant companion stage' });
@@ -81,6 +83,29 @@ try {
   await expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
   await expect(zoomIn).toBeFocused();
   if (output) await page.screenshot({ path: resolve(output, 'aloe-closeup-mobile.png') });
+
+  const navigation = page.getByRole('navigation', { name: 'Primary mobile navigation' });
+  const originalCanvas = await aloeCanvas.elementHandle();
+  assert(originalCanvas);
+  const zoomedPortrait = await aloeCanvas.screenshot();
+  const requestsBeforeNavigation = modelRequests.length;
+  for (const destination of ['My Garden', 'Open Petey Lens camera identification', /^Care\b/, 'More']) {
+    const tab = navigation.getByRole('button', { name: destination });
+    await tab.tap();
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(stage).toBeHidden();
+    assert.equal(await originalCanvas.evaluate(node => node.closest('[data-scene-motion]').dataset.sceneMotion), 'paused');
+    await navigation.getByRole('button', { name: 'Home', exact: true }).tap();
+    await expect(aloeCanvas).toBeVisible({ timeout: 30000 });
+    assert(await originalCanvas.evaluate(node => node.isConnected), 'Returning Home replaced the companion canvas');
+    await expect(stage.locator('canvas')).toHaveCount(1);
+    await expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
+    await expect.poll(async () => changedPixels(zoomedPortrait, await aloeCanvas.screenshot())).toBeLessThan(100);
+  }
+  assert.equal(modelRequests.length, requestsBeforeNavigation, 'Tab visits must not reload the selected GLB');
+  await originalCanvas.dispose();
+  await zoomIn.focus();
+
   await page.keyboard.press('Tab');
   await expect(zoomOut).toBeFocused();
   await page.keyboard.press('Enter');
@@ -89,6 +114,11 @@ try {
   await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const note = stage.getByRole('group', { name: 'Note from Aloe Vera' });
+  await expect(note).toBeVisible();
+  await expect.poll(() => note.evaluate(node => getComputedStyle(node, '::before').animationName))
+    .toBe('companion-cloud-settle');
+  if (output) await page.screenshot({ path: resolve(output, 'cloud-note-mobile.png') });
   const poses = new Set();
   await expect.poll(async () => {
     poses.add(await aloeCanvas.getAttribute('data-stage-expression'));
@@ -99,6 +129,7 @@ try {
   await expect(aloeCanvas).toHaveAttribute('data-stage-expression', 'neutral');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(aloeCanvas).toHaveAttribute('data-stage-expression', 'neutral');
+  assert.equal(await note.evaluate(node => getComputedStyle(node, '::before').animationName), 'none');
 
   for (const [name, id] of [['Milo', 'monstera'], ['Peacock', 'peacock-plant'], ['African violet', 'african-violet']]) {
     await page.locator('.lv-plant-switcher-btn').click();
@@ -124,19 +155,49 @@ try {
 
   await page.locator('.lv-plant-switcher-btn').click();
   await page.getByRole('group', { name: 'Switch active plant' }).getByRole('button', { name: /Aloe Vera/ }).click();
+  const releaseModel = Promise.withResolvers();
+  const slowModel = '**/peacock-plant-v1.glb';
+  await page.route(slowModel, async route => {
+    await releaseModel.promise;
+    await route.continue();
+  }, { times: 1 });
+  const lateResponse = page.waitForResponse(slowModel, { timeout: 30000 });
+  await page.locator('.lv-plant-switcher-btn').click();
+  await page.getByRole('group', { name: 'Switch active plant' }).getByRole('button', { name: /Peacock/ }).click();
+  try {
+    await expect(stage.getByRole('img', { name: /Peacock plant/i })).toBeVisible();
+    await expect(stage.locator('canvas')).toBeHidden();
+    await page.locator('.lv-plant-switcher-btn').click();
+    await page.getByRole('group', { name: 'Switch active plant' }).getByRole('button', { name: /Aloe Vera/ }).click();
+    await expect(aloeCanvas).toBeVisible({ timeout: 30000 });
+  } finally {
+    releaseModel.resolve();
+    const response = await lateResponse;
+    assert(response.ok(), 'The interrupted GLB should finish successfully');
+    assert.equal(await response.finished(), null);
+  }
+  await expect(stage.locator('canvas')).toHaveCount(1);
+  await expect(aloeCanvas).toBeVisible();
   assert.deepEqual(writes, []);
   const care = page.getByRole('region', { name: 'Plant care decision' });
   const watered = care.getByRole('button', { name: 'Already watered' });
+  await expect(watered.locator('.lv-watered-icon')).toBeVisible();
+  await expect(watered).toHaveCSS('background-image', /linear-gradient/);
   const symptoms = care.getByRole('button', { name: 'Symptom check' });
   const nav = page.getByRole('navigation', { name: 'Primary mobile navigation' });
   const home = nav.getByRole('button', { name: 'Home', exact: true });
   await expect(home).toHaveAttribute('aria-current', 'page');
   for (const width of [320, 390, 614]) {
-    await page.setViewportSize({ width, height: 844 });
+    await page.setViewportSize({ width, height: width === 614 ? 678 : 844 });
     await expect(watered).toHaveCSS('font-size', '15px');
     await expect(symptoms).toHaveCSS('background-image', /linear-gradient/);
     assert((await watered.boundingBox()).height >= 44);
     assert((await symptoms.boundingBox()).height >= 44);
+    if (output && width === 614) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.screenshot({ path: resolve(output, 'cloud-note-614.png') });
+      await care.locator('.lv-care-decision').screenshot({ path: resolve(output, 'watered-care-card.png') });
+    }
     await symptoms.scrollIntoViewIfNeeded();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     if (output && width !== 320) {
@@ -195,7 +256,7 @@ try {
   if (output) await page.screenshot({ path: resolve(output, 'static-zoom-320.png') });
   await expect(stage.locator('canvas')).toHaveCount(0);
   assert.deepEqual(errors, []);
-  console.log('Plant zoom, six automatic expressions, four authored rigs, procedural and static fallbacks, care persistence and selected navigation passed.');
+  console.log('Home tab continuity, interrupted model load, cloud note, watered button, expressions, fallbacks, and care persistence passed.');
 } finally {
   await browser.close();
 }

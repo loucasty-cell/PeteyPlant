@@ -316,9 +316,10 @@ function AuthoredCompanion({
 }
 
 function SpeciesCompanionNode({
-  entry, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting, animateExpression, holdIdleExpression,
+  entry, asset, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting, animateExpression, holdIdleExpression,
 }: {
   entry: SpeciesAssetManifestEntry;
+  asset: LoadedGltfAsset | null;
   mood: PalMood;
   animationState: CompanionAnimationId;
   posturePreset?: PosturePreset;
@@ -351,28 +352,8 @@ function SpeciesCompanionNode({
     return () => { delete gl.domElement.dataset.stageExpression; };
   }, [animateExpression, face, gl]);
 
-  const [loadedGltf, setLoadedGltf] = useState<LoadedGltfAsset | null>(null);
-  const { modelUrl, authoredClips } = entry;
-  useEffect(() => {
-    if (!modelUrl || !authoredClips) return;
-    let active = true;
-    let lease: LoadedGltfAsset | null = null;
-    void loadSpeciesGltf(modelUrl).then((asset) => {
-      if (!active || !asset?.animations.some(clip => clip.name === authoredClips.idle)) {
-        asset?.release();
-        return;
-      }
-      lease = asset;
-      setLoadedGltf(asset);
-    });
-    return () => {
-      active = false;
-      lease?.release();
-    };
-  }, [modelUrl, authoredClips]);
-
-  if (loadedGltf && authoredClips) {
-    return <AuthoredCompanion asset={loadedGltf} entry={entry} clips={authoredClips} mood={mood}
+  if (asset && entry.authoredClips) {
+    return <AuthoredCompanion asset={asset} entry={entry} clips={entry.authoredClips} mood={mood}
       animationState={animationState} posturePreset={posturePreset} playCount={playCount} reactionKind={reactionKind}
       reduced={reduced} castShadow={castShadow} onPet={onPet} inRoom={inRoom} resting={resting}
       expressionEnabled={animateExpression} face={face} />;
@@ -743,6 +724,7 @@ export interface InteractivePlantStageProps {
   playCount: number;
   reactionKind: StageReaction;
   reduced: boolean;
+  suspended?: boolean;
   onPet?: () => void;
   /** Optional command counter for keyboard/button rotation & reset-view accessibility */
   orbitCommand?: { seq: number; action: 'left' | 'right' | 'reset' };
@@ -769,6 +751,7 @@ export function InteractivePlantStage({
   playCount,
   reactionKind,
   reduced,
+  suspended = false,
   onPet,
   orbitCommand = { seq: 0, action: 'reset' },
   showAtmosphere = true,
@@ -787,6 +770,31 @@ export function InteractivePlantStage({
   const visible = useSceneVisibility(containerRef);
 
   const { entry } = useMemo(() => resolveSpeciesAsset(speciesId), [speciesId]);
+  const [resolvedModel, setResolvedModel] = useState<{ entry: SpeciesAssetManifestEntry; asset: LoadedGltfAsset | null } | null>(null);
+  const canRender3D = webglReady && !disable3D;
+  const modelPending = canRender3D && Boolean(entry.modelUrl && entry.authoredClips) && resolvedModel?.entry !== entry;
+  const asset = resolvedModel?.entry === entry ? resolvedModel.asset : null;
+
+  useEffect(() => {
+    const { modelUrl, authoredClips } = entry;
+    setResolvedModel(null);
+    if (!canRender3D || !modelUrl || !authoredClips) return;
+    let active = true;
+    let lease: LoadedGltfAsset | null = null;
+    void loadSpeciesGltf(modelUrl).then(result => {
+      if (!active || !result?.animations.some(clip => clip.name === authoredClips.idle)) {
+        result?.release();
+        if (active) setResolvedModel({ entry, asset: null });
+        return;
+      }
+      lease = result;
+      setResolvedModel({ entry, asset: result });
+    });
+    return () => {
+      active = false;
+      lease?.release();
+    };
+  }, [canRender3D, entry]);
 
   useEffect(() => {
     setWebglReady(typeof WebGL2RenderingContext !== 'undefined');
@@ -814,14 +822,14 @@ export function InteractivePlantStage({
     </div>
   );
 
-  if (disable3D || !webglReady) return <div ref={containerRef} className="stage-canvas-wrap">{fallback}</div>;
+  if (!canRender3D) return <div ref={containerRef} className="stage-canvas-wrap">{fallback}</div>;
 
   return (
     <div ref={containerRef} className="stage-canvas-wrap">
       <StageErrorGuard fallback={fallback}>
         <Canvas
-          style={contextLost ? { visibility: 'hidden' } : undefined}
-          frameloop={isRenderingActive ? 'always' : 'demand'}
+          style={contextLost || modelPending ? { visibility: 'hidden' } : undefined}
+          frameloop={suspended ? 'never' : isRenderingActive ? 'always' : 'demand'}
           shadows={!isSoftwareGl}
           dpr={isSoftwareGl ? 1 : [1, 2]}
           camera={{ position: entry.cameraPreset.position, fov: entry.cameraPreset.fov }}
@@ -871,9 +879,10 @@ export function InteractivePlantStage({
           <group position={[0, 0.28, 0]}>
             {roomLamp && <pointLight position={[2.5, 1.4, 3]} color="#ffda95" intensity={9} distance={8} />}
             <BotanicalPedestal theme={theme} castShadow={!isSoftwareGl} />
-            <SpeciesCompanionNode
+            {!modelPending && <SpeciesCompanionNode
               key={entry.assetId}
               entry={entry}
+              asset={asset}
               mood={mood}
               animationState={animationState}
               posturePreset={posturePreset}
@@ -887,7 +896,7 @@ export function InteractivePlantStage({
               resting={resting}
               animateExpression={animateExpression}
               holdIdleExpression={holdIdleExpression}
-            />
+            />}
             <WateringBurst trigger={playCount} kind={reactionKind} reduced={reduced} />
           </group>
 
@@ -898,7 +907,7 @@ export function InteractivePlantStage({
           <StageCameraControls preset={entry.cameraPreset} orbitCommand={orbitCommand} reduced={reduced || !visible} zoom={zoom} />
         </Canvas>
       </StageErrorGuard>
-      {contextLost && fallback}
+      {(contextLost || modelPending) && fallback}
     </div>
   );
 }

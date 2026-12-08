@@ -46,6 +46,18 @@ import type {
 
 const SHORT_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
+function WateredIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="lv-watered-icon"
+      fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 10V8a3.5 3.5 0 0 1 7 0v2" />
+      <path d="M5 10h11v4.5L21 11l1 1.5-6 6H8a3 3 0 0 1-3-3z" fill="var(--lv-can-enamel)" />
+      <path d="M5 12H3a1.7 1.7 0 0 0 0 3.4h2M8 13v2" />
+      <path d="M20.5 5.5 22 4m-3.5 4 .9-1.1" />
+    </svg>
+  );
+}
+
 export interface HomeCareSurfaceProps {
   plant: CarePresentationPlant;
   fieldNote: boolean;
@@ -464,7 +476,7 @@ export function HomeCareSurface({
               {plant.status === 'check' && !isWateringBlocked && (
                 <button type="button" className="lv-footer-chip" data-shortcut="watered" disabled={busy}
                   onClick={() => onRecordCare(plant, 'watered')}>
-                  <Droplets aria-hidden="true" /> Already watered
+                  <WateredIcon /> Already watered
                 </button>
               )}
               {plant.status === 'ready' && !isWateringBlocked && (
@@ -485,7 +497,7 @@ export function HomeCareSurface({
               disabled={busy}
               onClick={() => onRecordCare(plant, 'watered')}
             >
-              <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
+              <WateredIcon />
               <span>Already watered</span>
             </button>
           )}

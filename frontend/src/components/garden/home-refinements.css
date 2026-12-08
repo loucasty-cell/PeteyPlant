@@ -56,6 +56,37 @@
   65% { transform: rotate(2deg); }
 }
 
+.companion-stage .lv-companion-note {
+  --cloud-paper: #fffdf5;
+  isolation: isolate;
+  background: linear-gradient(175deg, var(--cloud-paper) 34%, #e9f2ee 100%);
+  border-color: #c4d4cd;
+  border-radius: 1.625rem 1.375rem 1.625rem 1.125rem;
+  box-shadow: 0 3px 0 #16362d38, 0 9px 20px #10292324;
+}
+
+.lv-companion-note::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.25rem auto auto var(--petey-space-4);
+  inline-size: 8rem;
+  block-size: 2rem;
+  background:
+    radial-gradient(ellipse closest-side, var(--cloud-paper) 97%, transparent) left bottom / 41% 82% no-repeat,
+    radial-gradient(ellipse closest-side, var(--cloud-paper) 97%, transparent) center top / 52% 100% no-repeat,
+    radial-gradient(ellipse closest-side, var(--cloud-paper) 97%, transparent) right bottom / 42% 78% no-repeat;
+  pointer-events: none;
+  animation: companion-cloud-settle 720ms var(--petey-ease-out) both;
+}
+
+.companion-stage[data-scene-motion='paused'] .lv-companion-note::before { animation-play-state: paused; }
+
+@keyframes companion-cloud-settle {
+  from { translate: 0 0.35rem; }
+  to { translate: 0; }
+}
+
 .lv-care-surface .lv-care-decision {
   --care-paper: #fafaf0;
   --care-line: #c6d0bc;
@@ -135,11 +166,18 @@
 }
 
 .petey-shell .lv-care-decision .lv-footer-chip[data-shortcut='watered']:not(:disabled) {
-  --fill: #e3eef2;
-  --hover-fill: #d7e8ee;
-  --outline: #64818b;
-  --edge: #4d6670;
-  color: #254853;
+  --fill: #d7ebef;
+  --hover-fill: #e6f4f5;
+  --outline: #5e8290;
+  --edge: #3d6574;
+  color: #173d49;
+  background-image: linear-gradient(152deg, #f4faf9 5%, transparent 50%, #aad0dd);
+}
+
+.petey-shell .lv-care-decision .lv-footer-chip[data-shortcut='watered'] .lv-watered-icon {
+  --lv-can-enamel: #f2fbf8;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
 }
 
 .petey-shell .lv-care-decision .lv-footer-chip[data-shortcut='symptom'] {
@@ -221,6 +259,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lv-companion-note::before { animation: none; }
   .petey-nav-symbol { transition: none; }
   .petey-nav-tab:active .petey-nav-symbol { translate: none; }
 }

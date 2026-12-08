@@ -1779,6 +1779,8 @@
    compact mobile stage (236–300px) so primary decision fits above the fold.
    ========================================================================== */
 
+.hs-home-workspace[hidden] { display: none; }
+
 .hs-home-workspace {
   display: flex;
   flex-direction: column;
@@ -3645,12 +3647,12 @@
     display: none;
   }
 
-  .petey-shell:has(.hs-home-workspace) {
+  .petey-shell:has(.is-home-view) {
     height: 100dvh;
     overflow: hidden;
   }
 
-  .petey-shell:has(.hs-home-workspace) .petey-frame {
+  .petey-shell:has(.is-home-view) .petey-frame {
     flex: 1 1 0;
     min-height: 0;
     overflow: hidden;
@@ -3671,7 +3673,7 @@
     z-index: 30;
   }
 
-  .petey-shell:has(.hs-home-workspace) .petey-sidebar {
+  .petey-shell:has(.is-home-view) .petey-sidebar {
     height: 100%;
     position: relative;
   }

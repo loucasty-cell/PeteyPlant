@@ -188,6 +188,10 @@ export function useGardenWorkspace() {
 
   const setView = useCallback((next: PrimaryView) => {
     deepLinkHandled.current = true;
+    if (next !== 'home') {
+      setSwitcherOpen(false);
+      setWeatherMenuOpen(false);
+    }
     setCurrentView(next);
   }, []);
 

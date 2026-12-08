@@ -367,3 +367,13 @@ Chromium's ambient and companion-motion journeys passed against production Vite 
 The final Home browser run passed at 320, 390, 614 and 1440 px. It measured a rendered zoom change, observed all six automatic poses on Aloe, switched among four authored companions with one canvas, forced both renderer fallbacks, verified navigation selection and checked that FastAPI persisted exactly one watering event. The existing Monstera room and Watering Guide journey passed at 320, 375 and 1440 px.
 
 The full Chromium Garden journey also passed on the final production preview. It exercised offline recovery, a saved wet observation after closing Checkup, a surface-only dryness hold, one watering event after replay, overlapping same-pot writes, a failed refresh retry and a committed save whose reply was lost.
+
+## December 8 · Companion continuity and Home details
+
+The browser regression reproduced the canvas being replaced on Garden → Home at `5d32272`. Home now keeps its canvas and camera state across workspace tabs and suspends frame work while hidden. The stage shows the selected plant's portrait while its authored model loads and ignores a result for an earlier selection. Plant Lab still takes over the workspace and releases Home's canvas.
+
+The companion note uses an ivory cloud silhouette with a short decorative settle. Reduced motion leaves the silhouette in place. The Already watered action uses an original illustrated watering can and a deeper blue gradient. The label continues to describe a past action.
+
+`npm test` passed 25 tests, `npm run verify:contrast` passed 42 pairs, and the production build and code audit passed. The Home browser check retained the same canvas and rendered zoom through four tab round trips with zero GLB refetches. It also held a Peacock Plant download, selected Aloe, and confirmed the late Peacock response never replaced Aloe. The Lens journey passed its real triage and camera fixture. The local GitHub Actions review found one workflow and zero AI action steps.
+
+The full Garden browser journey passed against the disposable SQLite service, including offline recovery, stale reads, replayed watering and a committed checkup with a lost reply. The 614 × 678 fixture captures the cloud note and the raised watering shortcut. Hosted CI and physical-device performance remain open.

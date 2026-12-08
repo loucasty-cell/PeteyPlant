@@ -39,6 +39,7 @@ const InteractivePlantStage = lazy(() =>
 );
 
 export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspace> }) {
+  const isHome = ws.view === 'home';
   const weatherTrigger = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLElement>(null);
   const stageVisible = useSceneVisibility(stageRef);
@@ -51,6 +52,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   const [potTurn, setPotTurn] = useState<PotTurn>({ seq: 0, action: 'reset' });
   const roomPlant = !ws.previewActive && ws.activePlant?.species_id === 'Monstera deliciosa' ? ws.activePlant : null;
   const companionPlant = ws.activePlant;
+  const waitingForGarden = !companionPlant && ws.connection === 'loading';
   const [zoom, setZoom] = useState(1);
   const companionMessage = ws.activeIntel?.companionSpeech.message;
   const hasCompanionNote = !roomPlant && Boolean(companionPlant && companionMessage);
@@ -67,8 +69,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   }, [companionPlant?.id]);
 
   useEffect(() => {
-    if (ws.weatherMenuOpen) weatherPopover.current?.focus();
-  }, [ws.weatherMenuOpen]);
+    if (isHome && ws.weatherMenuOpen) weatherPopover.current?.focus();
+  }, [isHome, ws.weatherMenuOpen]);
 
   function moveRoom(event: PointerEvent<HTMLElement>) {
     if (stillScene || event.pointerType === 'touch') return;
@@ -90,7 +92,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   }
 
   return (
-    <div className="hs-home-workspace" data-living-room={roomPlant ? "" : undefined}
+    <div className="hs-home-workspace" hidden={!isHome} data-living-room={roomPlant ? "" : undefined}
       data-companion-note={hasCompanionNote ? "" : undefined}>
       <header className="hs-toolbar" aria-label="Workspace toolbar">
         <motion.span className="hs-toolbar-scroll-edge" style={{ opacity: ws.reduced ? 0 : toolbarEdge }} aria-hidden="true" />
@@ -242,7 +244,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
         <section
           ref={stageRef}
           className={`companion-stage${roomPlant ? ' monstera-room' : hasCompanionNote ? ' companion-stage-with-note' : ''}`}
-          data-scene-motion={stillScene || !stageVisible ? 'paused' : 'playing'}
+          data-scene-motion={stillScene || !stageVisible || !isHome ? 'paused' : 'playing'}
           data-period={roomPlant ? period : undefined}
           data-lamp={roomPlant && lampOn ? 'on' : undefined}
           aria-label="Interactive plant companion stage"
@@ -290,7 +292,11 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
           )}
 
           <div className="lv-stage-portrait">
-            <Suspense
+            {waitingForGarden ? (
+              <div className="stage-fallback" role="status">
+                <span className="stage-fallback-card">Opening your Garden…</span>
+              </div>
+            ) : <Suspense
               fallback={
                 <div className="stage-fallback" role="status" aria-label="Loading the plant companion">
                   <BotanicalThumbnail speciesId={companionPlant?.species_id ?? 'Monstera deliciosa'} size={160} preferRender />
@@ -307,6 +313,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 playCount={ws.playCount}
                 reactionKind={ws.reactionKind}
                 reduced={stillScene}
+                suspended={!isHome}
                 disable3D={ws.disable3D}
                 statusAccessibleLabel={ws.activeIntel?.primaryCondition.staticFallbackLabel}
                 onPet={greetCompanion}
@@ -318,10 +325,10 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 animateExpression
                 holdIdleExpression={Boolean(ws.stageToast)}
               />
-            </Suspense>
+            </Suspense>}
           </div>
 
-          <CompanionViewControls zoom={zoom} onZoom={setZoom} />
+          {!waitingForGarden && <CompanionViewControls zoom={zoom} onZoom={setZoom} />}
 
           {ws.stageToast && (
             <div className="stage-toast" role="status">
