@@ -1,0 +1,226 @@
+/* The zoom instruments sit over both light and dark scenes. */
+.companion-zoom {
+  position: absolute;
+  inset: var(--petey-space-3) auto auto var(--petey-space-3);
+  z-index: 6;
+  display: grid;
+  gap: var(--petey-space-2);
+}
+
+.monstera-room .companion-zoom { inset-inline: auto var(--petey-space-3); }
+
+.petey-shell .companion-stage .companion-zoom button {
+  --fill: rgb(24 48 43 / 74%);
+  --hover-fill: rgb(24 48 43 / 92%);
+  --outline: rgb(255 255 255 / 68%);
+  --depth: 0;
+  --radius: 50%;
+  inline-size: var(--petey-touch-min);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--petey-white);
+  padding: 0;
+  backdrop-filter: blur(8px);
+}
+
+.petey-shell .companion-stage .companion-zoom button[aria-disabled='true'] { color: rgb(255 255 255 / 75%); cursor: default; }
+.petey-shell .companion-stage .companion-zoom button:focus-visible { outline-color: var(--petey-white); outline-offset: -4px; }
+.companion-zoom svg { width: var(--petey-space-4); height: var(--petey-space-4); }
+.stage-fallback-portrait { overflow: hidden; }
+
+.weather-breeze {
+  position: absolute;
+  inset-block-end: 3%;
+  inline-size: clamp(72px, 20%, 255px);
+  overflow: visible;
+  opacity: 0.86;
+}
+
+.companion-stage-with-note .lv-stage-weather .weather-breeze { inset-block-end: 22%; }
+.weather-breeze-left { inset-inline-start: 0; }
+.weather-breeze-right { inset-inline-end: 0; }
+.weather-bough {
+  transform-box: fill-box;
+  transform-origin: 25% 100%;
+  animation: greenhouse-breeze 5.2s ease-in-out -1.4s infinite;
+}
+.weather-bough-delayed { animation-duration: 6.7s; animation-delay: -3.1s; }
+.weather-breeze-right .weather-bough { transform-origin: 85% 100%; }
+
+.monstera-room-window .weather-breeze { inline-size: 46%; inset-block-end: -3%; }
+
+@keyframes greenhouse-breeze {
+  0%, 100% { transform: rotate(-5deg); }
+  35% { transform: rotate(10deg) skewX(-3deg); }
+  65% { transform: rotate(2deg); }
+}
+
+.lv-care-surface .lv-care-decision {
+  --care-paper: #fafaf0;
+  --care-line: #c6d0bc;
+  --care-ink: var(--petey-forest);
+  --care-icon: #e3ebd5;
+  background: linear-gradient(160deg, var(--care-paper) 0%, #fffdf7 70%);
+  border: 1px solid var(--care-line);
+  border-radius: 18px;
+  padding: clamp(15px, 3vw, 24px);
+  gap: 9px;
+  box-shadow: 0 2px 0 var(--care-line), 0 10px 22px #26382118, inset 0 1px 0 var(--petey-white);
+}
+
+.lv-care-surface .lv-care-decision[data-tone='ready'] {
+  --care-paper: #eff8fa;
+  --care-line: #a6c8d0;
+  --care-ink: #16495a;
+  --care-icon: #d7edf2;
+}
+
+.lv-care-surface .lv-care-decision[data-tone='wait'] {
+  --care-paper: var(--petey-warning-bg);
+  --care-line: var(--petey-warning-border);
+  --care-ink: var(--petey-warning-text);
+  --care-icon: #f4e6c3;
+}
+
+.lv-care-surface .lv-care-decision[data-tone='urgent'] {
+  --care-paper: var(--petey-critical-bg);
+  --care-line: var(--petey-critical-border);
+  --care-ink: var(--petey-critical-text);
+  --care-icon: #f5e1d9;
+}
+
+.lv-care-decision .lv-status-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--petey-space-2);
+  margin: 0;
+  color: var(--care-ink);
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.35rem, 3.6vw, 1.9rem);
+  font-weight: 650;
+}
+
+.lv-care-decision .lv-status-pill .lv-status-pill-icon {
+  align-self: start;
+  inline-size: 35px;
+  block-size: 35px;
+  color: var(--care-ink);
+  border-radius: var(--petey-radius-md);
+  background: var(--care-icon);
+  animation: none;
+}
+
+.lv-care-decision .lv-care-footer {
+  gap: var(--petey-space-2);
+  border-top-color: var(--care-line);
+  padding-block-start: var(--petey-space-3);
+}
+
+.petey-shell .lv-care-decision .lv-footer-chip[data-shortcut] {
+  --radius: 10px;
+  --depth: 2px;
+  gap: var(--petey-space-2);
+  padding: 7px 10px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: start;
+}
+
+.petey-shell .lv-care-decision .lv-footer-chip[data-shortcut] svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.petey-shell .lv-care-decision .lv-footer-chip[data-shortcut='watered']:not(:disabled) {
+  --fill: #e3eef2;
+  --hover-fill: #d7e8ee;
+  --outline: #64818b;
+  --edge: #4d6670;
+  color: #254853;
+}
+
+.petey-shell .lv-care-decision .lv-footer-chip[data-shortcut='symptom'] {
+  --fill: #f0e8f5;
+  --hover-fill: #eadff0;
+  --outline: #897692;
+  --edge: #6b5776;
+  color: #493550;
+  background-image: linear-gradient(115deg, #fff8ee80, transparent 65%);
+}
+
+.petey-bottom-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  background: var(--control-paper);
+  border-top: 1px solid #c4ccbc;
+  box-shadow: 0 -4px 14px #28392714;
+}
+
+.petey-bottom-nav .petey-nav-tab {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-block-size: 54px;
+  min-inline-size: 0;
+  padding: 3px 0;
+  color: var(--petey-ink-secondary);
+  font-size: 0.6875rem;
+  line-height: 1.15;
+}
+
+.petey-bottom-nav .petey-nav-tab[aria-current='page'] {
+  --fill: transparent;
+  --hover-fill: var(--petey-botanical-soft);
+  color: var(--petey-forest);
+  font-weight: 750;
+}
+
+.petey-nav-label { text-align: center; }
+
+.petey-nav-symbol {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(37px, 11vw, 50px);
+  block-size: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--petey-radius-md);
+  transition: background-color 145ms ease, translate 145ms ease;
+}
+
+.petey-nav-tab[aria-current='page'] .petey-nav-symbol {
+  background: var(--control-primary);
+  border-color: #a6b695;
+  box-shadow: inset 0 -2px 0 #a6b695;
+}
+
+.petey-nav-tab[aria-current='page'] .petey-nav-symbol svg { stroke-width: 2.4; }
+.petey-nav-tab:active .petey-nav-symbol { translate: 0 1px; }
+.petey-nav-badge {
+  position: absolute;
+  inset: -2px 0 auto auto;
+  min-inline-size: 1rem;
+  block-size: 1rem;
+  padding-inline: 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #efcb85;
+  color: #492f14;
+  font-size: 0.65rem;
+  font-weight: 750;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .petey-nav-symbol { transition: none; }
+  .petey-nav-tab:active .petey-nav-symbol { translate: none; }
+}

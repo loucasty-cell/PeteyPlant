@@ -50,7 +50,7 @@
 }
 
 :is(.petey-shell, .petey-control-scope) :is(button, summary).petey-disclosure,
-:is(.petey-shell, .petey-control-scope) button:is(.hs-btn-ghost, .hs-inline-link, .garden-text-button, .petey-link-btn, .petey-back-btn, .petey-sidebar-brand, .petey-sidebar-item, .petey-nav-tab, .petey-nav-lens-tab, .lv-details-link, .lv-subtle-link, .lv-footer-chip, .lv-plant-switcher-btn, .lv-switcher-item, .lv-switcher-footer, .hs-toolbar-brand-mobile),
+:is(.petey-shell, .petey-control-scope) button:is(.hs-btn-ghost, .hs-inline-link, .garden-text-button, .petey-link-btn, .petey-back-btn, .petey-sidebar-brand, .petey-sidebar-item, .petey-nav-tab, .lv-details-link, .lv-subtle-link, .lv-footer-chip, .lv-plant-switcher-btn, .lv-switcher-item, .lv-switcher-footer, .hs-toolbar-brand-mobile),
 :is(.petey-shell, .petey-control-scope) :is(.hs-toolbar-seg, .hs-unit-seg, .petey-preview-banner) button {
   --fill: transparent;
   --hover-fill: #eeefe4;
@@ -106,7 +106,7 @@
   outline-offset: var(--control-lift);
 }
 
-:is(.petey-shell, .petey-control-scope) button:focus-visible:is(.petey-sidebar-item, .petey-nav-tab, .petey-nav-lens-tab, .weather-theme-card) {
+:is(.petey-shell, .petey-control-scope) button:focus-visible:is(.petey-sidebar-item, .petey-nav-tab, .weather-theme-card) {
   outline-offset: calc(-1 * var(--control-lift));
 }
 
@@ -119,25 +119,6 @@
   cursor: not-allowed;
 }
 
-:is(.petey-shell, .petey-control-scope) .petey-nav-lens-disc {
-  background: var(--control-paper);
-  color: var(--control-ink);
-  border: var(--control-stroke) solid var(--control-outline);
-  border-radius: var(--control-radius);
-  box-shadow: 0 var(--control-lift) 0 var(--control-edge);
-  translate: 0 0;
-  transition: translate 180ms ease, box-shadow 180ms ease;
-}
-
-:is(.petey-shell, .petey-control-scope) .petey-nav-lens-tab:active .petey-nav-lens-disc {
-  translate: 0 var(--control-lift);
-  box-shadow: 0 0 0 var(--control-edge);
-}
-
-:is(.petey-shell, .petey-control-scope) .petey-nav-lens-tab[aria-current='page'] .petey-nav-lens-disc {
-  background: var(--control-primary);
-}
-
 :is(.petey-shell, .petey-control-scope) .petey-shutter-btn {
   background: var(--control-paper);
   border-color: var(--control-outline);
@@ -145,8 +126,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary)),
-  :is(.petey-shell, .petey-control-scope) .petey-nav-lens-disc {
+  :is(.petey-shell, .petey-control-scope) :is(button, summary.petey-disclosure, a:is(.garden-primary, .garden-secondary, .hs-btn-subtle, .hs-btn-primary, .petey-btn-secondary, .petey-btn-primary)) {
     transition: none !important;
     translate: none !important;
     transform: none !important;

@@ -1,5 +1,7 @@
 import { Component, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { FACE_POSES, IDLE_EXPRESSIONS, type CompanionExpression } from '../../lib/three/companionExpression';
+import { mountAuthoredFace } from '../../lib/three/authoredFace';
 import { COMPANION_MOTION, companionGreeting } from '../../lib/three/companionGesture';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -107,7 +109,7 @@ function SceneAtmosphereRig({ theme, enableFog, contextLost }: {
 }
 
 function AuthoredCompanion({
-  asset, entry, clips, mood, animationState, posturePreset, playCount, reactionKind, reduced, castShadow, onPet, inRoom, resting,
+  asset, entry, clips, mood, animationState, posturePreset, playCount, reactionKind, reduced, castShadow, onPet, inRoom, resting, expressionEnabled, face,
 }: {
   asset: LoadedGltfAsset;
   entry: SpeciesAssetManifestEntry;
@@ -122,8 +124,23 @@ function AuthoredCompanion({
   onPet?: () => void;
   inRoom: boolean;
   resting: boolean;
+  expressionEnabled: boolean;
+  face: CompanionExpression;
 }) {
   const { gl, invalidate } = useThree();
+  const faceRig = useRef<ReturnType<typeof mountAuthoredFace> | null>(null);
+  useEffect(() => {
+    if (!expressionEnabled) return;
+    const rig = mountAuthoredFace(asset.scene);
+    faceRig.current = rig;
+    return () => { faceRig.current = null; rig.dispose(); };
+  }, [asset.scene, expressionEnabled]);
+
+  useEffect(() => {
+    if (reduced) faceRig.current?.pose(FACE_POSES[face], 1);
+    invalidate();
+  }, [face, invalidate, reduced]);
+
   const body = useRef<THREE.Group>(null);
   const greetingStartedAt = useRef(-Infinity);
   const movement = COMPANION_MOTION[entry.proceduralVariantIndex] ?? COMPANION_MOTION[0];
@@ -240,6 +257,7 @@ function AuthoredCompanion({
     if (reduced) return;
     const step = Math.min(delta, 0.08);
     mixer.update(step);
+    faceRig.current?.pose(FACE_POSES[activeReaction.current ? 'neutral' : face], 1 - Math.exp(-step * 15));
     idleSeconds.current += step * movement.pace * (resting ? 0.58 : 1);
     const time = idleSeconds.current;
     if (body.current) {
@@ -298,7 +316,7 @@ function AuthoredCompanion({
 }
 
 function SpeciesCompanionNode({
-  entry, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting,
+  entry, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting, animateExpression, holdIdleExpression,
 }: {
   entry: SpeciesAssetManifestEntry;
   mood: PalMood;
@@ -312,7 +330,27 @@ function SpeciesCompanionNode({
   onPet?: () => void;
   inRoom: boolean;
   resting: boolean;
+  animateExpression: boolean;
+  holdIdleExpression: boolean;
 }) {
+  const idleTime = useRef(0);
+  const [idlePose, setIdlePose] = useState(0);
+  const idleEnabled = animateExpression && !holdIdleExpression && !reduced;
+  useFrame((_, delta) => {
+    if (!idleEnabled) return;
+    const previous = Math.floor(idleTime.current / 2.4);
+    idleTime.current += Math.min(delta, 0.08) * (resting ? 0.68 : 1);
+    const current = Math.floor(idleTime.current / 2.4);
+    if (current !== previous) setIdlePose(current % IDLE_EXPRESSIONS.length);
+  });
+  const face = idleEnabled ? IDLE_EXPRESSIONS[idlePose] : 'neutral';
+  const { gl } = useThree();
+  useEffect(() => {
+    if (!animateExpression) return;
+    gl.domElement.dataset.stageExpression = face;
+    return () => { delete gl.domElement.dataset.stageExpression; };
+  }, [animateExpression, face, gl]);
+
   const [loadedGltf, setLoadedGltf] = useState<LoadedGltfAsset | null>(null);
   const { modelUrl, authoredClips } = entry;
   useEffect(() => {
@@ -336,12 +374,14 @@ function SpeciesCompanionNode({
   if (loadedGltf && authoredClips) {
     return <AuthoredCompanion asset={loadedGltf} entry={entry} clips={authoredClips} mood={mood}
       animationState={animationState} posturePreset={posturePreset} playCount={playCount} reactionKind={reactionKind}
-      reduced={reduced} castShadow={castShadow} onPet={onPet} inRoom={inRoom} resting={resting} />;
+      reduced={reduced} castShadow={castShadow} onPet={onPet} inRoom={inRoom} resting={resting}
+      expressionEnabled={animateExpression} face={face} />;
   }
 
   return (
     <PalCharacterModel
       variant={entry.proceduralVariantIndex}
+      face={face}
       mood={mood}
       animationState={animationState}
       posturePreset={posturePreset}
@@ -597,14 +637,32 @@ function StageCameraControls({
   preset,
   orbitCommand,
   reduced,
+  zoom,
 }: {
   preset: SpeciesAssetManifestEntry['cameraPreset'];
   orbitCommand: { seq: number; action: 'left' | 'right' | 'reset' };
   reduced: boolean;
+  zoom: number;
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const { camera, size, invalidate } = useThree();
   const lastSeq = useRef(orbitCommand.seq);
+
+  useEffect(() => {
+    if (reduced) {
+      camera.zoom = zoom;
+      camera.updateProjectionMatrix();
+    }
+    invalidate();
+  }, [camera, invalidate, reduced, zoom]);
+
+  useFrame((_, delta) => {
+    if (camera.zoom === zoom) return;
+    camera.zoom = Math.abs(camera.zoom - zoom) < 0.002
+      ? zoom : THREE.MathUtils.damp(camera.zoom, zoom, 15, Math.min(delta, 0.08));
+    camera.updateProjectionMatrix();
+    invalidate();
+  });
 
   // Reframe gracefully when species preset or viewport aspect changes (portrait mobile needs slight zoom-out)
   useEffect(() => {
@@ -642,7 +700,10 @@ function StageCameraControls({
       const damping = ctrl.enableDamping;
       ctrl.enableDamping = false;
       ctrl.update();
+      const currentZoom = camera.zoom;
       ctrl.reset();
+      camera.zoom = currentZoom;
+      camera.updateProjectionMatrix();
       ctrl.enableDamping = damping;
       invalidate();
       return;
@@ -692,6 +753,9 @@ export interface InteractivePlantStageProps {
   /** Accessible caption for screen readers and 2D fallback */
   statusAccessibleLabel?: string;
   roomLamp?: boolean;
+  zoom?: number;
+  animateExpression?: boolean;
+  holdIdleExpression?: boolean;
   resting?: boolean;
 }
 
@@ -711,6 +775,9 @@ export function InteractivePlantStage({
   disable3D = false,
   statusAccessibleLabel,
   roomLamp,
+  zoom = 1,
+  animateExpression = false,
+  holdIdleExpression = false,
   resting = false,
 }: InteractivePlantStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -734,10 +801,14 @@ export function InteractivePlantStage({
       aria-label={statusAccessibleLabel ? `${entry.commonName} — ${statusAccessibleLabel}` : `${entry.commonName} companion illustration`}
     >
       <div className="stage-fallback-card">
-        {entry.thumbnailUrl && failedPreview !== entry.thumbnailUrl ? (
-          <img src={entry.thumbnailUrl} alt="" width={156} height={156} style={{ objectFit: 'contain' }}
-            onError={() => setFailedPreview(entry.thumbnailUrl)} />
-        ) : <BotanicalThumbnail speciesId={entry.speciesId} size={156} />}
+        <div className="stage-fallback-portrait">
+          <div style={{ scale: zoom }}>
+            {entry.thumbnailUrl && failedPreview !== entry.thumbnailUrl ? (
+              <img src={entry.thumbnailUrl} alt="" width={156} height={156} style={{ objectFit: 'contain' }}
+                onError={() => setFailedPreview(entry.thumbnailUrl)} />
+            ) : <BotanicalThumbnail speciesId={entry.speciesId} size={156} />}
+          </div>
+        </div>
         {statusAccessibleLabel && <span className="stage-fallback-caption">{statusAccessibleLabel}</span>}
       </div>
     </div>
@@ -814,6 +885,8 @@ export function InteractivePlantStage({
               onPet={onPet}
               inRoom={roomLamp !== undefined}
               resting={resting}
+              animateExpression={animateExpression}
+              holdIdleExpression={holdIdleExpression}
             />
             <WateringBurst trigger={playCount} kind={reactionKind} reduced={reduced} />
           </group>
@@ -822,7 +895,7 @@ export function InteractivePlantStage({
             <WeatherParticles mode={theme.particles} windKmh={windKmh} reduced={reduced} />
           )}
 
-          <StageCameraControls preset={entry.cameraPreset} orbitCommand={orbitCommand} reduced={reduced} />
+          <StageCameraControls preset={entry.cameraPreset} orbitCommand={orbitCommand} reduced={reduced || !visible} zoom={zoom} />
         </Canvas>
       </StageErrorGuard>
       {contextLost && fallback}

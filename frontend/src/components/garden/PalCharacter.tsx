@@ -17,6 +17,8 @@ import type { CompanionAnimationId } from '../../lib/three/speciesAssetRegistry'
 import { COMPANION_MOTION, companionGreeting } from '../../lib/three/companionGesture';
 import type { PosturePreset } from '../../lib/care/conditionRegistry';
 
+import { FACE_POSES, proceduralMouthHeights, type CompanionExpression } from '../../lib/three/companionExpression';
+
 export type PalMood = 'idle' | 'curious' | 'concerned' | 'relieved' | 'happy';
 
 interface PotStyle {
@@ -924,6 +926,7 @@ function FiddleLeafFoliage({ castShadow }: { castShadow: boolean }) {
 export interface PalModelProps {
   variant: number;
   mood: PalMood;
+  face?: CompanionExpression;
   animationState?: CompanionAnimationId;
   posturePreset?: PosturePreset;
   play: number;
@@ -952,6 +955,7 @@ const SPECIES_DROOP_FLEXIBILITY: Record<number, { pitch: number; relaxY: number;
 export function PalCharacterModel({
   variant,
   mood,
+  face = 'neutral',
   animationState = 'idle',
   posturePreset = 'upright_relaxed',
   play,
@@ -965,12 +969,14 @@ export function PalCharacterModel({
   const pot = POT_STYLES[safeVariant] ?? POT_STYLES[0];
   const flex = SPECIES_DROOP_FLEXIBILITY[safeVariant] ?? SPECIES_DROOP_FLEXIBILITY[0];
 
+  const facePose = FACE_POSES[face];
   const mouth = useMemo(
     () =>
       new CatmullRomCurve3(
-        MOUTH_CURVES[mood].map((height, index) => new Vector3((index - 1) * 0.105, height, 0)),
+        proceduralMouthHeights(MOUTH_CURVES[mood], face)
+          .map((height, index) => new Vector3((index - 1) * 0.105, height, 0)),
       ),
-    [mood],
+    [face, mood],
   );
 
   const body = useRef<Group>(null);
@@ -1160,8 +1166,9 @@ export function PalCharacterModel({
 
       {/* Restrained companion face placed cleanly on the pot (proportionate, matte glaze) */}
       <group ref={eyes} position={[0, potCenterY + 0.08, faceZ]}>
-        {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.148, 0, 0]}>
+        {[-1, 1].map((s, index) => (
+          <group key={s} position={[s * 0.148 + facePose.glance * 0.025, 0, 0]}
+            scale={[1, facePose.openness[index], 1]} rotation={[0, 0, facePose.eyeTilt[index]]}>
             <mesh scale={[0.046, 0.064, 0.024]}>
               <sphereGeometry args={[1, 18, 12]} />
               <meshStandardMaterial color="#1F2A22" roughness={0.42} metalness={0.02} />
@@ -1200,7 +1207,7 @@ export function PalCharacterModel({
 
       {/* Gentle ceramic smile / expression */}
       <mesh position={[0, potCenterY - 0.015, faceZ]}>
-        <tubeGeometry key={mood} args={[mouth, 16, 0.013, 8, false]} />
+        <tubeGeometry key={face + mood} args={[mouth, 16, 0.013, 8, false]} />
         <meshStandardMaterial color="#233028" roughness={0.68} />
       </mesh>
     </group>

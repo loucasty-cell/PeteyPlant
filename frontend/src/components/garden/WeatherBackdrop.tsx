@@ -28,6 +28,9 @@ export function WeatherBackdrop({
     background: `linear-gradient(180deg, ${theme.skyTop} 0%, ${theme.skyMid} 54%, ${theme.skyHorizon} 100%)`,
     '--weather-light': theme.keyColor,
   } as CSSProperties;
+  const breezeStyle = {
+    color: `color-mix(in srgb, ${theme.hillNear} 65%, ${theme.keyColor})`,
+  };
   const windowRain = throughWindow && (theme.particles === 'rain' || theme.particles === 'storm-rain');
 
   return (
@@ -407,6 +410,21 @@ export function WeatherBackdrop({
           fill={theme.groundTint}
           opacity="0.32"
         />
+      </svg>
+      <svg className="weather-breeze weather-breeze-left" viewBox="0 0 155 190" style={breezeStyle}>
+        <g className="weather-bough" fill="currentColor">
+          <path d="M7 183C14 134 35 91 76 55 57 77 28 122 20 184Z" />
+          <path d="M33 121C10 114 1 92 0 72c25 11 38 26 33 49ZM43 104c17-28 43-31 69-32-14 24-38 34-69 32ZM52 87C37 73 39 50 45 31c18 17 22 37 7 56ZM66 70c0-28 14-46 38-57-4 26-17 48-38 57ZM21 152c23-29 53-30 79-26-24 22-50 29-79 26Z" />
+        </g>
+        <g className="weather-bough weather-bough-delayed" fill="currentColor">
+          <path d="M40 188c18-29 47-45 76-63-24 22-49 44-62 64Z" />
+          <path d="M79 150c-5-17 4-34 16-46 9 22 4 37-16 46ZM95 142c13-23 35-24 56-20-17 15-33 20-56 20ZM63 166c20-10 45-5 58 3-19 10-39 9-58-3Z" />
+        </g>
+      </svg>
+      <svg className="weather-breeze weather-breeze-right" viewBox="0 0 130 160" style={breezeStyle}>
+        <g className="weather-bough weather-bough-delayed" fill="currentColor">
+          <path d="M119 158C99 110 79 94 38 74c40 13 72 40 91 84ZM96 122c-25 4-43-5-58-20 18-5 41-3 58 20ZM77 101c8-21 1-42-11-55-9 24-3 43 11 55ZM60 89C34 90 16 74 6 55c28 4 48 13 54 34ZM109 139c9-19 9-38-1-54-12 18-13 36 1 54Z" />
+        </g>
       </svg>
       {windowRain && (
         <svg className="weather-window-rain" viewBox="0 0 200 240" preserveAspectRatio="none" fill="none">

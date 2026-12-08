@@ -6,7 +6,7 @@ import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
 
-const base = process.argv[2] ?? process.env.PETEY_TEST_URL ?? 'http://127.0.0.1:3000';
+const base = (process.argv[2] ?? process.env.PETEY_TEST_URL ?? 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const output = process.argv[3];
 if (output) await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
@@ -26,7 +26,7 @@ try {
       headers: { 'X-Petey-Garden': key },
       data: { id, name, species_id, drainage: 'yes' },
     });
-    assert(result.ok(), await result.text());
+    assert(result.ok(), `Seeding ${species_id} failed (${result.status()}): ${await result.text()}`);
   }
   await context.addInitScript(({ key, aloe }) => {
     if (!localStorage.getItem('petey-garden-key-v1')) {
@@ -50,10 +50,15 @@ try {
   const initialTime = await light.evaluate(node => Number(node.getAnimations()[0]?.currentTime));
   await expect.poll(() => light.evaluate(node => Number(node.getAnimations()[0]?.currentTime))).toBeGreaterThan(initialTime);
 
+  const bough = stage.locator('.weather-bough').first();
+  const initialSway = await bough.evaluate(node => getComputedStyle(node).transform);
+  await expect.poll(() => bough.evaluate(node => getComputedStyle(node).transform)).not.toBe(initialSway);
+
   await pause.press('Enter');
   await expect(pause).toBeFocused();
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await expect(light).toHaveCSS('animation-play-state', 'paused');
+  await expect(bough).toHaveCSS('animation-play-state', 'paused');
   async function lightFrame(time) {
     await light.evaluate((node, time) => { node.getAnimations()[0].currentTime = time; }, time);
     return PNG.sync.read(await stage.screenshot());
@@ -112,6 +117,7 @@ try {
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(rain).toHaveCSS('animation-name', 'none');
+  await expect(bough).toHaveCSS('animation-name', 'none');
   await expect(light).toHaveCSS('animation-name', 'none');
   await expect(pause).toBeHidden();
   await page.emulateMedia({ reducedMotion: 'no-preference' });

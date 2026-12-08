@@ -261,24 +261,8 @@
   border-radius: 0;
   box-shadow: none;
   border-color: #c7c8b9;
-  padding: clamp(18px, 3vw, var(--petey-space-10));
+  padding: clamp(var(--petey-space-3), 3vw, var(--petey-space-10));
   justify-content: safe center;
-}
-.lv-care-surface[data-field-note] .lv-care-card {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  padding: 0;
-  gap: var(--petey-space-3);
-}
-.lv-care-surface[data-field-note] .lv-status-pill {
-  border-radius: 0;
-  background: transparent;
-  padding: 0;
-  font-family: Fraunces, Georgia, serif;
-  font-size: clamp(1.5rem, 2.35vw, 2.25rem);
-  line-height: 1.12;
 }
 .lv-care-surface[data-field-note] .lv-care-summary { line-height: 1.52; font-weight: 500; }
 .lv-care-surface[data-field-note] .lv-action-zone .care-action-primary,

@@ -85,6 +85,7 @@ jobs:
           node frontend/verification/living-companion.mjs
           node frontend/verification/companion-motion.mjs
           node frontend/verification/ambient-scene.mjs
+          node frontend/verification/home-refinements.mjs
           node frontend/verification/plant-tools.mjs
           node frontend/verification/characters.mjs
 

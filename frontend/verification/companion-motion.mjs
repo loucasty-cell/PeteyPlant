@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { expect } from '@playwright/test';
 import { chromium } from 'playwright';
 
-const base = process.argv[2] ?? process.env.PETEY_TEST_URL ?? 'http://127.0.0.1:3000';
+const base = (process.argv[2] ?? process.env.PETEY_TEST_URL ?? 'http://127.0.0.1:3000').replace(/\/+$/, '');
 const output = process.argv[3];
 const browser = await chromium.launch({
   channel: process.env.PETEY_BROWSER_CHANNEL,
@@ -125,9 +125,12 @@ try {
     await expect(mobileNote).toContainText('before deciding whether to water');
     assert(await mobileNote.locator('.lv-companion-note-copy').evaluate(node =>
       getComputedStyle(node).whiteSpace === 'normal' && node.scrollWidth <= node.clientWidth));
-    const portrait = await mobile.boundingBox();
+    await expect.poll(async () => {
+      const portrait = await mobile.boundingBox();
+      const card = await mobileNote.boundingBox();
+      return portrait.y + portrait.height - card.y;
+    }, { message: 'Portrait must settle above the note at ' + width + 'px' }).toBeLessThanOrEqual(1);
     const card = await mobileNote.boundingBox();
-    assert(portrait.y + portrait.height <= card.y + 1, `Portrait overlaps the note at ${width}px`);
     if (width < 1024) {
       const care = await phone.getByRole('region', { name: 'Plant care decision' }).boundingBox();
       assert(card.y + card.height <= care.y + 1, `Care overlaps the note at ${width}px`);

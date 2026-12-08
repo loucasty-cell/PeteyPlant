@@ -87,106 +87,6 @@
   padding-bottom: calc(68px + env(safe-area-inset-bottom));
 }
 
-/* ---------- Mobile Bottom Navigation (5 Destinations) ---------- */
-.petey-bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: end;
-  gap: 2px;
-  background: var(--petey-white);
-  border-top: 1px solid var(--petey-border);
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
-  box-shadow: 0 -4px 16px rgba(32, 42, 35, 0.06);
-}
-
-.petey-nav-tab {
-  min-height: 48px;
-  padding: 4px 2px;
-  border-radius: var(--petey-radius-sm);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--petey-ink-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-  position: relative;
-}
-
-.petey-nav-tab[aria-current='page'] {
-  color: var(--petey-forest);
-  font-weight: 700;
-}
-
-.petey-nav-tab[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 24px;
-  height: 2.5px;
-  border-radius: 2px;
-  background: var(--petey-forest);
-}
-
-/* Distinctive Center Petey Lens Action */
-.petey-nav-lens-tab {
-  min-height: 54px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  color: var(--petey-forest);
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.petey-nav-lens-disc {
-  width: 44px;
-  height: 44px;
-  margin-top: -16px;
-  border-radius: 14px;
-  background: var(--petey-forest);
-  color: var(--petey-white);
-  display: grid;
-  place-items: center;
-  border: 2.5px solid var(--petey-white);
-  box-shadow: 0 4px 12px rgba(35, 77, 54, 0.28);
-  transition: transform var(--petey-duration-fast) var(--petey-ease-out), background-color var(--petey-duration-fast) ease;
-}
-
-.petey-nav-lens-tab[aria-current='page'] .petey-nav-lens-disc {
-  background: var(--petey-forest-deep);
-}
-
-.petey-nav-lens-tab:active .petey-nav-lens-disc {
-  transform: scale(0.95);
-}
-
-.petey-nav-badge {
-  position: absolute;
-  top: 0.125rem;
-  right: calc(50% - 1.25rem);
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: 999px;
-  background: var(--petey-warning);
-  color: var(--petey-white);
-  font-size: 0.65rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
 /* ==========================================================================
    HOME VIEW: 60/40 Interactive Companion World + Care Dock
    Mobile:  Top 60dvh stage + Bottom 40% care dock (above bottom nav)
@@ -419,7 +319,7 @@
 }
 
 .companion-stage[data-scene-motion='paused'] :is(
-  .weather-ambient-light, .weather-window-rain, .weather-cloud,
+  .weather-ambient-light, .weather-window-rain, .weather-cloud, .weather-bough,
   .weather-mist, .weather-aurora-svg, .monstera-room-curtain
 ) {
   animation-play-state: paused;
@@ -1932,9 +1832,24 @@
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--petey-ink);
-  overflow-wrap: anywhere;
   line-height: 1.2;
   text-align: left;
+}
+
+.hs-toolbar-left > .hs-toolbar-plant-name,
+.lv-plant-switcher-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .hs-toolbar {
+    padding-inline: var(--petey-space-2);
+    gap: var(--petey-space-2);
+  }
+
+  .hs-toolbar .hs-toolbar-brand-mobile { display: none; }
 }
 
 .hs-toolbar-species {
@@ -2417,26 +2332,6 @@
   gap: 6px;
 }
 
-.lv-care-card[data-tone='ready'] {
-  border-color: #A7D4EE;
-  box-shadow: 0 4px 0 #89C2E3;
-}
-
-.lv-care-card[data-tone='wait'] {
-  border-color: #E3C790;
-  box-shadow: 0 4px 0 #D2AE6B;
-}
-
-.lv-care-card[data-tone='urgent'] {
-  border-color: #E3B5AF;
-  box-shadow: 0 4px 0 #D2968E;
-}
-
-.lv-care-card[data-tone='check'] {
-  border-color: #C9D8C7;
-  box-shadow: 0 4px 0 #B6C9B4;
-}
-
 .lv-care-card-head {
   display: flex;
   align-items: center;
@@ -2453,25 +2348,6 @@
   min-width: 0;
 }
 
-.lv-status-pill {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: 12px;
-  border: 1.5px solid transparent;
-  font-size: 1.15rem;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  background: #EDF4EE;
-  color: #1F4E35;
-  isolation: isolate;
-}
-
 .lv-status-pill-icon {
   display: inline-flex;
   align-items: center;
@@ -2479,103 +2355,7 @@
   flex-shrink: 0;
 }
 
-.lv-status-pill-label {
-  position: relative;
-  z-index: 1;
-}
 
-/* Watering-aligned cerulean hydration pill with bespoke ripple, sheen & droplet animations */
-.lv-status-pill[data-tone='ready'] {
-  background: linear-gradient(135deg, #E3F4FD 0%, #CEEAFB 100%);
-  border-color: #8FC8EA;
-  color: #0D4F78;
-  box-shadow: 0 2px 0 #7BBCE3, 0 0 0 0 rgba(22, 134, 201, 0.28);
-  animation: lv-water-pill-pulse 3.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.lv-status-pill[data-tone='ready']::after {
-  content: '';
-  position: absolute;
-  inset: -40% auto -40% -70%;
-  width: 56%;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.62) 48%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-20deg);
-  pointer-events: none;
-  animation: lv-water-sheen 3.8s ease-in-out infinite;
-}
-
-.lv-status-pill[data-tone='ready'] .lv-status-pill-icon {
-  color: #1477B5;
-  animation: lv-water-droplet-bob 2.3s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-@keyframes lv-water-pill-pulse {
-  0%, 100% {
-    box-shadow: 0 2px 0 #7BBCE3, 0 0 0 0 rgba(22, 134, 201, 0.26);
-  }
-  55% {
-    box-shadow: 0 2px 0 #7BBCE3, 0 0 0 5px rgba(22, 134, 201, 0);
-  }
-}
-
-@keyframes lv-water-sheen {
-  0%, 42% {
-    transform: translateX(0) skewX(-20deg);
-    opacity: 0;
-  }
-  54% {
-    opacity: 1;
-  }
-  82%, 100% {
-    transform: translateX(460%) skewX(-20deg);
-    opacity: 0;
-  }
-}
-
-@keyframes lv-water-droplet-bob {
-  0%, 100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  28% {
-    transform: translateY(-2px) scale(0.95, 1.07);
-  }
-  54% {
-    transform: translateY(1.2px) scale(1.07, 0.93);
-  }
-  74% {
-    transform: translateY(-0.5px) scale(0.99, 1.01);
-  }
-}
-
-.lv-status-pill[data-tone='wait'] {
-  background: #FFF3DA;
-  border-color: #E7CE9B;
-  color: #794D0E;
-}
-
-.lv-status-pill[data-tone='urgent'] {
-  background: #FCEAE7;
-  border-color: #E5BCB5;
-  color: #9A2F26;
-}
-
-.lv-status-pill[data-tone='details'] {
-  background: #F4F1E7;
-  border-color: #DCD5C0;
-  color: #5D4A1F;
-}
-
-.lv-status-pill[data-tone='rest'] {
-  background: #EEF4EF;
-  border-color: #C7DACA;
-  color: #29523B;
-}
 
 .lv-volume-badge {
   display: inline-flex;
@@ -4120,7 +3900,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .weather-backdrop,
-  .petey-nav-lens-disc,
   .hs-other-plant-row,
   .care-action,
   .care-soil-choice,
@@ -4130,12 +3909,10 @@
   }
   .weather-ambient-light,
   .weather-window-rain,
+  .weather-bough,
   .weather-cloud,
   .weather-mist,
-  .weather-aurora-svg,
-  .lv-status-pill[data-tone='ready'],
-  .lv-status-pill[data-tone='ready']::after,
-  .lv-status-pill[data-tone='ready'] .lv-status-pill-icon {
+  .weather-aurora-svg {
     animation: none;
   }
 }

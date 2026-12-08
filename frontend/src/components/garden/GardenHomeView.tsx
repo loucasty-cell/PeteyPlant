@@ -30,6 +30,8 @@ import { MonsteraRoom, useRoomPeriod, type PotTurn } from './MonsteraRoom';
 import { HomeCareSurface } from './HomeCareSurface';
 import { ATMOSPHERE_LIST, STATUS_LABELS, WeatherIcon } from './gardenShellShared';
 import type { useGardenWorkspace } from './useGardenWorkspace';
+import { CompanionViewControls } from './CompanionViewControls';
+import './home-refinements.css';
 import { useSceneVisibility } from './useSceneVisibility';
 
 const InteractivePlantStage = lazy(() =>
@@ -49,6 +51,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   const [potTurn, setPotTurn] = useState<PotTurn>({ seq: 0, action: 'reset' });
   const roomPlant = !ws.previewActive && ws.activePlant?.species_id === 'Monstera deliciosa' ? ws.activePlant : null;
   const companionPlant = ws.activePlant;
+  const [zoom, setZoom] = useState(1);
   const companionMessage = ws.activeIntel?.companionSpeech.message;
   const hasCompanionNote = !roomPlant && Boolean(companionPlant && companionMessage);
   const greetCompanion = companionPlant ? () => ws.triggerCompanionGreet(`Hello, ${companionPlant.name}.`) : undefined;
@@ -60,7 +63,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
 
   useEffect(() => {
     setControlsOpen(false);
-  }, [roomPlant?.id]);
+    setZoom(1);
+  }, [companionPlant?.id]);
 
   useEffect(() => {
     if (ws.weatherMenuOpen) weatherPopover.current?.focus();
@@ -271,7 +275,10 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 ws.setWeatherMenuOpen(true);
                 ws.setSwitcherOpen(false);
               }}
-              onTurn={(action) => setPotTurn((turn) => ({ seq: turn.seq + 1, action }))}
+              onTurn={(action) => {
+                if (action === 'reset') setZoom(1);
+                setPotTurn((turn) => ({ seq: turn.seq + 1, action }));
+              }}
               onGreet={() => ws.triggerCompanionGreet(`Hello, ${roomPlant.name}.`)}
               onProfile={() => ws.openPlantProfile(roomPlant.id)}
               onJournal={() => ws.openPlantProfile(roomPlant.id, true)}
@@ -307,9 +314,14 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 roomLamp={roomPlant ? lampOn : undefined}
                 resting={Boolean(roomPlant && (period === 'evening' || period === 'night'))}
                 showAtmosphere={!roomPlant}
+                zoom={zoom}
+                animateExpression
+                holdIdleExpression={Boolean(ws.stageToast)}
               />
             </Suspense>
           </div>
+
+          <CompanionViewControls zoom={zoom} onZoom={setZoom} />
 
           {ws.stageToast && (
             <div className="stage-toast" role="status">

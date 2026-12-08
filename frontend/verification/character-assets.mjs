@@ -3,6 +3,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { AnimationMixer, LoopOnce } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { SPECIES_ASSET_MANIFEST as companions, resolveSpeciesAsset } from '../src/lib/three/speciesAssetRegistry.ts';
+import { mountAuthoredFace } from '../src/lib/three/authoredFace.ts';
+import { FACE_POSES } from '../src/lib/three/companionExpression.ts';
 
 const root = new URL('../../', import.meta.url);
 const api = process.argv[2] ?? 'http://localhost:8000';
@@ -75,6 +77,27 @@ for (const entry of companions) {
   }
   mixer.uncacheRoot(scene);
 
+  const parents = nodes.map(node => node.parent);
+  const meshes = nodes.filter(node => node.isMesh);
+  const geometries = meshes.map(mesh => mesh.geometry);
+  const face = mountAuthoredFace(scene);
+  try {
+    const eyes = [...new Set(nodes.filter((node, index) => node.parent !== parents[index]).map(node => node.parent))];
+    const mouths = meshes.filter((mesh, index) => mesh.geometry !== geometries[index]);
+    assert.equal(eyes.length, 2, `${entry.assetId} must support both animated eyes`);
+    assert.equal(mouths.length, 1, `${entry.assetId} must support an animated mouth`);
+    const poses = Object.values(FACE_POSES).map(pose => {
+      face.pose(pose, 1);
+      return [...eyes.flatMap(eye => [eye.scale.y, eye.rotation.z, eye.position.x]), ...mouths[0].morphTargetInfluences];
+    });
+    assert(poses.flat().every(Number.isFinite), `${entry.assetId} has an invalid expression`);
+    assert.equal(new Set(poses.map(String)).size, poses.length, `${entry.assetId} has duplicate expressions`);
+  } finally {
+    face.dispose();
+  }
+  assert(nodes.every((node, index) => node.parent === parents[index]), `${entry.assetId} face changed node parents after disposal`);
+  assert(meshes.every((mesh, index) => mesh.geometry === geometries[index]), `${entry.assetId} face left replacement geometry after disposal`);
+
   let triangles = 0;
   for (const { primitives } of doc.meshes) {
     for (const primitive of primitives) {
@@ -111,4 +134,4 @@ for (const entry of companions) {
 assert.equal(seenIds.size, companions.length, 'Every published companion should ship an authored model');
 assert.equal(resolveSpeciesAsset('Monstera sp.').entry.modelUrl, null);
 assert.equal(resolveSpeciesAsset(null).entry.modelUrl, null);
-console.log(`Garden catalog matched ${companions.length} companions and ${seenIds.size} authored assets.`);
+console.log(`Garden catalog matched ${companions.length} companions and ${seenIds.size} authored assets with expression rigs.`);

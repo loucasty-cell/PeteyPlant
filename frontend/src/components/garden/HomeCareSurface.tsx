@@ -27,6 +27,7 @@ import {
   Check,
   ChevronRight,
   ClipboardCheck,
+  ScanSearch,
   Droplet,
   Droplets,
   HelpCircle,
@@ -254,7 +255,7 @@ export function HomeCareSurface({
         initial={reducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-        className="lv-care-card"
+        className="lv-care-card lv-care-decision"
         data-tone={variant.tone}
       >
         {fieldNote && <span className="petey-small-label">Today’s care</span>}
@@ -461,14 +462,18 @@ export function HomeCareSurface({
             <summary className="petey-disclosure">More care actions</summary>
             <div className="flex flex-wrap items-center gap-2">
               {plant.status === 'check' && !isWateringBlocked && (
-                <button type="button" className="hs-btn-ghost" disabled={busy}
-                  onClick={() => onRecordCare(plant, 'watered')}>Already watered</button>
+                <button type="button" className="lv-footer-chip" data-shortcut="watered" disabled={busy}
+                  onClick={() => onRecordCare(plant, 'watered')}>
+                  <Droplets aria-hidden="true" /> Already watered
+                </button>
               )}
               {plant.status === 'ready' && !isWateringBlocked && (
                 <button type="button" className="hs-btn-ghost" disabled={busy}
                   onClick={() => onShowCheckChoices(true)}>Recheck soil</button>
               )}
-              <button type="button" className="hs-btn-ghost" onClick={() => onOpenHealth(plant.id)}>Symptom check</button>
+              <button type="button" className="lv-footer-chip" data-shortcut="symptom" onClick={() => onOpenHealth(plant.id)}>
+                <ScanSearch aria-hidden="true" /> Symptom check
+              </button>
               <button type="button" className="hs-btn-ghost" onClick={() => onOpenProfile(plant.id)}>Care details</button>
             </div>
           </details>
@@ -476,7 +481,7 @@ export function HomeCareSurface({
           {plant.status === 'check' && !isWateringBlocked && (
             <button
               type="button"
-              className="lv-footer-chip"
+              className="lv-footer-chip" data-shortcut="watered"
               disabled={busy}
               onClick={() => onRecordCare(plant, 'watered')}
             >
@@ -497,10 +502,10 @@ export function HomeCareSurface({
           )}
           <button
             type="button"
-            className="lv-footer-chip"
+            className="lv-footer-chip" data-shortcut="symptom"
             onClick={() => onOpenConditionCheck(plant.id)}
           >
-            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <ScanSearch className="h-4 w-4" aria-hidden="true" />
             <span>Symptom check</span>
           </button>
           <button
