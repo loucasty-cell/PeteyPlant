@@ -32,6 +32,8 @@ Read the [living companion review](docs/connect/LIVING_COMPANION_REVIEW.md) for 
 
 The [Home refinement entry](PLANS.md#december-78--companion-closeups-and-home-care-hierarchy) records the two zoom controls, automatic expressions, foliage movement and care UI on the combined local main checkout. Use the browser and asset checks in the [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification) to repeat the review with a disposable Garden. The latest hosted baseline is [`816fb9f`](https://github.com/loucasty-cell/PeteyPlant/actions/runs/47736333031). Physical-phone measurements and a hosted run of the Home revision remain open.
 
+The [saved companion and cloud cards entry](PLANS.md#december-8--saved-companion-and-home-cloud-cards) records the reproduced preview selection overwrite and Home's updated selection, recovery and zoom behavior. Verify the existing Home selection through profile visits, preview entry and exit, and incomplete reads before promotion.
+
 ## Blender assets
 
 Read the [model index](assets/characters/README.md) before creating or replacing an asset. Each species folder has an editable Blender source and metadata. The spec points to the corresponding animated GLB and transparent WebP. Add new models to the same structure and index.

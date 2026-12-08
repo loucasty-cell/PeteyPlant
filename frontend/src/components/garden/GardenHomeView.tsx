@@ -30,7 +30,7 @@ import { MonsteraRoom, useRoomPeriod, type PotTurn } from './MonsteraRoom';
 import { HomeCareSurface } from './HomeCareSurface';
 import { ATMOSPHERE_LIST, STATUS_LABELS, WeatherIcon } from './gardenShellShared';
 import type { useGardenWorkspace } from './useGardenWorkspace';
-import { CompanionViewControls } from './CompanionViewControls';
+import { CompanionViewControls, DEFAULT_COMPANION_ZOOM } from './CompanionViewControls';
 import './home-refinements.css';
 import { useSceneVisibility } from './useSceneVisibility';
 
@@ -53,7 +53,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
   const roomPlant = !ws.previewActive && ws.activePlant?.species_id === 'Monstera deliciosa' ? ws.activePlant : null;
   const companionPlant = ws.activePlant;
   const waitingForGarden = !companionPlant && ws.connection === 'loading';
-  const [zoom, setZoom] = useState(1);
+  const missingCompanion = !companionPlant && Boolean(ws.selectedId);
+  const [zoom, setZoom] = useState(DEFAULT_COMPANION_ZOOM);
   const companionMessage = ws.activeIntel?.companionSpeech.message;
   const hasCompanionNote = !roomPlant && Boolean(companionPlant && companionMessage);
   const greetCompanion = companionPlant ? () => ws.triggerCompanionGreet(`Hello, ${companionPlant.name}.`) : undefined;
@@ -65,8 +66,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
 
   useEffect(() => {
     setControlsOpen(false);
-    setZoom(1);
-  }, [companionPlant?.id]);
+    setZoom(DEFAULT_COMPANION_ZOOM);
+  }, [ws.selectedId]);
 
   useEffect(() => {
     if (isHome && ws.weatherMenuOpen) weatherPopover.current?.focus();
@@ -106,7 +107,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
             <PeteyLogo size={26} />
           </button>
 
-          {ws.activePlant && ws.prioritizedPlants.length > 1 ? (
+          {ws.prioritizedPlants.length > 0 ? (
             <div
               className="lv-switcher-wrap"
               onKeyDown={(event) => {
@@ -128,7 +129,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                     ws.setWeatherMenuOpen(false);
                   }}
                 >
-                  <span className="min-w-0">{ws.activePlant.name}</span>
+                  <span className="min-w-0">{companionPlant?.name ?? 'Choose a plant'}</span>
                   <ChevronDown className="h-3.5 w-3.5 text-[#515D55] shrink-0" aria-hidden="true" />
                 </button>
               </h1>
@@ -278,7 +279,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 ws.setSwitcherOpen(false);
               }}
               onTurn={(action) => {
-                if (action === 'reset') setZoom(1);
+                if (action === 'reset') setZoom(DEFAULT_COMPANION_ZOOM);
                 setPotTurn((turn) => ({ seq: turn.seq + 1, action }));
               }}
               onGreet={() => ws.triggerCompanionGreet(`Hello, ${roomPlant.name}.`)}
@@ -292,19 +293,21 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
           )}
 
           <div className="lv-stage-portrait">
-            {waitingForGarden ? (
+            {waitingForGarden || missingCompanion ? (
               <div className="stage-fallback" role="status">
-                <span className="stage-fallback-card">Opening your Garden…</span>
+                <span className="stage-fallback-card">
+                  {waitingForGarden ? 'Opening your Garden…' : 'Selected plant unavailable'}
+                </span>
               </div>
             ) : <Suspense
               fallback={
                 <div className="stage-fallback" role="status" aria-label="Loading the plant companion">
-                  <BotanicalThumbnail speciesId={companionPlant?.species_id ?? 'Monstera deliciosa'} size={160} preferRender />
+                  <BotanicalThumbnail speciesId={companionPlant ? companionPlant.species_id : 'Monstera deliciosa'} size={160} preferRender />
                 </div>
               }
             >
               <InteractivePlantStage
-                speciesId={companionPlant?.species_id ?? 'Monstera deliciosa'}
+                speciesId={companionPlant ? companionPlant.species_id : 'Monstera deliciosa'}
                 mood={ws.activeIntel?.primaryCondition.companionMood ?? 'happy'}
                 animationState={ws.activeIntel?.primaryCondition.animationPreset ?? 'idle'}
                 posturePreset={ws.activeIntel?.primaryCondition.posturePreset}
@@ -328,11 +331,11 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
             </Suspense>}
           </div>
 
-          {!waitingForGarden && <CompanionViewControls zoom={zoom} onZoom={setZoom} />}
+          {!waitingForGarden && !missingCompanion && <CompanionViewControls zoom={zoom} onZoom={setZoom} />}
 
           {ws.stageToast && (
             <div className="stage-toast" role="status">
-              {ws.stageToast}
+              {ws.stageToast.message}
             </div>
           )}
 
@@ -351,6 +354,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 <span>Biome</span>
               </button>
               <div className="lv-companion-note" role="group" aria-label={`Note from ${companionPlant.name}`}>
+                {ws.stageToast?.greeting && <span key={ws.playCount} className="lv-greeting-puff" aria-hidden="true" />}
                 <div>
                   <p className="lv-companion-note-name">{companionPlant.name}</p>
                   <p className="lv-companion-note-copy">{companionMessage}</p>
@@ -580,7 +584,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                     onShowCheckChoices={ws.setShowCheckChoices}
                     carePendingId={ws.carePendingId}
                     careError={ws.careError}
-                    careNotice={ws.careNotice}
+                    careNotice={ws.careNoticePlantId === ws.activePlant.id ? ws.careNotice : ''}
                     onRecordCare={(p, kind) => void ws.recordCareForPlant(p, kind)}
                     onOpenConditionCheck={(id) =>
                       ws.previewActive || !id ? ws.openHealthModal(id) : ws.setCheckupPlantId(id)
@@ -594,6 +598,15 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                     }
                     onCycleBiome={ws.cycleNextNatureTheme}
                   />
+                ) : missingCompanion ? (
+                  <div className="lv-care-card">
+                    <h2 className="lv-offline-title">{ws.plants.length ? 'Choose a plant for Home' : 'Selected plant unavailable'}</h2>
+                    <p className="lv-care-summary">{ws.plants.length ? 'Your previous selection is unavailable.' : 'Refresh your Garden to look for your saved plant.'}</p>
+                    <button type="button" className="care-action care-action-secondary care-action-sm"
+                      onClick={ws.plants.length ? () => ws.setView('garden') : ws.retryBackendConnection}>
+                      {ws.plants.length ? 'Open My Garden' : 'Refresh Garden'}
+                    </button>
+                  </div>
                 ) : (
                   <div className="lv-care-card" data-tone="rest">
                     <span className="petey-small-label">Welcome to Petey Plant</span>

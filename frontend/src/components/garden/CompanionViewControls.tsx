@@ -1,6 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 
-const ZOOM_LEVELS = [1, 1.16, 1.32, 1.48] as const;
+export const DEFAULT_COMPANION_ZOOM = 1.12;
+const ZOOM_LEVELS = [0.94, DEFAULT_COMPANION_ZOOM, 1.3, 1.48] as const;
 
 export function CompanionViewControls({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number) => void }) {
   const step = ZOOM_LEVELS.findIndex(level => level === zoom);

@@ -129,7 +129,7 @@ export default function GardenApp() {
             </section>
           )}
 
-          {ws.view === 'detail' && ws.profilePlant && ws.activeIntel && (
+          {ws.view === 'detail' && ws.profilePlant && ws.profileIntel && (
             <PlantDetailProfile
               plant={ws.profilePlant}
               showJournal={ws.showJournal}
@@ -137,7 +137,7 @@ export default function GardenApp() {
               canRecordMilestone={ws.profilePlant.species_id === 'Monstera deliciosa'}
               canSaveMilestone={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               canExportSoilCheck={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
-              intel={ws.activeIntel}
+              intel={ws.profileIntel}
               weather={ws.weather}
               unit={ws.waterUnit}
               onUnitChange={ws.handleUnitChange}

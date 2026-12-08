@@ -371,7 +371,7 @@ function buildPreviewStarterPlants(): GardenPlant[] {
   ];
 }
 
-function readPreviewPlants(): GardenPlant[] {
+function readStoredPreviewPlants(): GardenPlant[] | null {
   try {
     const raw = sessionStorage.getItem(previewStoreKey);
     if (raw) {
@@ -381,6 +381,16 @@ function readPreviewPlants(): GardenPlant[] {
   } catch {
     // Ignore storage read errors
   }
+  return null;
+}
+
+export function isStoredPreviewPlant(id: string): boolean {
+  return id.startsWith('preview-') || Boolean(readStoredPreviewPlants()?.some(plant => plant?.id === id));
+}
+
+function readPreviewPlants(): GardenPlant[] {
+  const stored = readStoredPreviewPlants();
+  if (stored) return stored;
   const seeded = buildPreviewStarterPlants();
   writePreviewPlants(seeded);
   return seeded;

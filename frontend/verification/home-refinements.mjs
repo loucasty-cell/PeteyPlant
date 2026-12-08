@@ -37,10 +37,11 @@ try {
   });
   const key = randomUUID();
   const aloe = randomUUID();
+  const peacockId = randomUUID();
   for (const [id, name, species_id] of [
     [aloe, 'Aloe Vera', 'Aloe vera'],
     [randomUUID(), 'Milo', 'Monstera deliciosa'],
-    [randomUUID(), 'Peacock', 'Goeppertia makoyana'],
+    [peacockId, 'Peacock', 'Goeppertia makoyana'],
     [randomUUID(), 'African violet', 'Streptocarpus ionanthus'],
   ]) {
     const saved = await context.request.post(base + '/api/v1/garden/plants', {
@@ -70,21 +71,64 @@ try {
   const model = (id) => stage.locator('canvas[data-stage-model="' + id + '"]');
   const aloeCanvas = model('aloe');
   await expect(aloeCanvas).toBeVisible({ timeout: 30000 });
+  const navigation = page.getByRole('navigation', { name: 'Primary mobile navigation' });
+  const homeTab = navigation.getByRole('button', { name: 'Home', exact: true });
+  const gardenTab = navigation.getByRole('button', { name: 'My Garden' });
+  const moreTab = navigation.getByRole('button', { name: 'More' });
+  const homeCanvas = await aloeCanvas.elementHandle();
+  await gardenTab.tap();
+  const peacock = page.getByRole('listitem', { name: 'Peacock', exact: true });
+  await peacock.getByRole('button', { name: 'Profile' }).click();
+  await expect(page.getByRole('heading', { name: 'Peacock', exact: true })).toBeVisible();
+  await homeTab.tap();
+  await expect(page.locator('.lv-plant-switcher-btn')).toHaveText('Aloe Vera');
+  await expect(aloeCanvas, 'Reading a different profile must leave Aloe on Home').toBeVisible();
+  assert(await homeCanvas.evaluate(node => node.isConnected));
+  await homeCanvas.dispose();
+
+  await moreTab.tap();
+  await page.getByRole('button', { name: 'Try development preview' }).click();
+  await homeTab.tap();
+  await page.locator('.lv-plant-switcher-btn').click();
+  await page.getByRole('group', { name: 'Switch active plant' }).getByRole('button', { name: /Sunny Snake/ }).click();
+  await expect(model('snake-plant')).toBeVisible({ timeout: 30000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem('petey-selected-plant-v1')), aloe,
+    'Sample pots must never overwrite the saved real companion');
+  await page.getByRole('button', { name: 'Exit preview', exact: true }).click();
+  await expect(aloeCanvas).toBeVisible({ timeout: 30000 });
+
+  const plantsUrl = '**/api/v1/garden/plants';
+  await page.route(plantsUrl, async route => {
+    const response = await route.fetch();
+    const records = await response.json();
+    await route.fulfill({ response, json: records.filter(plant => plant.id !== aloe) });
+  }, { times: 1 });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(stage.getByText('Selected plant unavailable')).toBeVisible();
+  await expect(stage.locator('canvas')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Choose a plant for Home' })).toBeVisible();
+  assert.equal(await page.evaluate(() => localStorage.getItem('petey-selected-plant-v1')), aloe);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(aloeCanvas).toBeVisible({ timeout: 30000 });
+
   await expect(zoom.getByRole('button')).toHaveCount(2);
   await expect(stage.getByRole('combobox')).toHaveCount(0);
-  await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+  await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
   await expect(zoomIn).toHaveCSS('border-radius', '50%');
   await expect(zoomIn).toHaveCSS('backdrop-filter', 'blur(8px)');
   const original = await aloeCanvas.screenshot();
-  await zoomIn.tap();
+  await zoomOut.tap();
+  await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
   await expect.poll(async () => changedPixels(original, await aloeCanvas.screenshot())).toBeGreaterThan(500);
+  await zoomIn.tap();
+  await expect.poll(async () => changedPixels(original, await aloeCanvas.screenshot())).toBeLessThan(100);
+  await zoomIn.press('Enter');
   await zoomIn.press('Enter');
   await zoomIn.press('Enter');
   await expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
   await expect(zoomIn).toBeFocused();
   if (output) await page.screenshot({ path: resolve(output, 'aloe-closeup-mobile.png') });
 
-  const navigation = page.getByRole('navigation', { name: 'Primary mobile navigation' });
   const originalCanvas = await aloeCanvas.elementHandle();
   assert(originalCanvas);
   const zoomedPortrait = await aloeCanvas.screenshot();
@@ -112,10 +156,15 @@ try {
   await zoomOut.press('Enter');
   await zoomOut.press('Enter');
   await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+  await zoomIn.press('Enter');
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const note = stage.getByRole('group', { name: 'Note from Aloe Vera' });
   await expect(note).toBeVisible();
+  await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('font-size', '16px');
+  await expect(note.locator(':scope > div')).toHaveCSS('background-color', 'rgb(255, 253, 245)');
+  await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('color', 'rgb(38, 56, 45)');
+  assert.match(await note.evaluate(node => getComputedStyle(node, '::before').backgroundImage), /cloud-surface.*\.webp/);
   await expect.poll(() => note.evaluate(node => getComputedStyle(node, '::before').animationName))
     .toBe('companion-cloud-settle');
   if (output) await page.screenshot({ path: resolve(output, 'cloud-note-mobile.png') });
@@ -126,28 +175,38 @@ try {
   }, { timeout: 90000, intervals: [220] }).toBe(6);
   await stage.getByRole('button', { name: 'Greet Aloe Vera' }).click();
   await expect(stage.getByRole('status')).toHaveText('Hello, Aloe Vera.');
+  const puff = note.locator('.lv-greeting-puff');
+  await expect(puff).toHaveCSS('animation-name', 'companion-cloud-greeting');
+  const firstPuff = await puff.elementHandle();
+  await stage.getByRole('button', { name: 'Greet Aloe Vera' }).press('Enter');
+  assert.equal(await firstPuff.evaluate(node => node.isConnected), false);
+  await expect(puff).toHaveCount(1);
   await expect(aloeCanvas).toHaveAttribute('data-stage-expression', 'neutral');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(aloeCanvas).toHaveAttribute('data-stage-expression', 'neutral');
   assert.equal(await note.evaluate(node => getComputedStyle(node, '::before').animationName), 'none');
+  await stage.getByRole('button', { name: /Switch nature theme/ }).click();
+  await expect(stage.getByRole('status')).toContainText('Nature biome');
+  await expect(puff).toHaveCount(0);
 
   for (const [name, id] of [['Milo', 'monstera'], ['Peacock', 'peacock-plant'], ['African violet', 'african-violet']]) {
     await page.locator('.lv-plant-switcher-btn').click();
     await page.getByRole('group', { name: 'Switch active plant' }).getByRole('button', { name: new RegExp(name, 'i') }).click();
     const canvas = model(id);
     await expect(canvas).toBeVisible({ timeout: 30000 });
-    await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+    await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
     await expect(canvas).toHaveAttribute('data-stage-expression', 'neutral');
     assert.equal(await stage.locator('canvas').count(), 1);
     if (id === 'monstera') {
       const fieldNote = page.locator('[data-field-note] .lv-care-decision');
       await expect(fieldNote).toHaveCSS('background-image', /linear-gradient/);
-      await expect(fieldNote).toHaveCSS('box-shadow', /0px 2px 0px/);
+      assert.match(await fieldNote.evaluate(node => getComputedStyle(node, '::before').filter), /^drop-shadow/);
       await zoomIn.press('Enter');
       await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
       await stage.getByRole('button', { name: 'Companion controls' }).click();
       await stage.getByRole('button', { name: 'Reset pot view' }).click();
-      await expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+      await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
+      await expect(zoomIn).toHaveAttribute('aria-disabled', 'false');
       await stage.getByRole('button', { name: 'Companion controls' }).press('Escape');
       if (output) await page.screenshot({ path: resolve(output, 'monstera-room-mobile.png') });
     }
@@ -183,6 +242,8 @@ try {
   const watered = care.getByRole('button', { name: 'Already watered' });
   await expect(watered.locator('.lv-watered-icon')).toBeVisible();
   await expect(watered).toHaveCSS('background-image', /linear-gradient/);
+  await expect(watered).toHaveCSS('color', 'rgb(255, 253, 245)');
+  assert.match(await watered.evaluate(node => getComputedStyle(node, '::after').clipPath), /^polygon/);
   const symptoms = care.getByRole('button', { name: 'Symptom check' });
   const nav = page.getByRole('navigation', { name: 'Primary mobile navigation' });
   const home = nav.getByRole('button', { name: 'Home', exact: true });
@@ -193,6 +254,23 @@ try {
     await expect(symptoms).toHaveCSS('background-image', /linear-gradient/);
     assert((await watered.boundingBox()).height >= 44);
     assert((await symptoms.boundingBox()).height >= 44);
+    if (width === 320) {
+      const enlarged = await page.addStyleTag({ content: '.lv-companion-note p { font-size: 2rem !important; }' });
+      assert(await note.evaluate(node => {
+        const copy = node.querySelector('.lv-companion-note-copy');
+        const text = document.createRange();
+        text.selectNodeContents(copy);
+        const content = text.getBoundingClientRect();
+        const button = node.querySelector('button').getBoundingClientRect();
+        return content.right <= button.left && content.bottom <= node.getBoundingClientRect().bottom;
+      }), 'Enlarged cloud text must fit beside the greeting action at 320px');
+      await enlarged.evaluate(style => style.remove());
+    }
+    assert(await note.evaluate(node => {
+      const crestTop = node.getBoundingClientRect().top + parseFloat(getComputedStyle(node, '::before').top);
+      const portraitBottom = node.closest('.companion-stage').querySelector('.lv-stage-portrait').getBoundingClientRect().bottom;
+      return crestTop >= portraitBottom - 1;
+    }), `Cloud must clear the plant portrait at ${width}px`);
     if (output && width === 614) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.screenshot({ path: resolve(output, 'cloud-note-614.png') });
@@ -249,14 +327,57 @@ try {
   await expect(fallback).toBeVisible();
   await expect(fallback).toHaveCSS('overflow', 'hidden');
   const frame = await fallback.boundingBox();
-  for (let step = 0; step < 3; step++) await zoomIn.press('Enter');
+  await expect(fallback.locator(':scope > div')).toHaveCSS('scale', '1.12');
+  await zoomIn.press('Enter');
+  await zoomIn.press('Enter');
   await expect(fallback.locator(':scope > div')).toHaveCSS('scale', '1.48');
   assert.deepEqual(await fallback.boundingBox(), frame);
   await expect(stage.locator('.stage-fallback-caption')).toBeVisible();
   if (output) await page.screenshot({ path: resolve(output, 'static-zoom-320.png') });
   await expect(stage.locator('canvas')).toHaveCount(0);
+
+  const legacySampleId = randomUUID();
+  await page.evaluate(id => {
+    sessionStorage.setItem('petey-dev-preview-plants-v1', JSON.stringify([{ id }]));
+    localStorage.setItem('petey-selected-plant-v1', id);
+  }, legacySampleId);
+  await page.reload();
+  const liveIds = (await snapshot.json()).map(plant => plant.id);
+  await expect.poll(async () => liveIds.includes(await page.evaluate(
+    () => localStorage.getItem('petey-selected-plant-v1'),
+  ))).toBe(true);
+  await expect(stage.getByText('Selected plant unavailable')).toHaveCount(0);
+
+  await page.goto(`${base}/?plant=${peacockId}&action=care`);
+  await expect(page.locator('.lv-plant-switcher-btn')).toHaveText('Peacock');
+  const profileUrl = `${base}/?plant=${aloe}&action=profile`;
+  await page.goto(profileUrl);
+  await expect(page.getByRole('heading', { name: 'Aloe Vera', exact: true })).toBeVisible();
+  await homeTab.tap();
+  await expect(page.locator('.lv-plant-switcher-btn')).toHaveText('Peacock');
+
+  await page.route(plantsUrl, async route => {
+    const response = await route.fetch();
+    const records = await response.json();
+    await route.fulfill({ response, json: records.filter(plant => plant.id === aloe) });
+  }, { times: 1 });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const switcher = page.getByRole('button', { name: 'Choose a plant', exact: true });
+  await switcher.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('group', { name: 'Switch active plant' }).getByRole('button', { name: /Aloe Vera/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Aloe Vera', exact: true })).toBeFocused();
+
+  await page.route(plantsUrl, route => route.fulfill({ json: [] }), { times: 1 });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const refresh = page.getByRole('button', { name: 'Refresh Garden', exact: true });
+  await expect(refresh).toBeVisible();
+  await refresh.press('Enter');
+  await expect(stage.getByRole('group', { name: 'Note from Aloe Vera' })).toBeVisible();
   assert.deepEqual(errors, []);
-  console.log('Home tab continuity, interrupted model load, cloud note, watered button, expressions, fallbacks, and care persistence passed.');
+  console.log('Home selection, zoom, tab continuity, cloud surfaces, starlit watering, expressions, fallbacks, and care persistence passed.');
 } finally {
   await browser.close();
 }
