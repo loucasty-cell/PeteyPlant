@@ -930,6 +930,7 @@ export interface PalModelProps {
   animationState?: CompanionAnimationId;
   posturePreset?: PosturePreset;
   play: number;
+  greetingActive?: boolean;
   reduced: boolean;
   windKmh?: number;
   castShadow?: boolean;
@@ -959,6 +960,7 @@ export function PalCharacterModel({
   animationState = 'idle',
   posturePreset = 'upright_relaxed',
   play,
+  greetingActive = false,
   reduced,
   windKmh = 8,
   castShadow = false,
@@ -996,7 +998,7 @@ export function PalCharacterModel({
 
     const t = time + safeVariant * 0.66;
     const elapsed = time - start.current;
-    const reacting = !reduced && elapsed < 1.9;
+    const reacting = !reduced && !greetingActive && elapsed < 1.9;
     const isResting =
       animationState === 'resting' ||
       posturePreset === 'low_energy_rest' ||
@@ -1018,7 +1020,7 @@ export function PalCharacterModel({
     const decay = reacting ? Math.max(0, 1 - elapsed / 1.9) : 0;
     const bounce = reacting ? Math.sin(elapsed * 11.5) * decay : 0;
 
-    const gesture = companionGreeting(reduced ? Infinity : elapsed * movement.pace, movement.lift);
+    const gesture = companionGreeting(reacting ? elapsed * movement.pace : Infinity, movement.lift);
     body.current.position.y = reduced ? 0 : gesture.height;
     body.current.rotation.x = gesture.pitch;
 
@@ -1101,7 +1103,7 @@ export function PalCharacterModel({
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (!onPet) return;
+    if (!onPet || event.delta > 5) return;
     event.stopPropagation();
     onPet();
   };

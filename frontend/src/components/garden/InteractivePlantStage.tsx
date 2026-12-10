@@ -2,7 +2,8 @@ import { Component, useEffect, useMemo, useRef, useState, type ComponentRef, typ
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { FACE_POSES, IDLE_EXPRESSIONS, type CompanionExpression } from '../../lib/three/companionExpression';
 import { mountAuthoredFace } from '../../lib/three/authoredFace';
-import { COMPANION_MOTION, companionGreeting } from '../../lib/three/companionGesture';
+import { COMPANION_MOTION } from '../../lib/three/companionGesture';
+import { CompanionPlay } from './CompanionPlay';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -142,7 +143,6 @@ function AuthoredCompanion({
   }, [face, invalidate, reduced]);
 
   const body = useRef<THREE.Group>(null);
-  const greetingStartedAt = useRef(-Infinity);
   const movement = COMPANION_MOTION[entry.proceduralVariantIndex] ?? COMPANION_MOTION[0];
   const mixer = useMemo(() => new THREE.AnimationMixer(asset.scene), [asset.scene]);
   const animations = useMemo(() => new Map(asset.animations.map(clip => [clip.name, clip])), [asset.animations]);
@@ -206,7 +206,6 @@ function AuthoredCompanion({
     }
     const wasTriggered = lastPlayCount.current !== playCount;
     lastPlayCount.current = playCount;
-    if (wasTriggered && reactionKind === 'pet' && !reduced) greetingStartedAt.current = mixer.time;
     const reactionName = wasTriggered
       ? (reactionKind !== 'pet' ? clips.careAcknowledged : clips.greeting)
       : animationState === 'care_acknowledged' ? clips.careAcknowledged
@@ -243,7 +242,6 @@ function AuthoredCompanion({
 
   useEffect(() => {
     if (!reduced) return;
-    greetingStartedAt.current = -Infinity;
     body.current?.position.set(0, 0, 0);
     body.current?.rotation.set(0, 0, 0);
     body.current?.scale.setScalar(1);
@@ -257,17 +255,14 @@ function AuthoredCompanion({
     if (reduced) return;
     const step = Math.min(delta, 0.08);
     mixer.update(step);
-    faceRig.current?.pose(FACE_POSES[activeReaction.current ? 'neutral' : face], 1 - Math.exp(-step * 15));
+    faceRig.current?.pose(FACE_POSES[face], 1 - Math.exp(-step * 15));
     idleSeconds.current += step * movement.pace * (resting ? 0.58 : 1);
     const time = idleSeconds.current;
     if (body.current) {
       const root = body.current;
-      const age = (mixer.time - greetingStartedAt.current) * movement.pace;
-      const gesture = companionGreeting(age, movement.lift);
-      root.position.y = THREE.MathUtils.damp(root.position.y, gesture.height, 24, step);
-      root.rotation.x = gesture.pitch + (0.028 * Math.sin(time * 1.7) + 0.014 * Math.sin(time * 0.53));
-      root.rotation.z = 0.024 * Math.sin(time * 1.2);
-      root.scale.set(1 / Math.sqrt(gesture.stretch), gesture.stretch, 1 / Math.sqrt(gesture.stretch));
+      root.rotation.x = 0.031 * Math.sin(time * 1.7) + 0.016 * Math.sin(time * 0.53);
+      root.rotation.z = 0.032 * Math.sin(time * 1.2);
+      root.rotation.y = 0.05 * Math.sin(time * 0.77);
     }
     if (retiring.current && mixer.time >= retiring.current.until) {
       retiring.current.action.stop();
@@ -305,7 +300,7 @@ function AuthoredCompanion({
   return (
     <group ref={body}>
       <group position={entry.pivotOffset} scale={entry.scale} rotation={entry.rotation} onClick={(event) => {
-        if (!onPet) return;
+        if (!onPet || event.delta > 5) return;
         event.stopPropagation();
         onPet();
       }}>
@@ -316,7 +311,7 @@ function AuthoredCompanion({
 }
 
 function SpeciesCompanionNode({
-  entry, asset, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting, animateExpression, holdIdleExpression,
+  entry, asset, mood, animationState, posturePreset, playCount, reactionKind, reduced, windKmh, castShadow, onPet, inRoom, resting, animateExpression, holdIdleExpression, greetingActive, waterApproved, suspended,
 }: {
   entry: SpeciesAssetManifestEntry;
   asset: LoadedGltfAsset | null;
@@ -333,10 +328,13 @@ function SpeciesCompanionNode({
   resting: boolean;
   animateExpression: boolean;
   holdIdleExpression: boolean;
+  greetingActive: boolean;
+  waterApproved: boolean;
+  suspended: boolean;
 }) {
   const idleTime = useRef(0);
   const [idlePose, setIdlePose] = useState(0);
-  const idleEnabled = animateExpression && !holdIdleExpression && !reduced;
+  const idleEnabled = animateExpression && !holdIdleExpression && !waterApproved && !reduced;
   useFrame((_, delta) => {
     if (!idleEnabled) return;
     const previous = Math.floor(idleTime.current / 2.4);
@@ -344,7 +342,7 @@ function SpeciesCompanionNode({
     const current = Math.floor(idleTime.current / 2.4);
     if (current !== previous) setIdlePose(current % IDLE_EXPRESSIONS.length);
   });
-  const face = idleEnabled ? IDLE_EXPRESSIONS[idlePose] : 'neutral';
+  const face = animateExpression && greetingActive ? 'happy' : waterApproved ? 'sad' : idleEnabled ? IDLE_EXPRESSIONS[idlePose] : 'neutral';
   const { gl } = useThree();
   useEffect(() => {
     if (!animateExpression) return;
@@ -352,26 +350,21 @@ function SpeciesCompanionNode({
     return () => { delete gl.domElement.dataset.stageExpression; };
   }, [animateExpression, face, gl]);
 
-  if (asset && entry.authoredClips) {
-    return <AuthoredCompanion asset={asset} entry={entry} clips={entry.authoredClips} mood={mood}
-      animationState={animationState} posturePreset={posturePreset} playCount={playCount} reactionKind={reactionKind}
-      reduced={reduced} castShadow={castShadow} onPet={onPet} inRoom={inRoom} resting={resting}
-      expressionEnabled={animateExpression} face={face} />;
-  }
-
+  const movement = COMPANION_MOTION[entry.proceduralVariantIndex] ?? COMPANION_MOTION[0];
   return (
-    <PalCharacterModel
-      variant={entry.proceduralVariantIndex}
-      face={face}
-      mood={mood}
-      animationState={animationState}
-      posturePreset={posturePreset}
-      play={playCount}
-      reduced={reduced}
-      windKmh={windKmh}
-      castShadow={castShadow}
-      onPet={onPet}
-    />
+    <CompanionPlay sequence={playCount} greeting={greetingActive} reduced={reduced} suspended={suspended}
+      pace={movement.pace} lift={movement.lift}>
+      {asset && entry.authoredClips ? (
+        <AuthoredCompanion asset={asset} entry={entry} clips={entry.authoredClips} mood={mood}
+          animationState={animationState} posturePreset={posturePreset} playCount={playCount} reactionKind={reactionKind}
+          reduced={reduced} castShadow={castShadow} onPet={onPet} inRoom={inRoom} resting={resting}
+          expressionEnabled={animateExpression} face={face} />
+      ) : (
+        <PalCharacterModel variant={entry.proceduralVariantIndex} face={face} mood={mood}
+          animationState={animationState} posturePreset={posturePreset} play={playCount} greetingActive={greetingActive}
+          reduced={reduced} windKmh={windKmh} castShadow={castShadow} onPet={onPet} />
+      )}
+    </CompanionPlay>
   );
 }
 
@@ -738,6 +731,8 @@ export interface InteractivePlantStageProps {
   zoom?: number;
   animateExpression?: boolean;
   holdIdleExpression?: boolean;
+  greetingActive?: boolean;
+  waterApproved?: boolean;
   resting?: boolean;
 }
 
@@ -761,6 +756,8 @@ export function InteractivePlantStage({
   zoom = 1,
   animateExpression = false,
   holdIdleExpression = false,
+  greetingActive = reactionKind === 'pet' && playCount > 0,
+  waterApproved = false,
   resting = false,
 }: InteractivePlantStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -896,6 +893,9 @@ export function InteractivePlantStage({
               resting={resting}
               animateExpression={animateExpression}
               holdIdleExpression={holdIdleExpression}
+              greetingActive={greetingActive}
+              waterApproved={waterApproved}
+              suspended={suspended || !visible || contextLost}
             />}
             <WateringBurst trigger={playCount} kind={reactionKind} reduced={reduced} />
           </group>

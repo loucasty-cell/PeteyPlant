@@ -26,5 +26,5 @@ export function proceduralMouthHeights(moodHeights: readonly number[], expressio
 
 export const IDLE_EXPRESSIONS = [
   'neutral', 'smiling', 'neutral', 'smirking', 'neutral', 'happy',
-  'neutral', 'sad', 'neutral', 'angry', 'neutral', 'jealous',
+  'neutral', 'angry', 'neutral', 'jealous',
 ] as const;

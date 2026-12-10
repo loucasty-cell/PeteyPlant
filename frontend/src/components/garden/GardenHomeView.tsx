@@ -8,8 +8,6 @@ import {
   ChevronDown,
   Hand,
   MapPin,
-  Pause,
-  Play,
   Plus,
   RefreshCw,
   ShoppingBasket,
@@ -185,14 +183,6 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
         </div>
 
         <div className="hs-toolbar-right">
-          {!ws.reduced && (
-            <button type="button" className="petey-instrument inline-grid place-items-center p-0"
-              aria-label="Pause scene motion" aria-pressed={ws.scenePaused}
-              title={ws.scenePaused ? 'Resume scene motion' : 'Pause scene motion'}
-              onClick={() => ws.setScenePaused(!ws.scenePaused)}>
-              {ws.scenePaused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
-            </button>
-          )}
           <button
             type="button"
             className="hs-toolbar-pill"
@@ -326,6 +316,8 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                 showAtmosphere={!roomPlant}
                 zoom={zoom}
                 animateExpression
+                greetingActive={Boolean(ws.stageToast?.greeting)}
+                waterApproved={ws.connection === 'ready' && !ws.previewActive && companionPlant?.status === 'ready' && ws.activeIntel?.actionType === 'water_now'}
                 holdIdleExpression={Boolean(ws.stageToast)}
               />
             </Suspense>}
@@ -433,6 +425,14 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                   <span>Next biome</span>
                 </button>
               </div>
+
+              {!ws.reduced && (
+                <button type="button" className="weather-choice-btn"
+                  aria-label="Pause scene motion" aria-pressed={ws.scenePaused}
+                  onClick={() => ws.setScenePaused(!ws.scenePaused)}>
+                  Pause scene motion
+                </button>
+              )}
 
               {ws.gpsError && (
                 <p className="petey-alert petey-alert-error mb-2" role="alert">

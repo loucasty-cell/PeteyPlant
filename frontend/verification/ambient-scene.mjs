@@ -43,7 +43,10 @@ try {
   await page.goto(base);
   const stage = page.getByRole('region', { name: 'Interactive plant companion stage' });
   const light = stage.locator('.weather-ambient-light');
-  const pause = page.getByRole('button', { name: 'Pause scene motion' });
+  const atmosphere = page.getByRole('button', { name: 'Outdoor weather atmosphere settings' });
+  const settings = stage.getByRole('dialog', { name: 'Outdoor weather atmosphere' });
+  const pause = settings.getByRole('button', { name: 'Pause scene motion' });
+  await expect(page.locator('header').getByRole('button', { name: 'Pause scene motion' })).toHaveCount(0);
   await expect(stage.locator('canvas[data-stage-model="aloe"]')).toBeVisible({ timeout: 30000 });
   await expect(stage.locator('canvas')).toHaveCount(1);
   await expect(light).toHaveCSS('animation-play-state', 'running');
@@ -54,11 +57,14 @@ try {
   const initialSway = await bough.evaluate(node => getComputedStyle(node).transform);
   await expect.poll(() => bough.evaluate(node => getComputedStyle(node).transform)).not.toBe(initialSway);
 
+  await atmosphere.press('Enter');
   await pause.press('Enter');
   await expect(pause).toBeFocused();
   await expect(pause).toHaveAttribute('aria-pressed', 'true');
   await expect(light).toHaveCSS('animation-play-state', 'paused');
   await expect(bough).toHaveCSS('animation-play-state', 'paused');
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
   async function lightFrame(time) {
     await light.evaluate((node, time) => { node.getAnimations()[0].currentTime = time; }, time);
     return PNG.sync.read(await stage.screenshot());
@@ -73,7 +79,9 @@ try {
     }
   }
   assert(changes > 100, 'Moving greenhouse light must change rendered background pixels');
+  await atmosphere.press('Enter');
   await pause.press('Enter');
+  await page.keyboard.press('Escape');
   await expect(light).toHaveCSS('animation-play-state', 'running');
 
   await page.evaluate(() => { document.body.style.minHeight = '240vh'; window.scrollTo({ top: 1200, behavior: 'instant' }); });
@@ -119,7 +127,10 @@ try {
   await expect(rain).toHaveCSS('animation-name', 'none');
   await expect(bough).toHaveCSS('animation-name', 'none');
   await expect(light).toHaveCSS('animation-name', 'none');
-  await expect(pause).toBeHidden();
+  await windowControl.click();
+  await expect(settings).toBeVisible();
+  await expect(pause).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => localStorage.setItem('petey-disable-3d-v1', '1'));
   await page.reload();

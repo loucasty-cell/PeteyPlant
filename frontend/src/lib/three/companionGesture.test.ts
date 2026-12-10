@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { COMPANION_MOTION, companionGreeting } from './companionGesture.ts';
+import { COMPANION_MOTION, PLAY_GESTURES, companionGreeting, playPose } from './companionGesture.ts';
 
 test('a greeting anticipates, leaves the ground once, lands and settles', () => {
   for (const { lift, pace } of COMPANION_MOTION) {
@@ -16,4 +16,22 @@ test('a greeting anticipates, leaves the ground once, lands and settles', () => 
     assert.deepEqual(pose(1), pose(0));
     assert.deepEqual(pose(Infinity), pose(0));
   }
+});
+
+test('play gestures land, face forward and stay within the portrait envelope', () => {
+  for (const gesture of PLAY_GESTURES) {
+    const last = playPose(gesture, 1, 0.22);
+    assert(Math.abs(last.y) < 1e-8 && Math.abs(last.x) < 1e-8);
+    assert(Math.abs(Math.sin(last.yaw)) < 1e-8 && Math.cos(last.yaw) > 0.99);
+    assert.equal(last.scale, 1);
+    for (let frame = 0; frame <= 100; frame++) {
+      const pose = playPose(gesture, frame / 100, 0.22);
+      assert(pose.y >= 0 && pose.y <= 0.51 && Math.abs(pose.x) <= 0.15);
+      assert(pose.stretch >= 0.87 && pose.scale >= 0.81);
+    }
+  }
+  assert(playPose('jump', 0.45, 0.22).y > 0.49);
+  assert.equal(playPose('spin', 1, 0.22).yaw, 2 * Math.PI);
+  assert(playPose('skip', 0.25, 0.22).x > 0 && playPose('skip', 0.75, 0.22).x < 0);
+  assert(playPose('love', 0.5, 0.22).roll < -0.09);
 });

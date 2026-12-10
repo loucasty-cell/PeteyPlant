@@ -135,8 +135,8 @@ try {
     await page.setViewportSize({ width, height });
     await expect.poll(() => stage.evaluate(node => {
       const note = node.querySelector('.lv-companion-note');
-      const trailTop = note.getBoundingClientRect().top + parseFloat(getComputedStyle(note, '::before').top);
-      return trailTop - node.querySelector('canvas').getBoundingClientRect().bottom;
+      const cloudTop = note.getBoundingClientRect().top + parseFloat(getComputedStyle(note, '::before').top);
+      return cloudTop - node.querySelector('canvas').getBoundingClientRect().bottom;
     }), { message: `Maximum zoom must clear the note at ${width}px` }).toBeGreaterThanOrEqual(0);
     await stage.getByRole('button', { name: 'Greet Aloe Vera' }).click({ trial: true });
     await expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
@@ -172,8 +172,9 @@ try {
   const note = stage.getByRole('group', { name: 'Note from Aloe Vera' });
   await expect(note).toBeVisible();
   await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('font-size', '16px');
-  await expect(note).toHaveCSS('background-color', 'rgb(255, 253, 245)');
-  await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('color', 'rgb(38, 56, 45)');
+  await expect.poll(() => note.evaluate(node => getComputedStyle(node, '::before').backgroundImage))
+    .toMatch(/companion-cloud.*\.svg|data:image\/svg\+xml/);
+  await expect(note.locator('.lv-companion-note-copy')).toHaveCSS('color', 'rgb(32, 54, 90)');
   await expect(note.locator(':scope > div')).toHaveCSS('box-shadow', 'none');
   await expect.poll(() => note.evaluate(node => getComputedStyle(node, '::before').animationName))
     .toBe('companion-cloud-settle');
@@ -181,8 +182,9 @@ try {
   const poses = new Set();
   await expect.poll(async () => {
     poses.add(await aloeCanvas.getAttribute('data-stage-expression'));
+    assert(!poses.has('sad'), 'An unassessed plant must not present a thirsty expression');
     return [...poses].filter(value => value && value !== 'neutral').length;
-  }, { timeout: 90000, intervals: [220] }).toBe(6);
+  }, { timeout: 90000, intervals: [220] }).toBe(5);
   await stage.getByRole('button', { name: 'Greet Aloe Vera' }).click();
   await expect(stage.getByRole('status')).toHaveText('Hello, Aloe Vera.');
   const puff = note.locator('.lv-greeting-puff');
@@ -191,9 +193,8 @@ try {
   await stage.getByRole('button', { name: 'Greet Aloe Vera' }).press('Enter');
   assert.equal(await firstPuff.evaluate(node => node.isConnected), false);
   await expect(puff).toHaveCount(1);
-  await expect(aloeCanvas).toHaveAttribute('data-stage-expression', 'neutral');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(aloeCanvas).toHaveAttribute('data-stage-expression', 'neutral');
+  await expect(aloeCanvas).toHaveAttribute('data-stage-gesture', 'idle');
   assert.equal(await note.evaluate(node => getComputedStyle(node, '::before').animationName), 'none');
   await stage.getByRole('button', { name: /Switch nature theme/ }).click();
   await expect(stage.getByRole('status')).toContainText('Nature biome');
@@ -208,8 +209,12 @@ try {
     await expect(canvas).toHaveAttribute('data-stage-expression', 'neutral');
     assert.equal(await stage.locator('canvas').count(), 1);
     if (id === 'monstera') {
+      await expect.poll(() => stage.locator('.monstera-room-quote').evaluate(node =>
+        getComputedStyle(node, '::before').backgroundImage)).toMatch(/companion-cloud.*\.svg|data:image\/svg\+xml/);
       const fieldNote = page.locator('[data-field-note] .lv-care-decision');
-      await expect(fieldNote).toHaveCSS('background-image', /linear-gradient/);
+      await expect(fieldNote).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      assert.match(await fieldNote.evaluate(node => getComputedStyle(node, '::before').borderImageSource),
+        /companion-cloud.*\.svg|data:image\/svg\+xml/);
       assert.match(await fieldNote.evaluate(node => getComputedStyle(node, '::before').filter), /^drop-shadow/);
       await zoomIn.press('Enter');
       await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
