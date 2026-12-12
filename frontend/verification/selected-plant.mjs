@@ -8,7 +8,7 @@ try {
   page.setDefaultTimeout(8000);
   await page.addInitScript(() => {
     sessionStorage.setItem('petey-dev-preview-mode-v1', '1');
-    localStorage.setItem('petey-selected-plant-v1', 'preview-desk-pothos');
+    sessionStorage.setItem('petey-preview-selected-plant-v1', 'preview-desk-pothos');
   });
   await page.goto(server.resolvedUrls.local[0]);
   const button = (name) => page.getByRole('button', { name, exact: true });
