@@ -180,6 +180,7 @@ export default function GardenApp() {
             <CareAlertCenter
               connection={ws.connection}
               connectionError={ws.connectionError}
+              activePlant={ws.activePlant}
               plants={ws.prioritizedPlants}
               activeAlerts={ws.activeAlerts}
               ackedAlerts={ws.ackedAlerts}

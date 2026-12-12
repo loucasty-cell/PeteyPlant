@@ -1,5 +1,7 @@
 # Choosing a skill for Petey Plant
 
+Use the local petey-design-engineering plugin when available. Select unslop for composition, unslop-anything for scanning and interaction preservation, and nonaislop for copy. Pair petey-design-review with ideation, petey-frontend-engineering with React edits, petey-ux-testing with changed journeys, petey-companion-review with GLB review and petey-release-review with release decisions. Load only relevant guidance. If unavailable, perform the [same checks manually](docs/connect/ENGINEERING_INTEGRITY.md#design-review) and record missing automation.
+
 Start with the owner journey and its acceptance evidence in the [verification map](docs/connect/ENGINEERING_INTEGRITY.md). Use the smallest set of skills that can deliver and review that result.
 
 | Work | Skills and tools | Return to integration |

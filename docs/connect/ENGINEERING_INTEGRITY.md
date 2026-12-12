@@ -1,5 +1,18 @@
 # Project Connect engineering integrity
 
+## Design review
+
+Apply this loop to each changed customer journey. The npm commands below are the target plugin integration contract. Verify script availability before use.
+
+1. Evaluate and analyze. In frontend, run `npm run design:record` before editing, then `npm run design:audit` and `npm run design:audit:mobile`. Capture the original screen, task, observed impact, severity and acceptance test. Detector exit 1 indicates incomplete coverage. Review exit 2 findings individually.
+2. Ideate. Compare two directions for major changes. Choose the one that makes the next check easiest to understand while keeping the named companion prominent.
+3. Prototype. Start with shared spacing, color, icons and copy. Refine typography, layout, details, botanical art and motion in order. Keep controls usable without animation.
+4. Test and iterate. Run both audits again and `npm run design:verify`. Investigate removed routes, fields, handlers and test IDs. Run frontend tests, production build, contrast check and the affected Playwright journey. Compare matching before and after captures. Review the result without implementation notes, correct defects and repeat.
+
+Check 320, 375, 390, 430, 768 and 1440 px, supported themes, large text, keyboard focus, reduced motion, failed WebGL, slow network and offline retry. At 375 × 844 verify the Aloe action clears navigation. Test actual Android and iOS safe areas. Record false positives with rationale. Block missing controls, inaccessible actions and wrong-pot writes regardless of score.
+
+Score out of 100 using usability 25, character appeal 20, hierarchy 15, accessibility 15, originality 10, interaction 10 and performance 5. Target 90. For two rounds of five volunteers, report actual counts and denominators for unaided completion (90%), correct pot within ten seconds (95%), interaction discovery (80%) and mean appeal (4/5). Keep simulated checks separate.
+
 The [master plan](MASTER_PLAN.md) owns PP-01–PP-24. This companion records the software checks and ML dependencies introduced by the master engineering and engineering integrity briefs. [Lens](../../backend/LENS.md), its [offline pipeline](../../backend/lens_pipeline/README.md), the [flight report](../FLIGHT_READINESS_REPORT.md), and the [botanical art plan](../botanical-art-plan.md) own their detailed contracts.
 
 Lauren Tan's trust pyramid informs the order here. Put invariants in the policy or API, catch recurring mistakes in compiler and test checks, and run the real app for behavior that only appears at runtime. Use the journey map below to locate those checks. Review a failed check for its root cause and give future contributors an actionable failure. Reserve manual review for questions such as specimen identity, art quality and release evidence. [AI Engineer talk and transcript](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)

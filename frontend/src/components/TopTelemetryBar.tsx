@@ -115,7 +115,7 @@ export default function TopTelemetryBar() {
             </label>
             <select
               id="plant-switcher"
-              className="w-full min-w-0 max-w-[208px] cursor-pointer bg-transparent font-display text-body font-bold tracking-tight text-ink outline-none sm:max-w-[280px]"
+              className="w-full min-w-0 max-w-[208px] cursor-pointer bg-transparent font-display text-body font-bold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-2 sm:max-w-[280px]"
               value={activeSpeciesId}
               onChange={(e) => selectSpecies(e.target.value)}
             >

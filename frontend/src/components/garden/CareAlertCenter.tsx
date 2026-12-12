@@ -50,6 +50,7 @@ const SLIDE_UP_SPRING = {
 export interface CareAlertCenterProps {
   connection: 'loading' | 'ready' | 'offline';
   connectionError: string;
+  activePlant: GardenPlant | null;
   plants: GardenPlant[];
   activeAlerts: PlantAlertItem[];
   ackedAlerts: PlantAlertItem[];
@@ -81,6 +82,7 @@ export interface CareAlertCenterProps {
 export function CareAlertCenter({
   connection,
   connectionError,
+  activePlant,
   plants,
   activeAlerts,
   ackedAlerts,
@@ -151,10 +153,10 @@ export function CareAlertCenter({
         <button
           type="button"
           className="care-action care-action-secondary care-action-sm"
-          onClick={() => onOpenConditionCheck(plants[0]?.id ?? null)}
+          onClick={() => onOpenConditionCheck(activePlant?.id ?? null)}
         >
           <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-          <span>Condition check</span>
+          <span>Condition check{activePlant ? ` for ${activePlant.name}` : ""}</span>
         </button>
       </header>
 

@@ -586,6 +586,7 @@ export function GardenHomeView({ ws }: { ws: ReturnType<typeof useGardenWorkspac
                     careError={ws.careError}
                     careNotice={ws.careNoticePlantId === ws.activePlant.id ? ws.careNotice : ''}
                     onRecordCare={(p, kind) => void ws.recordCareForPlant(p, kind)}
+                    onSymptomCheck={ws.openHealthModal}
                     onOpenConditionCheck={(id) =>
                       ws.previewActive || !id ? ws.openHealthModal(id) : ws.setCheckupPlantId(id)
                     }

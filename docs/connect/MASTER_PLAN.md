@@ -1,5 +1,18 @@
 # Project Connect
 
+## December reboot
+
+13 December 2026 through 11 January 2027. One owner handles web, native delivery and signing. Keep builds internal until a single invited beta for 50–100 people. No new operating spend. Store publication is separate. Prepare for three contributors and benchmark 10,000 daily users separately before claiming capacity.
+
+Follow the [daily checklist](../../tasks/todo.md), [implementation contracts](../../tasks/plan.md) and [design loop](ENGINEERING_INTEGRITY.md#design-review). Earlier PP milestones remain historical dependencies. Keep every gate open until a revision and evidence are logged.
+
+### Release decision
+
+- Confirm the selected pot survives navigation, failed requests and delayed responses. No wrong-pot writes or watering instructions inferred from missing evidence. Complete the design review and correct critical issues.
+- Review all 71 reference boards, 60 upgraded faces and 45 procedural presentations. Require the Fishbone pilot before batch work. Measure throughput before committing to dates. Defer cosmetic customization and Lab experiments first.
+- Require strict frontend checks, critical Lab contract tests, complete CI and real-device interaction evidence. Verify backup restoration, session revocation and rollback. Test 100 simulated concurrent users. Target API p50/p95/p99 of 150/500/1000 ms, LCP ≤2.5 s, interaction ≤200 ms, layout shift ≤0.1 and 99% beta availability.
+- Demonstrate a signed Android APK and iOS installation. Use TestFlight only with signing access and required beta review. Label a Home Screen PWA explicitly if used. Confirm persistent hosting within budget. Hold distribution for unresolved blockers or missing owner approval.
+
 Petey turns a plant owner's observations into one next action. The living companion depicts the confirmed plant and responds to supported care states. Camera evidence, botanical reference facts, owner observations, estimated values, and Plant Lab fixtures have different provenance.
 
 The [engineering integrity plan](ENGINEERING_INTEGRITY.md) adds the EI and ML workstreams from the follow-up briefs. It maps them to the weekly milestones and records the software checks, authority boundaries and release dependencies.

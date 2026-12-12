@@ -1,5 +1,11 @@
 # Petey Plant handoff for Antigravity
 
+## December 12 reboot handoff
+
+Start at the [30-day checklist](tasks/todo.md) and [current roadmap](docs/connect/MASTER_PLAN.md#december-reboot). Downloads was at 8d759ba with local Lucky Bamboo and Spider Plant masters and backups. Protect those files. Reconcile the newer review checkout and remote CI before integration. No beta release authorized by this checklist.
+
+## Earlier handoff
+
 Resume this week from the [combined plan](tasks/plan.md) and [checked tasks](tasks/todo.md). See [project memory](memory.md) for failure modes discovered in review.
 
 Start each resumed or delegated work package with the [repo instructions](AGENTS.md) and the [engineering improvement playbook](docs/connect/SELF_IMPROVEMENT.md). Give the next agent the affected journey, owned files, current evidence, and the acceptance check. Return the tested revision, exact commands and remaining blocker to the integration owner.
@@ -127,3 +133,7 @@ Fishbone is ready for draft art review after independent Blender, clip and brows
 ## Reviewed draft for main
 
 Use the [December 6 differential review](PETEYPLANT_DIFFERENTIAL_REVIEW_2026-12-06.md) for the reviewed code and test evidence. The Lens scorer now requires a fresh embedding export with audited provenance for the full snapshot. Follow the [intake runbook](docs/connect/EVIDENCE_INTAKE.md#lens-photos) to regenerate older inputs before qualification. [Hosted software checks](https://github.com/loucasty-cell/PeteyPlant/actions/workflows/project-connect.yml)
+
+## Integration checkpoint
+
+The reboot package integrates GitHub main through a998bb9. Keep the separate local Lab checkout at d82b87d and its unfinished automation edits intact. Its last recorded n8n batch passed four workflows, but measured forecasting returned awaiting_export. Verify live services, reviewed observations and the approval ledger before claiming measured results. The AI triage draft remains inactive. Reconcile that checkout with the reboot commit before future publication.

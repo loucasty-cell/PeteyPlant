@@ -38,6 +38,10 @@ jobs:
           python -m pip check
           npm ci --prefix frontend
 
+      - name: Review web and mobile interface patterns
+        working-directory: frontend
+        run: npm run design:report
+
       - name: Backend tests and CPU Lens runtime fixtures
         working-directory: backend
         env:

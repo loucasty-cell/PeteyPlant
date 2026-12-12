@@ -72,6 +72,7 @@ export interface HomeCareSurfaceProps {
   careError: string;
   careNotice: string;
   onRecordCare: (plant: GardenPlant, kind: CareKind) => void;
+  onSymptomCheck: (plantId: string) => void;
   onOpenConditionCheck: (plantId: string) => void;
   onOpenProfile: (plantId: string) => void;
   inHydrationCart: boolean;
@@ -116,13 +117,9 @@ function buildPlainLanguageVariant(
 
   if (plant.status === 'ready') {
     return {
-      heading: 'Ready for water',
-      summary: intel.volumeGuidance.hasQuantitativeVolume && intel.volumeGuidance.formattedAmount
-        ? `Water today with about ${intel.volumeGuidance.formattedAmount}.`
-        : 'The potting mix was noted dry. Water slowly until excess drains out.',
-      timingLine: intel.volumeGuidance.hasQuantitativeVolume
-        ? intel.timingSummary
-        : 'Dry potting mix reported · Water today',
+      heading: intel.actionHeadline,
+      summary: intel.rationale,
+      timingLine: intel.timingSummary,
       tone: 'ready',
     };
   }
@@ -178,6 +175,7 @@ export function HomeCareSurface({
   careError,
   careNotice,
   onRecordCare,
+  onSymptomCheck,
   onOpenConditionCheck,
   onOpenProfile,
   inHydrationCart,
@@ -515,7 +513,7 @@ export function HomeCareSurface({
           <button
             type="button"
             className="lv-footer-chip" data-shortcut="symptom"
-            onClick={() => onOpenConditionCheck(plant.id)}
+            onClick={() => onSymptomCheck(plant.id)}
           >
             <ScanSearch className="h-4 w-4" aria-hidden="true" />
             <span>Symptom check</span>
@@ -581,7 +579,7 @@ export function HomeCareSurface({
                 <div>
                   <span className="petey-small-label">Watering guide · {plant.name}</span>
                   <h2 id="watering-guide-title" ref={guideHeading} tabIndex={-1} className="lv-sheet-title">
-                    How to water today
+                    How to water if still dry
                   </h2>
                 </div>
                 <button

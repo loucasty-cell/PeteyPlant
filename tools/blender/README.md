@@ -39,3 +39,12 @@ python tools/blender/sync_expansion_registry.py
 ```
 
 The Blender source keeps editable foliage pieces. The GLB exporter can consolidate rigid parts sharing the foliage control. After reviewing a new character, mark its spec `INTEGRATED`, sync the app registry, then run the source, GLB and browser checks above. Set `PETEY_TEST_EXPANSION=1` to require the three expansion representatives in the browser test.
+
+## Isolated Fishbone pilot
+
+Run `python tools/blender/rebuild_companions.py --plan` to inventory spec folders (including experimental assets).
+Run `python tools/blender/rebuild_companions.py --only fishbone-prayer-plant` to build in a unique temporary directory.
+Use `--blender PATH` for a nonstandard executable.
+Recheck the printed directory with `python tools/blender/rebuild_companions.py --verify-only STAGE`.
+The check reads Blender's exported GLB to confirm both eye parents, pupil children and moving Curious translations.
+It cannot establish visual approval or runtime behavior. No assets are promoted. Other recipes await pilot review.

@@ -1,4 +1,41 @@
-# November 30–December 6 · Weekly checklist
+# Petey Plant execution checklist
+
+## Current 30-day checklist
+
+[Work contracts](plan.md) · [Release gates](../docs/connect/MASTER_PLAN.md#release-decision). Check only with logged evidence.
+
+- [ ] 2026-12-13 — Reconcile checkouts and CI, protect modified art, validate plugin installation and discovery
+- [ ] 2026-12-14 — Capture mobile defects, baseline wiring and both design audits
+- [ ] 2026-12-15 — Review greenhouse tokens and typed care contracts
+- [ ] 2026-12-16 — Test plant selection, conditional advice and onboarding reset
+- [ ] 2026-12-17 — Review three master boards and Fishbone direction
+- [ ] 2026-12-18 — Verify staged Fishbone gaze, reimport and fallback
+- [ ] 2026-12-19 — Run first usability round and CI baseline
+- [ ] 2026-12-20 — Review Garden and onboarding at all widths
+- [ ] 2026-12-21 — Verify touch, keyboard and reduced motion
+- [ ] 2026-12-22 — Stage 16 confident and shy companions
+- [ ] 2026-12-23 — Stage 16 curious and delighted companions
+- [ ] 2026-12-24 — Verify access, recovery and duplicate submissions
+- [ ] 2026-12-25 — Test Lab imports and storage boundaries
+- [ ] 2026-12-26 — Review first 32 candidates and design regressions
+- [ ] 2026-12-27 — Stage 15 cheeky and calm companions
+- [ ] 2026-12-28 — Stage 13 friendly and adventurous companions
+- [ ] 2026-12-29 — Verify eight fallback families across 45 species
+- [ ] 2026-12-30 — Test journal persistence and milestones
+- [ ] 2026-12-31 — Replay n8n failures and verify Lab evidence separation
+- [ ] 2027-01-01 — Install internal Android and iOS candidates
+- [ ] 2027-01-02 — Review full roster and run second usability round
+- [ ] 2027-01-03 — Correct faces and motion against scorecards
+- [ ] 2027-01-04 — Clear frontend strict diagnostics and test Lab boundaries
+- [ ] 2027-01-05 — Repeat design audits and accessibility journeys
+- [ ] 2027-01-06 — Restore database and verify session revocation
+- [ ] 2027-01-07 — Measure rendering, API load and web performance
+- [ ] 2027-01-08 — Repeat physical-device journeys
+- [ ] 2027-01-09 — Review all release gates and evidence
+- [ ] 2027-01-10 — Freeze candidate and rehearse rollback
+- [ ] 2027-01-11 — Release once with approval if all gates pass, otherwise hold
+
+## Historical week
 
 This checklist mirrors the four active rows of the [four-week plan](../docs/connect/MASTER_PLAN.md). The [two-pass plan](plan.md) explains why each check matters.
 

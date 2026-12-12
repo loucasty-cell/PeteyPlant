@@ -84,7 +84,7 @@ const REGISTRY_ENTRIES: ConditionPresentation[] = [
     animationPreset: 'sway',
     posturePreset: 'thirsty_droop',
     companionMessage: 'My potting mix felt dry on your last check — I’m ready for a drink.',
-    careInstruction: 'Water thoroughly until excess drains out the bottom, then empty any standing saucer water.',
+    careInstruction: 'If the mix still feels dry and there is no standing water, water thoroughly until excess drains out the bottom, then empty any standing saucer water.',
     notificationEligibility: 'priority',
     accessibleText: 'Ready to water based on your dry potting mix report and confirmed pot drainage.',
     staticFallbackLabel: 'Needs watering now',
