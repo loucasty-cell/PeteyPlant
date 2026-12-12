@@ -295,3 +295,112 @@ Continued from `b416fcf`. Its [Project Connect run](https://github.com/loucasty-
 ## December 6 · Review for main
 
 The [differential review](PETEYPLANT_DIFFERENTIAL_REVIEW_2026-12-06.md) compares `c3204bc` with the full draft and records the reviewed software changes, test counts and remaining field evidence. The second pass caught the lost Checkup receipt and variable daylight in the Lucky Bamboo fixture. The full Garden journey verified the fix against disposable FastAPI and SQLite. The 60-model browser expansion passed on desktop and mobile. The [soil-grown Lucky Bamboo candidate](assets/characters/lucky-bamboo-clay/README.md) passed the desktop and 375 px Chromium stage, preserved the six runtime clips and fit the pilot geometry budget. GitHub Actions records hosted execution by pushed revision.
+
+## December 6 · Living Monstera and route review
+
+The local `codex/petey-living-companion` worktree starts at `8d759ba`, the verified GitHub `main` revision. See the [route and interaction review](docs/connect/LIVING_COMPANION_REVIEW.md) for the full design assessment, replay commands and remaining device and rollout checks.
+
+- The production capture sweep passed 18 route and workflow states at 1440 and 375 px. On the original stage, leaving Plant Lab raised a DOM teardown error. The Lab now projects all three badges into React-owned HTML while preserving their synthetic values. The capture sweep verified that returning from Lab removes the stage without a browser error.
+- The production Monstera journey passed on Chromium with responsive checks at 320, 375 and 1440 px. It verified keyboard window and focus return, tap and lamp feedback, one canvas, visible rotation, fallback with no canvas, a wet-mix Checkup, a standing-water-only receipt and an owner-confirmed milestone that survived reload and species correction.
+- Smoke coverage uses a disposable v4 SQLite database. `python -m pytest -q` passed 422 backend tests. Garden and Checkup passed 56 focused cases, including migration from v3, private milestone access, exact retry and care-state equivalence. Frontend unit tests passed 23, and the project contrast command passed 28 pairs. Production build passed with two existing large-chunk warnings. The registry matched 60 assets, and the representative stage suite verified 23 authored plants with WebGL recovery and fallback.
+
+## December 7 · Tactile controls and Monstera Home
+
+The frontend pass starts at `cced82a` on `codex/petey-living-companion`. The shared [control styles](frontend/src/styles/controls.css) cover existing actions, navigation, instruments and the diagnostic drawer. Monstera Home has an illustrated lamp and notebook, an on-demand instrument dock, a full companion message and one primary care action. The guide renders as a native modal dialog. Its CSS entrance respects reduced motion.
+
+Ruling: Deliver the tactile reference in the existing Vite, Tailwind, React Three Fiber and Motion web stack. This satisfies the existing routes and keeps the one-canvas scene. A native mobile client would be a separate implementation.
+
+- The independent diff review found pale dark-mode ledger text on ivory. The gallery reproduced the incorrect fill and passed after the row adopted the dark surface colors for rest and hover.
+- The Monstera journey reproduced an opened Watering Guide with opacity stuck at zero. It passed after the modal entrance moved to CSS. The journey checks the pressed 3 px offset, visible sheet, keyboard focus, Escape, reduced motion and the server-authorized readiness transition.
+- On the final production build, `npm test` passed 23 tests, `npm run verify:contrast` passed 32 pairs and `npm run build` passed with the existing large-chunk warning. `python -m pytest -q` passed 422 tests. `node verification/living-companion.mjs` and `node verification/plant-tools.mjs` passed against local FastAPI and disposable SQLite. `node verification/route-gallery.mjs` captured 36 images covering 18 states at desktop and mobile widths with no page errors.
+- `node verification/garden.mjs` passed on a dedicated Chromium run after an overlapping run timed out waiting for a held response. The dedicated run covered offline restart, one recorded watering per retry, stale read and write recovery, and navigation out of Plant Lab.
+- Browser widths cover 320, 375 and 1440 px. Physical-device frame pacing, GPU memory, thermals and screen-reader operation remain unmeasured.
+
+### Maturity evidence for this change
+
+| Area | Assessment | Evidence |
+| --- | --- | --- |
+| Arithmetic and data integrity | Satisfactory for the changed interface | The [care policy](backend/services/care_policy.py) and [volume tests](frontend/src/lib/care/careIntelligence.test.ts) cover supported observations and qualitative fallback. The UI changes introduce no watering thresholds or volume formulas. |
+| Auditing and operations | Partial evidence | [Checkup confirmation](backend/services/garden.py) stores the confirmed observation and server timestamp. Operational monitoring and incident response were outside this review. |
+| Access controls | Satisfactory for the local draft | [Garden service](backend/services/garden.py) checks Garden ownership for Checkup. [Garden tests](backend/tests/test_garden.py) cover record isolation. Multi-user account ownership remains a production workstream. |
+| Complexity management | Satisfactory | Shared state styling uses one control stylesheet. The modal uses browser focus containment and the scene retains one renderer. The branch adds no runtime packages. |
+| Documentation | Satisfactory | The [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification) and this log capture the scope and evidence limits. |
+| Ordering and replay | Satisfactory for Checkup | The [confirmation transaction](backend/services/garden.py) compares snapshot revisions and handles repeated event IDs. The [Garden journey](frontend/verification/garden.mjs) exercises delayed reads and writes through the browser. |
+| Runtime boundaries | Partial evidence | [The stage](frontend/src/components/garden/InteractivePlantStage.tsx) handles context loss and illustration mode. Mobile GPU memory and thermals still require physical-device evidence. |
+| Testing and verification | Satisfactory for the draft | [Browser coverage](frontend/verification/living-companion.mjs) includes pressure feedback, modal visibility, Escape and focus return. [Route checks](frontend/verification/route-gallery.mjs) exercise rendered dark-theme ledger colors. |
+
+Decentralization, contract upgrade controls and blockchain transaction-ordering threats are outside this web application’s architecture. The ordering evidence above applies to Garden’s SQLite writes and browser reconciliation.
+
+## December 7 · Combined main and companion interaction follow-up
+
+- Local `main` merged the tactile work at `5ce30ad` with GitHub `main` at `816fb9f` in merge commit `a3613d8`. The merge had no file conflicts. The merged file tree initially matched the tested tactile branch. The new checkout passed the production build, 23 frontend tests, 32 contrast checks, 56 Garden and Checkup tests, and the Monstera browser journey.
+- The companion note shows the active plant's full message in a distinct text surface. The keyboard- and touch-accessible greeting is separate from the text and creates no Garden write. On narrow viewports the portrait, note and care panel flow vertically in document order.
+- Authored clips keep their facial and foliage animation. A shared motion profile adds variation by growth habit and drives a small greeting hop with anticipation and landing. The procedural fallback uses the same gesture curve. Reduced motion holds a stable pose and retains the greeting status. Pure unit coverage verifies the gesture phases.
+- Home uses the installed Motion scroll values to ease the sticky toolbar divider and illustrated background. The browser handles scrolling and reduced motion disables those decorative effects. See the [browser motion check](frontend/verification/companion-motion.mjs) for the rendered measurement and the [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification) for limits.
+- The expanded Chromium run covered all 60 authored companions, reduced-motion mobile widths, WebGL recovery and procedural and static fallbacks. The frontend suite passed 24 tests and 32 contrast checks. The code audit passed its existing budgets after consolidating control styles and replacing repeated spacing values with project tokens.
+- The final Vite build and the production Aloe and Monstera browser journeys passed. The Aloe check covered 320, 390, 614 and 1440 px, measured a rendered lift, and verified the scroll effects and stable reduced-motion pose. Physical-phone performance was outside this browser pass.
+
+## December 7 · Living greenhouse backdrop
+
+Started from `4b93edc`. The Garden uses existing illustrated weather layers, a subdued moving light layer and greenhouse framing behind the plant. Monstera gets time-sensitive window light across the room and rain on the window during rain atmosphere previews. All decorative layers remain independent of plant records and care decisions.
+
+The approach reuses Petey's one React Three Fiber canvas and its demand rendering for still or hidden scenes. CSS animates transforms and opacity for scenery. The shared visibility hook pauses work off-screen or in hidden tabs, and Home's pause control stops both background and companion motion. Reduced motion disables the continuous CSS movements. [Animation performance](https://web.dev/articles/animations-guide) · [React Three Fiber performance](https://r3f.docs.pmnd.rs/advanced/scaling-performance) · [Pause requirements](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)
+
+The production build passed with its existing bundle-size warning. Frontend checks passed 24 tests, 32 contrast pairs and the existing code-audit budgets. The ambient browser check used disposable Garden records, compared rendered phase pixels, and captured Aloe at 390, 768, 1024 and 1440 px and Monstera's rainy window at 390 px. It checked one canvas, keyboard pause, automatic pause and resume, reduced motion, the static 2D companion fallback and no Garden writes from the atmosphere controls. The existing Aloe motion and Monstera room and Watering Guide browser journeys also passed. Physical-device frame pacing and power use remain open.
+
+## December 7–8 · Companion closeups and Home care hierarchy
+
+Baseline `96dd036`. The shared Home stage has two circular zoom buttons, an automatic six-expression idle sequence, and staggered greenhouse foliage sway. The face layer adds eye shape, gaze and mouth movement to the loaded Blender companions. Care presents a raised tinted surface with a prominent blue past-watering action, a lavender symptom shortcut, and one primary soil check. The mobile bar keeps stable labels and marks the icon for the current route.
+
+Independent spec and standards reviews found that Monstera's field-note styles concealed the new care surface, procedural mouths could retain their care mood during a playful expression, and the 2D portrait zoom could spill across its card. The corrections preserve Monstera's field-note content, yield idle poses during greetings and care acknowledgements, keep static zoom in its frame, and reset camera magnification when the user resets Monstera's pot view.
+
+The 320 px capture also exposed a selected name wrapping after every few letters. The compact Home header now reserves room for the name and keeps it on one line. Longer names remain available through the accessible plant switcher and the companion note.
+
+Apple's [tab bar guidance](https://developer.apple.com/design/human-interface-guidelines/tab-bars) informed the stable icon-and-label navigation. Google's [Material 3 guidance](https://developer.android.com/develop/ui/compose/designsystems/material3) informed tonal action levels. The [W3C pointer gesture example](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures) informed the zoom buttons. [Victor Navone's facial animation workshop](https://thegnomonworkshop.com/workshops/facial-animation-for-feature-animated-films) informed the asymmetric poses. The [web.dev animation guide](https://web.dev/articles/animations-guide) informed the transform-based breeze.
+
+Run `npm test`, `npm run verify:contrast` and `npm run build` in the frontend, and `node tools/slop-audit.mjs` at the repository root. Browser checks use `frontend/verification/home-refinements.mjs`, `ambient-scene.mjs` and `companion-motion.mjs` with an isolated FastAPI/SQLite Garden. Physical-phone frame pacing and battery use remain unmeasured.
+
+The December 8 build passed TypeScript and Vite with the existing two large-chunk warnings. The frontend passed 25 tests, 41 contrast pairs, the React component check, the identity audit and the code audit. The backend passed 422 tests. The catalog and runtime audit loaded all 60 authored GLBs and verified distinct expression poses, original clip motion and cleanup of the temporary facial geometry. The verified GitHub baseline is [`816fb9f`](https://github.com/loucasty-cell/PeteyPlant/actions/runs/47736333031).
+
+Chromium's ambient and companion-motion journeys passed against production Vite and a disposable FastAPI/SQLite Garden. They verified rendered foliage and light movement, keyboard and touch greetings, scroll-linked motion, reduced motion, off-screen and tab visibility behavior, and zero care writes for decorative interactions.
+
+The final Home browser run passed at 320, 390, 614 and 1440 px. It measured a rendered zoom change, observed all six automatic poses on Aloe, switched among four authored companions with one canvas, forced both renderer fallbacks, verified navigation selection and checked that FastAPI persisted exactly one watering event. The existing Monstera room and Watering Guide journey passed at 320, 375 and 1440 px.
+
+The full Chromium Garden journey also passed on the final production preview. It exercised offline recovery, a saved wet observation after closing Checkup, a surface-only dryness hold, one watering event after replay, overlapping same-pot writes, a failed refresh retry and a committed save whose reply was lost.
+
+## December 8 · Companion continuity and Home details
+
+The browser regression reproduced the canvas being replaced on Garden → Home at `5d32272`. Home now keeps its canvas and camera state across workspace tabs and suspends frame work while hidden. The stage shows the selected plant's portrait while its authored model loads and ignores a result for an earlier selection. Plant Lab still takes over the workspace and releases Home's canvas.
+
+The companion note uses an ivory cloud silhouette with a short decorative settle. Reduced motion leaves the silhouette in place. The Already watered action uses an original illustrated watering can and a deeper blue gradient. The label continues to describe a past action.
+
+`npm test` passed 25 tests, `npm run verify:contrast` passed 42 pairs, and the production build and code audit passed. The Home browser check retained the same canvas and rendered zoom through four tab round trips with zero GLB refetches. It also held a Peacock Plant download, selected Aloe, and confirmed the late Peacock response never replaced Aloe. The Lens journey passed its real triage and camera fixture. The local GitHub Actions review found one workflow and zero AI action steps.
+
+The full Garden browser journey passed against the disposable SQLite service, including offline recovery, stale reads, replayed watering and a committed checkup with a lost reply. The 614 × 678 fixture captures the cloud note and the raised watering shortcut. Hosted CI and physical-device performance remain open.
+
+## December 8 · Saved companion and Home cloud cards
+
+Started from `b113d4c`. The previous build persisted a sample pot ID under the real Garden's Home selection key. The Chromium regression reproduced the stored value changing from the real Aloe ID to `preview-sunny-snake`. Profile visits also shared the Home selection and an incomplete refresh could render the next ranked pot. Home now keeps its own plant ID, preview keeps a session-local choice, and profiles use their requested ID. An incomplete read gives the owner a way to refresh or choose a plant. Existing preview records identify older sample UUIDs for migration. Care feedback on the stage follows the pot receiving the action. [React selection state](https://react.dev/learn/choosing-the-state-structure)
+
+The initial Home zoom is 1.12 with a wider view one step out. The speech note, care decision and supporting Home cards share [one transparent 59 kB cloud illustration](frontend/src/components/garden/cloud-surface.webp), generated from the owner's cumulus reference. The note uses the full silhouette. Taller cards use the same art at their edges with an opaque center for readable care text. The note crest clears the portrait at 320, 390 and 614 px, including the larger default Aloe. Scene pause and reduced motion disable the short settling animation. Already watered uses a midnight-blue gradient, sparse stars and the existing watering-can illustration. [Reduced-motion preference](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion)
+
+`npm test` passed 25 tests, `npm run verify:contrast` passed 42 pairs, and `npm run build`, the code audit and `git diff --check` passed. The Home browser suite verified keyboard recovery with one remaining pot, recovery from an empty read, legacy preview IDs, exact profile and care links, four tab round trips, the delayed model response and one real watering record against disposable SQLite. The full Garden, Monstera and plant tools journeys passed after the selection fix. The 614 × 678 capture was checked against the prior composition. The build retains its two large-chunk warnings. Physical-phone measurements and a hosted run of this update remain open.
+
+The final speech card places 16 px botanical ink on opaque ivory with 12.23:1 contrast. Chromium verified the computed colors and 32 px message text at 320 px without clipping or overlapping the greeting button. Each greeting releases a short cloud puff. The browser check covered consecutive keyboard greetings, biome changes and reduced motion. The Monstera room passed at 320, 375 and 1440 px after the cloud edges were contained within the quote.
+
+December 8 follow-up on b5dca42. The Home companion note uses one outlined ivory thought bubble and a circular greeting control. At maximum zoom the Aloe previously cropped its saucer and leaf tip. The new 1.32 close-up fits the inspected 390 px portrait. The production Home browser suite passed maximum-zoom clearance and greeting hit tests at 320, 390, 614 and 1440 px, enlarged text at 320 px, tab continuity, fallback rendering and saved care. The production build, 25 frontend tests, contrast check and code audit passed. Physical phone testing remains open.
+
+## December 10 · Illustrated Home clouds and companion play
+
+Started from `97367d5`. The Home companion note and primary care card share an illustrated cloud with pearl highlights and a blue rim. The care card's center resizes with its content. The toolbar keeps the weather and alert controls, and the manual motion toggle lives in the atmosphere dialog. Greeting a companion cycles through a jump, a floating heart, a spin and two small hops on the shared renderer. The sad expression requires authoritative watering eligibility for the selected plant.
+
+`npm test` passed 26 tests and `python -m pytest -q` passed 422 backend tests. `npm run lint`, `npm run verify:contrast`, `npm run build` and `node tools/slop-audit.mjs` passed. The lowest tested companion text contrast was 7.95:1. Vite still reports two large chunks.
+
+Chromium passed `home-refinements.mjs`, `playful-companion.mjs` and `living-companion.mjs` against a production Vite preview backed by isolated FastAPI and SQLite. Edge passed `ambient-scene.mjs` and `companion-motion.mjs` against the same environment. Several Edge retries hit the Garden request deadline even though direct API reads responded. The checks covered navigation and delayed model loads, close-up clearance, keyboard and touch greetings, one canvas, reduced motion, and saved care. Aloe and Monstera exercised all four reactions. The Monstera dry-soil fixture confirmed the care expression and both fixtures verified that greetings leave records alone. Mobile screenshots and videos used browser emulation. Physical-phone frame pacing and battery use remain unmeasured.
+
+Supporting Home panels use a pearl-to-blue paper finish with a shared highlight and lower edge. The watering shortcut and selected navigation icon use the same edge treatment. Zovo Palette Lab measured 6.53:1 on the watering hover highlight and 5.84:1 for secondary text on the paper rim.
+## 2026-12-12 · Reboot foundation on 8d759ba
+
+Local working tree. Codex installed petey-design-engineering@petey-local 1.0.1 and seven skill definitions passed quick_validate. Desktop activation pending. In frontend, npm test passed 23 tests and npm run build passed with size warnings. node verification/selected-plant.mjs passed at 375×844 in Chromium preview with two plants. Live persistence still needs verification. npm run design:report covered 53 files with 61 web and 79 mobile suggestions. npm run design:record then design:verify retained 316 handlers in this snapshot. This baseline started during integration and cannot establish pre-reboot parity.
+
+Blender 5.2.2 expansion_common.py Fishbone study staged in temporary storage. rebuild_companions.py --verify-only confirmed two animated gaze tracks, 48,972 triangles and 1,212,240 bytes. Concept board attached to tasks/plan.md. Pending visual approval, full roster, strict migration, hosted CI, Lab, n8n and device delivery. No release.

@@ -38,6 +38,10 @@ jobs:
           python -m pip check
           npm ci --prefix frontend
 
+      - name: Review web and mobile interface patterns
+        working-directory: frontend
+        run: npm run design:report
+
       - name: Backend tests and CPU Lens runtime fixtures
         working-directory: backend
         env:
@@ -82,6 +86,10 @@ jobs:
           curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 --max-time 3 "$PETEY_TEST_URL" -o /dev/null
           node frontend/verification/character-assets.mjs "$PETEY_BACKEND_URL"
           node frontend/verification/garden.mjs
+          node frontend/verification/living-companion.mjs
+          node frontend/verification/companion-motion.mjs
+          node frontend/verification/ambient-scene.mjs
+          node frontend/verification/home-refinements.mjs
           node frontend/verification/plant-tools.mjs
           node frontend/verification/characters.mjs
 

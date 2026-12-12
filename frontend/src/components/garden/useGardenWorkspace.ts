@@ -5,6 +5,7 @@ import {
   gardenApi,
   GardenRequestError,
   isPreviewMode,
+  isStoredPreviewPlant,
   resetBackendStatusCache,
   setPreviewMode,
   type CareKind,
@@ -66,8 +67,11 @@ function readDisable3D(): boolean {
   }
 }
 
-function readStoredSelectedPlantId(): string | null {
+const PREVIEW_SELECTED_PLANT_KEY = 'petey-preview-selected-plant-v1';
+
+function readStoredSelectedPlantId(preview: boolean): string | null {
   try {
+    if (preview) return sessionStorage.getItem(PREVIEW_SELECTED_PLANT_KEY);
     return localStorage.getItem(SELECTED_PLANT_KEY);
   } catch {
     return null;
@@ -92,6 +96,7 @@ export function useGardenWorkspace() {
   const plantWriteVersions = useRef(new Map<string, number>());
   const acceptedSnapshotVersion = useRef(0);
   const [careClock, setCareClock] = useState(Date.now);
+  const [showJournal, setShowJournal] = useState(false);
   const [checkupPlantId, setCheckupPlantId] = useState<string | null>(null);
   const plantSwitcherTrigger = useRef<HTMLButtonElement>(null);
   const pendingCareIds = useRef(new Map<string, string>());
@@ -124,14 +129,17 @@ export function useGardenWorkspace() {
   const [connection, setConnection] = useState<'loading' | 'ready' | 'offline'>('loading');
   const [connectionError, setConnectionError] = useState('');
   const [previewActive, setPreviewActive] = useState<boolean>(() => isPreviewMode());
-  const [selectedId, setSelectedId] = useState<string | null>(
-    () => initialQuery.get('plant') ?? readStoredSelectedPlantId(),
-  );
+  const [livePlantId, setLivePlantId] = useState(() => readStoredSelectedPlantId(false));
+  const [previewPlantId, setPreviewPlantId] = useState(() => readStoredSelectedPlantId(true));
+  const [profilePlantId, setProfilePlantId] = useState(requestedProfileId);
+  const selectedId = previewActive ? previewPlantId : livePlantId;
+  const setSelectedId = previewActive ? setPreviewPlantId : setLivePlantId;
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const [waterUnit, setWaterUnit] = useState<WaterVolumeUnit>(() => readWaterUnitPreference());
   const [technicalView, setTechnicalView] = useState(false);
   const [disable3D, setDisable3D] = useState<boolean>(() => readDisable3D());
+  const [scenePaused, setScenePaused] = useState(false);
 
   const [acknowledgedAlerts, setAcknowledgedAlerts] = useState<Record<string, string>>(() =>
     readAcknowledgedAlerts(),
@@ -156,8 +164,8 @@ export function useGardenWorkspace() {
   const [stageParallax, setStageParallax] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const [playCount, setPlayCount] = useState(0);
-  const [reactionKind, setReactionKind] = useState<'pet' | 'water'>('pet');
-  const [stageToast, setStageToast] = useState('');
+  const [reactionKind, setReactionKind] = useState<'pet' | 'water' | 'observation'>('pet');
+  const [stageToast, setStageToast] = useState<{ message: string; greeting: boolean } | null>(null);
   const [carePendingId, setCarePendingId] = useState<string | null>(null);
   const [careError, setCareError] = useState('');
   const [careNotice, setCareNotice] = useState('');
@@ -186,6 +194,10 @@ export function useGardenWorkspace() {
 
   const setView = useCallback((next: PrimaryView) => {
     deepLinkHandled.current = true;
+    if (next !== 'home') {
+      setSwitcherOpen(false);
+      setWeatherMenuOpen(false);
+    }
     setCurrentView(next);
   }, []);
 
@@ -218,12 +230,17 @@ export function useGardenWorkspace() {
         records = await gardenApi.plants(signal);
       }
       if (signal.aborted) return;
-      const prioritized = sortPlantsByActionPriority(records);
+      const linkedPlant = !requestedProfileId && !deepLinkHandled.current ? initialQuery.get('plant') : null;
+      const linkedPlantId = records.find(plant => plant.id === linkedPlant)?.id;
+      const defaultId = sortPlantsByActionPriority(records)[0]?.id ?? null;
+      const storedLiveId = previewActive ? null : readStoredSelectedPlantId(false);
+      // Older builds stored preview and live selections under the same key.
+      const legacyPreviewId = storedLiveId && !records.some(plant => plant.id === storedLiveId)
+        && isStoredPreviewPlant(storedLiveId) ? storedLiveId : null;
       acceptedSnapshotVersion.current += 1;
       setPlants(records);
       setCatalog(species);
-      setSelectedId((prev) => prev && (prev === requestedProfileId || records.some((p) => p.id === prev))
-        ? prev : prioritized[0]?.id ?? null);
+      setSelectedId((prev) => linkedPlantId ?? (prev !== legacyPreviewId ? prev : null) ?? defaultId);
       setRefreshState('current');
       setConnection('ready');
     } catch (err) {
@@ -235,7 +252,7 @@ export function useGardenWorkspace() {
           : 'Could not reach the Petey Plant backend.',
       );
     }
-  }, [requestedProfileId]);
+  }, [initialQuery, previewActive, requestedProfileId, setSelectedId]);
 
   useEffect(() => {
     void loadGardenData();
@@ -278,6 +295,7 @@ export function useGardenWorkspace() {
           if (writeVersion !== localWriteVersion.current) continue;
           acceptedSnapshotVersion.current += 1;
           setPlants(records);
+          setLivePlantId((id) => id ?? sortPlantsByActionPriority(records)[0]?.id ?? null);
           setRefreshState('current');
           return;
         }
@@ -308,7 +326,6 @@ export function useGardenWorkspace() {
     const requestedPlant = initialQuery.get('plant');
     const requestedAction = initialQuery.get('action');
     if (requestedPlant && plants.some((p) => p.id === requestedPlant)) {
-      setSelectedId(requestedPlant);
       if (requestedAction === 'check') {
         setCheckupPlantId(requestedPlant);
       } else if (requestedAction === 'profile') {
@@ -339,29 +356,30 @@ export function useGardenWorkspace() {
     setShowCheckChoices(false);
     setCareNotice('');
     setCareError('');
+    setStageToast(null);
     setSwitcherOpen(false);
-  }, [selectedId]);
+  }, [selectedId, profilePlantId, previewActive]);
 
   const selectedPlantExists = storedPlants.some((plant) => plant.id === selectedId);
   useEffect(() => {
     if (selectedId && selectedPlantExists) {
       try {
-        localStorage.setItem(SELECTED_PLANT_KEY, selectedId);
+        if (previewActive) sessionStorage.setItem(PREVIEW_SELECTED_PLANT_KEY, selectedId);
+        else localStorage.setItem(SELECTED_PLANT_KEY, selectedId);
       } catch {
         // Ignore storage restrictions
       }
     }
-  }, [selectedId, selectedPlantExists]);
+  }, [previewActive, selectedId, selectedPlantExists]);
 
   const prioritizedPlants = useMemo(() => sortPlantsByActionPriority(plants), [plants]);
-  const activeIndex = useMemo(() => {
-    if (prioritizedPlants.length === 0) return 0;
-    const idx = prioritizedPlants.findIndex((item) => item.id === selectedId);
-    return idx >= 0 ? idx : 0;
-  }, [prioritizedPlants, selectedId]);
-
-  const activePlant = prioritizedPlants[activeIndex] ?? null;
-  const profilePlant = activePlant?.id === selectedId ? activePlant : null;
+  const activePlant = plants.find((plant) => plant.id === selectedId) ?? null;
+  const activePlantId = activePlant?.id;
+  const displayedPlantId = useRef(activePlantId);
+  useEffect(() => {
+    displayedPlantId.current = activePlantId;
+  }, [activePlantId]);
+  const profilePlant = view === 'detail' ? plants.find((plant) => plant.id === profilePlantId) ?? null : null;
   const weatherTheme = WEATHER_THEMES[weather.atmosphere];
 
   const activeIntel = useMemo(
@@ -375,6 +393,7 @@ export function useGardenWorkspace() {
         : null,
     [activePlant, waterUnit, weather, justRecordedAction],
   );
+  const profileIntel = profilePlant && buildWateringIntelligence(profilePlant, { unit: waterUnit, weather, justRecordedAction });
 
   const allAlerts = useMemo(
     () => buildPlantAlerts(plants, acknowledgedAlerts),
@@ -407,17 +426,18 @@ export function useGardenWorkspace() {
     return list;
   }, [prioritizedPlants, gardenQuery, gardenFilter, gardenSort]);
 
-  function flashStageToast(message: string) {
-    setStageToast(message);
+  function flashStageToast(message: string, greeting = false) {
+    setStageToast({ message, greeting });
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setStageToast(''), 2400);
+    toastTimer.current = window.setTimeout(() => setStageToast(null), 2400);
   }
 
-  function triggerCompanionGreet() {
+  function triggerCompanionGreet(message?: string) {
     setReactionKind('pet');
     setPlayCount((c) => c + 1);
     flashStageToast(
-      activeIntel ? activeIntel.companionSpeech.message : `${activePlant?.name ?? 'Companion'} says hello`,
+      message ?? (activeIntel ? activeIntel.companionSpeech.message : `${activePlant?.name ?? 'Companion'} says hello`),
+      true,
     );
   }
 
@@ -447,6 +467,11 @@ export function useGardenWorkspace() {
   }
 
   function togglePreviewMode(enable: boolean) {
+    if (enable === previewActive) return;
+    initialGardenRequest.current?.abort();
+    acceptedSnapshotVersion.current += 1;
+    setConnection('loading');
+    setPlants([]);
     setPreviewMode(enable);
     setPreviewActive(enable);
     if (!enable) resetBackendStatusCache();
@@ -583,13 +608,23 @@ export function useGardenWorkspace() {
     return savePlant(plantId, () => gardenApi.confirm(plantId, assessmentId, input, signal), signal);
   }
 
+  function closeCheckup(saved: boolean) {
+    setCheckupPlantId(null);
+    if (!saved || view !== 'home' || checkupPlant?.id !== activePlant?.id || !activePlant
+      || activePlant.species_id !== 'Monstera deliciosa') return;
+    setReactionKind('observation');
+    setPlayCount((count) => count + 1);
+    flashStageToast(`Observation saved for ${activePlant.name}.`);
+  }
+
   function openHealthModal(plantId: string | null = null) {
     setHealthPlantId(plantId);
     setHealthModalOpen(true);
   }
 
-  function openPlantProfile(plantId: string) {
-    setSelectedId(plantId);
+  function openPlantProfile(plantId: string, journal = false) {
+    setShowJournal(journal);
+    setProfilePlantId(plantId);
     setView('detail');
   }
 
@@ -663,8 +698,10 @@ export function useGardenWorkspace() {
 
       if (succeededIds.length > 0) {
         setCartPlantIds((prev) => prev.filter((id) => !succeededIds.includes(id)));
-        setReactionKind('water');
-        setPlayCount((c) => c + 1);
+        if (displayedPlantId.current && succeededIds.includes(displayedPlantId.current)) {
+          setReactionKind('water');
+          setPlayCount((c) => c + 1);
+        }
         setCareNotice(
           `Watering recorded for ${succeededIds.length} ${succeededIds.length === 1 ? 'plant' : 'plants'}. Reassessment pending.`,
         );
@@ -690,17 +727,18 @@ export function useGardenWorkspace() {
       const updated = await persistCare(plant.id, kind);
       setShowCheckChoices(false);
       setJustRecordedAction({ plantId: updated.id, kind });
+      const isDisplayed = displayedPlantId.current === updated.id;
       if (kind === 'watered') {
         setCartPlantIds((prev) => prev.filter((id) => id !== updated.id));
-        setReactionKind('water');
-        setPlayCount((c) => c + 1);
         setCareNotice(`Watering logged for ${updated.name}. Reassessment pending.`);
-        flashStageToast(`Action recorded · ${updated.name}`);
       } else {
-        setReactionKind('pet');
-        setPlayCount((c) => c + 1);
         setCareNotice(`Soil observation saved for ${updated.name}.`);
-        flashStageToast(kind === 'moist' ? 'Moist mix noted · hold watering' : 'Observation saved');
+      }
+      if (isDisplayed) {
+        setReactionKind(kind === 'watered' ? 'water' : 'pet');
+        setPlayCount((c) => c + 1);
+        flashStageToast(kind === 'watered' ? `Action recorded · ${updated.name}`
+          : kind === 'moist' ? 'Moist mix noted · hold watering' : 'Observation saved');
       }
     } catch (failure) {
       setCareError(
@@ -723,6 +761,7 @@ export function useGardenWorkspace() {
     prioritizedPlants,
     activePlant,
     profilePlant,
+    profileIntel,
     activeIntel,
     catalog,
     connection,
@@ -740,6 +779,8 @@ export function useGardenWorkspace() {
     setTechnicalView,
     disable3D,
     handleToggleDisable3D,
+    scenePaused,
+    setScenePaused,
     activeAlerts,
     ackedAlerts,
     careGroups,
@@ -770,6 +811,7 @@ export function useGardenWorkspace() {
     carePendingId,
     careError,
     careNotice,
+    careNoticePlantId: justRecordedAction?.plantId,
     showCheckChoices,
     setShowCheckChoices,
     validCartPlantIds,
@@ -796,6 +838,8 @@ export function useGardenWorkspace() {
     startAddPlant,
     createPlant,
     confirmCheckup,
+    closeCheckup,
+    showJournal,
     patchPlantDetails,
     openHealthModal,
     openPlantProfile,

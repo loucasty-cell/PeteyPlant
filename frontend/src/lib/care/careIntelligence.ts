@@ -451,7 +451,7 @@ export function buildWateringIntelligence(
   if (plant.watering_locked) {
     actionHeadline = 'Do not water yet';
   } else if (plant.status === 'ready') {
-    actionHeadline = 'Water now';
+    actionHeadline = 'Water only if still dry';
   } else if (plant.status === 'wait') {
     actionHeadline = 'Do not water yet';
   } else if (plant.status === 'rest') {

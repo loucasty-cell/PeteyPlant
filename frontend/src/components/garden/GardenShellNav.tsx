@@ -116,61 +116,34 @@ export function GardenBottomNav({
   alertsCount: number;
   onNavigate: (view: PrimaryView) => void;
 }) {
+  const tabs = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'garden', label: 'My Garden', icon: Sprout },
+    { id: 'lens', label: 'Petey Lens', icon: Camera },
+    { id: 'care', label: 'Care', icon: CalendarCheck },
+    { id: 'more', label: 'More', icon: MoreHorizontal },
+  ] as const;
   return (
     <nav className="petey-bottom-nav" aria-label="Primary mobile navigation">
-      <button
-        type="button"
-        className="petey-nav-tab"
-        aria-current={view === 'home' || view === 'detail' ? 'page' : undefined}
-        onClick={() => onNavigate('home')}
-      >
-        <Home className="h-5 w-5" aria-hidden="true" />
-        <span>Home</span>
-      </button>
-
-      <button
-        type="button"
-        className="petey-nav-tab"
-        aria-current={view === 'garden' ? 'page' : undefined}
-        onClick={() => onNavigate('garden')}
-      >
-        <Sprout className="h-5 w-5" aria-hidden="true" />
-        <span>My Garden</span>
-      </button>
-
-      <button
-        type="button"
-        className="petey-nav-lens-tab"
-        aria-current={view === 'lens' ? 'page' : undefined}
-        onClick={() => onNavigate('lens')}
-        aria-label="Open Petey Lens camera identification"
-      >
-        <span className="petey-nav-lens-disc" aria-hidden="true">
-          <Camera className="h-5 w-5" />
-        </span>
-        <span>Petey Lens</span>
-      </button>
-
-      <button
-        type="button"
-        className="petey-nav-tab"
-        aria-current={view === 'care' ? 'page' : undefined}
-        onClick={() => onNavigate('care')}
-      >
-        <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-        <span>Care</span>
-        {alertsCount > 0 && <span className="petey-nav-badge">{alertsCount}</span>}
-      </button>
-
-      <button
-        type="button"
-        className="petey-nav-tab"
-        aria-current={view === 'more' ? 'page' : undefined}
-        onClick={() => onNavigate('more')}
-      >
-        <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-        <span>More</span>
-      </button>
+      {tabs.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          className="petey-nav-tab"
+          aria-current={view === id || (id === 'home' && view === 'detail') ? 'page' : undefined}
+          aria-label={id === 'lens' ? 'Open Petey Lens camera identification' : undefined}
+          onClick={() => onNavigate(id)}
+        >
+          <span className="petey-nav-symbol" aria-hidden="true">
+            <Icon className="h-5 w-5" />
+            {id === 'care' && alertsCount > 0 && <span className="petey-nav-badge">{alertsCount}</span>}
+          </span>
+          <span className="petey-nav-label">{label}</span>
+          {id === 'care' && alertsCount > 0 && (
+            <span className="sr-only">, {alertsCount} {alertsCount === 1 ? 'alert' : 'alerts'}</span>
+          )}
+        </button>
+      ))}
     </nav>
   );
 }

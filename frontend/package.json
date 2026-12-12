@@ -40,7 +40,13 @@
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "verify:screenshots": "node verification/screenshot.mjs",
     "verify:contrast": "node verification/contrast.mjs",
-    "verify:react-components": "node verification/react-components.mjs"
+    "verify:react-components": "node verification/react-components.mjs",
+    "design:report": "node verification/design-report.mjs",
+    "verify:frontend": "npm test && npm run build && npm run verify:contrast && npm run design:report",
+    "design:audit": "node tools/unslop/detect.js src --platform web --json",
+    "design:audit:mobile": "node tools/unslop/detect.js src --platform mobile --json",
+    "design:record": "node tools/unslop/record.js src",
+    "design:verify": "node tools/unslop/record.js --check"
   },
   "type": "module",
   "version": "1.0.0"

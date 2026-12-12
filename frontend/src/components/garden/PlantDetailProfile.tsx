@@ -11,7 +11,7 @@
  * Works seamlessly with or without 3D WebGL rendering.
  */
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -36,6 +36,7 @@ import type {
 } from '../../lib/care/careIntelligence';
 import { resolveSpeciesAsset } from '../../lib/three/speciesAssetRegistry';
 import { BotanicalThumbnail } from '../../lib/three/BotanicalThumbnails';
+import { PlantMilestones } from './PlantMilestones';
 import { WateringIntelligencePanel } from './WateringIntelligencePanel';
 
 const FULL_DATE = new Intl.DateTimeFormat(undefined, {
@@ -60,6 +61,10 @@ const HISTORY_LABELS: Record<GardenPlant['history'][number]['kind'], string> = {
 
 export interface PlantDetailProfileProps {
   plant: GardenPlant;
+  showJournal: boolean;
+  showMilestones: boolean;
+  canRecordMilestone: boolean;
+  canSaveMilestone: boolean;
   canExportSoilCheck: boolean;
   intel: WateringIntelligenceModel;
   weather: LiveWeatherState;
@@ -82,6 +87,10 @@ export interface PlantDetailProfileProps {
 
 export function PlantDetailProfile({
   plant,
+  showJournal,
+  showMilestones,
+  canRecordMilestone,
+  canSaveMilestone,
   canExportSoilCheck,
   intel,
   weather,
@@ -101,6 +110,10 @@ export function PlantDetailProfile({
   catalog = [],
   onUpdatePlant,
 }: PlantDetailProfileProps) {
+  const historyHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (showJournal) historyHeading.current?.focus();
+  }, [showJournal, plant.id]);
   const { entry, exactMatch } = resolveSpeciesAsset(plant.species_id);
   const catalogSpecies = catalog.find((species) => species.id === plant.species_id);
   const placement = gardenPlacementLabel(catalogSpecies?.placement);
@@ -500,7 +513,7 @@ export function PlantDetailProfile({
           {/* Individual Care & Observation History */}
           <section className="petey-card petey-stack" aria-labelledby="care-history-heading">
             <div className="flex items-center justify-between gap-2">
-              <h2 id="care-history-heading" className="petey-card-title flex items-center gap-2">
+              <h2 id="care-history-heading" ref={historyHeading} tabIndex={-1} className="petey-card-title flex items-center gap-2">
                 <History className="h-4 w-4 text-[#234D36]" aria-hidden="true" />
                 Care & observation history
               </h2>
@@ -528,6 +541,8 @@ export function PlantDetailProfile({
                 ))}
               </ol>
             )}
+            {showMilestones && <PlantMilestones key={plant.id} plantId={plant.id}
+              canRecord={canRecordMilestone} canSave={canSaveMilestone} />}
           </section>
         </div>
       </div>

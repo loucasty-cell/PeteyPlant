@@ -26,7 +26,7 @@ export const ATMOSPHERE_LIST: WeatherAtmosphereId[] = ALL_ATMOSPHERE_IDS;
 
 export const STATUS_LABELS: Record<GardenPlant['status'], string> = {
   check: 'Check soil',
-  ready: 'Water now',
+  ready: 'Water only if still dry',
   wait: 'Hold off',
   rest: 'Doing well',
   details: 'Needs info',

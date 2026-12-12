@@ -19,14 +19,15 @@ import { isPreviewMode } from '../../lib/gardenApi';
  * - Never fabricates mL quantities when backend engine fields are absent.
  */
 
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
   AlertTriangle,
   Check,
   ChevronRight,
   ClipboardCheck,
+  ScanSearch,
   Droplet,
   Droplets,
   HelpCircle,
@@ -45,8 +46,22 @@ import type {
 
 const SHORT_DATE = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
+function WateredIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="lv-watered-icon"
+      fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8 10V8a3.5 3.5 0 0 1 7 0v2" />
+      <path d="M5 10h11v4.5L21 11l1 1.5-6 6H8a3 3 0 0 1-3-3z" fill="var(--lv-can-enamel)" />
+      <path d="M5 12H3a1.7 1.7 0 0 0 0 3.4h2M8 13v2" />
+      <path d="M20.5 5.5 22 4m-3.5 4 .9-1.1" />
+    </svg>
+  );
+}
+
 export interface HomeCareSurfaceProps {
   plant: CarePresentationPlant;
+  fieldNote: boolean;
+  onOpenHealth: (plantId: string) => void;
   intel: WateringIntelligenceModel;
   unit: WaterVolumeUnit;
   reducedMotion: boolean;
@@ -57,6 +72,7 @@ export interface HomeCareSurfaceProps {
   careError: string;
   careNotice: string;
   onRecordCare: (plant: GardenPlant, kind: CareKind) => void;
+  onSymptomCheck: (plantId: string) => void;
   onOpenConditionCheck: (plantId: string) => void;
   onOpenProfile: (plantId: string) => void;
   inHydrationCart: boolean;
@@ -101,13 +117,9 @@ function buildPlainLanguageVariant(
 
   if (plant.status === 'ready') {
     return {
-      heading: 'Ready for water',
-      summary: intel.volumeGuidance.hasQuantitativeVolume && intel.volumeGuidance.formattedAmount
-        ? `Water today with about ${intel.volumeGuidance.formattedAmount}.`
-        : 'The potting mix was noted dry. Water slowly until excess drains out.',
-      timingLine: intel.volumeGuidance.hasQuantitativeVolume
-        ? intel.timingSummary
-        : 'Dry potting mix reported · Water today',
+      heading: intel.actionHeadline,
+      summary: intel.rationale,
+      timingLine: intel.timingSummary,
       tone: 'ready',
     };
   }
@@ -151,6 +163,8 @@ function buildPlainLanguageVariant(
 
 export function HomeCareSurface({
   plant,
+  fieldNote,
+  onOpenHealth,
   intel,
   unit,
   reducedMotion,
@@ -161,6 +175,7 @@ export function HomeCareSurface({
   careError,
   careNotice,
   onRecordCare,
+  onSymptomCheck,
   onOpenConditionCheck,
   onOpenProfile,
   inHydrationCart,
@@ -170,20 +185,24 @@ export function HomeCareSurface({
   onCycleBiome,
 }: HomeCareSurfaceProps) {
   const [guideOpen, setGuideOpen] = useState(false);
+  const guide = useRef<HTMLDialogElement>(null);
+  const guideHeading = useRef<HTMLHeadingElement>(null);
 
   // Close sheet when switching plants or when plant transitions out of ready
   useEffect(() => {
     setGuideOpen(false);
   }, [plant.id, plant.status]);
 
-  // Escape key closes watering guidance sheet
   useEffect(() => {
-    if (!guideOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setGuideOpen(false);
+    const dialog = guide.current;
+    if (!guideOpen || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    guideHeading.current?.focus();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
   }, [guideOpen]);
 
   const busy = carePendingId !== null;
@@ -217,9 +236,9 @@ export function HomeCareSurface({
         : 'Drainage unconfirmed';
 
   return (
-    <div className="lv-care-surface">
+    <div className="lv-care-surface" data-field-note={fieldNote ? "" : undefined}>
       {/* Desktop-only calm botanical identity line (keeps mobile 36% ultra-compact above the fold) */}
-      <div className="lv-desktop-species-meta">
+      {!fieldNote && <div className="lv-desktop-species-meta">
         <div className="min-w-0 flex items-baseline gap-2">
           <span className="lv-desktop-species-name truncate">
             {plant.common_name ?? plant.species_id ?? 'Houseplant'}
@@ -239,16 +258,17 @@ export function HomeCareSurface({
             <span>{activeBiomeLabel}</span>
           </button>
         )}
-      </div>
+      </div>}
 
       <motion.div
         key={`${plant.id}-${plant.status}-${showSoilTiles ? 'soil' : 'main'}`}
         initial={reducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-        className="lv-care-card"
+        className="lv-care-card lv-care-decision"
         data-tone={variant.tone}
       >
+        {fieldNote && <span className="petey-small-label">Today’s care</span>}
         <div className="lv-care-card-head">
           <div className="lv-care-title-group">
             <motion.h2
@@ -280,14 +300,14 @@ export function HomeCareSurface({
             )}
           </div>
 
-          <button
+          {!fieldNote && <button
             type="button"
             className="lv-details-link"
             onClick={() => onOpenProfile(plant.id)}
           >
             <span>Care details</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </button>}
         </div>
 
         <p className="lv-care-summary">{variant.summary}</p>
@@ -387,14 +407,9 @@ export function HomeCareSurface({
                 <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Check moisture & drainage</span>
               </button>
-              <button
-                type="button"
-                className="care-action care-action-secondary"
-                disabled={busy}
-                onClick={() => onShowCheckChoices(true)}
-              >
-                <span>Update soil</span>
-              </button>
+              {!fieldNote && <button
+                type="button" className="care-action care-action-secondary" disabled={busy}
+                onClick={() => onShowCheckChoices(true)}>Update soil</button>}
             </div>
           ) : plant.status === 'details' ? (
             <div className="lv-primary-row">
@@ -419,15 +434,14 @@ export function HomeCareSurface({
                   <span>Answer checkup questions</span>
                 </button>
               )}
-              <button
-                type="button"
-                className="care-action care-action-secondary"
-                disabled={busy}
-                onClick={() => onShowCheckChoices(true)}
-              >
-                <span>Log soil</span>
-              </button>
+              {!fieldNote && <button type="button" className="care-action care-action-secondary" disabled={busy}
+                onClick={() => onShowCheckChoices(true)}>Log soil</button>}
             </div>
+          ) : fieldNote ? (
+            <button type="button" className="care-action care-action-primary" disabled={busy}
+              onClick={() => onOpenConditionCheck(plant.id)}>
+              <Droplet className="h-4 w-4" aria-hidden="true" /> Check soil
+            </button>
           ) : (
             /* Stable / resting plant: calm optional actions, zero forced watering prompt */
             <div className="lv-primary-row">
@@ -453,16 +467,35 @@ export function HomeCareSurface({
           )}
         </div>
 
-        {/* Tactile quick-action footer pills inside the care card */}
-        <div className="lv-care-footer">
+        {fieldNote ? (
+          <details className="living-care-options">
+            <summary className="petey-disclosure">More care actions</summary>
+            <div className="flex flex-wrap items-center gap-2">
+              {plant.status === 'check' && !isWateringBlocked && (
+                <button type="button" className="lv-footer-chip" data-shortcut="watered" disabled={busy}
+                  onClick={() => onRecordCare(plant, 'watered')}>
+                  <WateredIcon /> Already watered
+                </button>
+              )}
+              {plant.status === 'ready' && !isWateringBlocked && (
+                <button type="button" className="hs-btn-ghost" disabled={busy}
+                  onClick={() => onShowCheckChoices(true)}>Recheck soil</button>
+              )}
+              <button type="button" className="lv-footer-chip" data-shortcut="symptom" onClick={() => onOpenHealth(plant.id)}>
+                <ScanSearch aria-hidden="true" /> Symptom check
+              </button>
+              <button type="button" className="hs-btn-ghost" onClick={() => onOpenProfile(plant.id)}>Care details</button>
+            </div>
+          </details>
+        ) : <div className="lv-care-footer">
           {plant.status === 'check' && !isWateringBlocked && (
             <button
               type="button"
-              className="lv-footer-chip"
+              className="lv-footer-chip" data-shortcut="watered"
               disabled={busy}
               onClick={() => onRecordCare(plant, 'watered')}
             >
-              <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
+              <WateredIcon />
               <span>Already watered</span>
             </button>
           )}
@@ -479,10 +512,10 @@ export function HomeCareSurface({
           )}
           <button
             type="button"
-            className="lv-footer-chip"
-            onClick={() => onOpenConditionCheck(plant.id)}
+            className="lv-footer-chip" data-shortcut="symptom"
+            onClick={() => onSymptomCheck(plant.id)}
           >
-            <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <ScanSearch className="h-4 w-4" aria-hidden="true" />
             <span>Symptom check</span>
           </button>
           <button
@@ -493,7 +526,7 @@ export function HomeCareSurface({
             <span>Care history</span>
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-        </div>
+        </div>}
 
         {careError && (
           <div className="petey-alert petey-alert-error mt-2" role="alert">
@@ -509,7 +542,12 @@ export function HomeCareSurface({
       </motion.div>
 
       {/* Desktop-only calm persisted care snapshot with interactive drainage/checkup cell */}
-      <div className="lv-desktop-history-card care-card" aria-label="Recorded care summary">
+      {fieldNote ? (
+        <div className="living-care-records" aria-label="Recorded care summary">
+          <p><span>Last soil check</span><strong>{lastCheckedLabel}</strong></p>
+          <p><span>Last watered</span><strong>{lastWateredLabel}</strong></p>
+        </div>
+      ) : <div className="lv-desktop-history-card care-card" aria-label="Recorded care summary">
         <div className="lv-desktop-stat">
           <span className="lv-desktop-stat-label">Last watered</span>
           <strong className="lv-desktop-stat-val">{lastWateredLabel}</strong>
@@ -518,17 +556,10 @@ export function HomeCareSurface({
           <span className="lv-desktop-stat-label">Last soil check</span>
           <strong className="lv-desktop-stat-val">{lastCheckedLabel}</strong>
         </div>
-        <div
+        <button
+          type="button"
           className="lv-desktop-stat lv-desktop-stat-interactive"
-          role="button"
-          tabIndex={0}
           onClick={() => onOpenConditionCheck(plant.id)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onOpenConditionCheck(plant.id);
-            }
-          }}
           aria-label={`Pot drainage: ${drainageLabel}. Click to review plant condition and drainage.`}
         >
           <span className="lv-desktop-stat-label">Pot drainage</span>
@@ -536,35 +567,19 @@ export function HomeCareSurface({
             <span>{drainageLabel}</span>
             <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </strong>
-        </div>
-      </div>
+        </button>
+      </div>}
 
-      {/* LEVEL 2: Focused Watering Guidance Sheet (Modal / Bottom Sheet) */}
-      <AnimatePresence>
-        {guideOpen && (
-          <motion.div
-            className="lv-sheet-backdrop"
-            initial={reducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setGuideOpen(false)}
-          >
-            <motion.div
-              className="lv-sheet-dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="watering-guide-title"
-              initial={reducedMotion ? false : { opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 20 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-              onClick={(e) => e.stopPropagation()}
-            >
+      {guideOpen && (
+          <dialog className="lv-guide-modal" ref={guide} aria-labelledby="watering-guide-title"
+            onCancel={(event) => { event.preventDefault(); setGuideOpen(false); }}
+            onClick={(event) => { if (event.target === event.currentTarget) setGuideOpen(false); }}>
+            <div className="lv-sheet-dialog">
               <div className="lv-sheet-head">
                 <div>
                   <span className="petey-small-label">Watering guide · {plant.name}</span>
-                  <h2 id="watering-guide-title" className="lv-sheet-title">
-                    How to water today
+                  <h2 id="watering-guide-title" ref={guideHeading} tabIndex={-1} className="lv-sheet-title">
+                    How to water if still dry
                   </h2>
                 </div>
                 <button
@@ -661,10 +676,9 @@ export function HomeCareSurface({
                   </span>
                 </p>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+          </dialog>
+      )}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 # Petey Plant
 
+For each customer-facing change, name the owner task, inspect before editing, preserve working interactions, and follow the [design review](docs/connect/ENGINEERING_INTEGRITY.md#design-review). Run the affected journey and inspect screenshots. Preserve intentional character acting, accessible care text and species identity. Log actual results in PLANS.md.
+
 Petey helps busy people remember when to check the houseplants they already own. Show the next useful action first. Keep the botanical companion and its care history together.
 
 ## Project conventions

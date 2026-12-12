@@ -1,4 +1,32 @@
-# December 2–6 · Full-stack implementation plan
+# Petey Plant implementation plan
+
+## December reboot implementation contracts
+
+Use the [current schedule](todo.md) and [release decision](../docs/connect/MASTER_PLAN.md#release-decision). Earlier weekly details below are historical.
+
+### Codex and design
+
+Pin [Unslop](https://github.com/heydamir/unslop/tree/896748a3220f50b16070b065941d9abba9e9b4f3) and [Unslop Anything](https://github.com/erkamyaman/unslop-anything/tree/cc7dc946858eeff01c68ec5ad34e06955a85c87b). Preserve CC BY 4.0 attribution, modifications and MIT notices. Review scripts before running. Validate each skill and test fresh-session discovery without global edit hooks. Follow [skill selection](../skills.md) and [design review](../docs/connect/ENGINEERING_INTEGRITY.md#design-review).
+
+Budget roughly 75% of tasks for economical models (CSS, fixtures, CRUD and repetitive recipes), 20% for integration and 5% for advanced review such as Astra if available. Assign bounded file ownership, interfaces and a failure test. Run local checks first. After two unsuccessful fixes, send only relevant diffs, screenshots and failures for diagnosis. Keep architecture, privacy and final acceptance under senior review.
+
+### TypeScript and care
+
+Separate domain logic, React features, rendering, infrastructure and reusable UI as touched. Brand PlantId, SpeciesId, AssetId and AssessmentId through validated constructors. Decode API, storage, workflow and GLB JSON from unknown. Distinguish omitted PATCH keys from explicit null. Exhaustively map CheckupResult codes using satisfies Record and never. Preserve conditional guidance. Tag request states with pot ID and request identity. Reject stale responses and reuse submission IDs on retry.
+
+Typecheck tests separately. Add noUncheckedIndexedAccess, exactOptionalPropertyTypes, noImplicitOverride, noPropertyAccessFromIndexSignature and noUncheckedSideEffectImports. Clear the frontend baseline of 186 additional diagnostics without blanket assertions. Begin with stage, character, API and care logic. Rebaseline the separate Lab snapshot (previously 1,318 diagnostics), ratchet new findings and clear touched storage, import and decision boundaries. Test malformed data, cross-ID misuse, delayed replies and schema drift.
+
+### Art and Blender
+
+Use the [existing studies](../assets/characters/review/expression-studies.webp) and [Fishbone targets](../assets/characters/review/fishbone-expression-targets.webp). Generate 60 individual boards, eight family boards and three masters for facial anatomy, materials and acting. Show four views, six expressions and mobile scale. Preserve botanical silhouettes, sculpted lids, brows, cheeks, asymmetric mouth and independent gaze.
+
+Stage all candidates from protected masters under assets/characters/<asset-id>/source/. Target `python tools/blender/rebuild_companions.py --all --resume` after pilot approval. Hash inputs and toolchain, isolate jobs, retain failures and require explicit promotion. Verify named rig controls after GLB reimport. Test Idle, Notice, Curious, Concerned, Relieved and Celebrate with varied timing and foliage. Review 116px previews and Garden framing. Require ≤50,000 triangles, ≤2 MB GLB, ≤100 KB preview, ≥30 FPS and ≥4/5 art score. Index source, concept, runtime and tested status separately.
+
+### Backend, Lab and automation
+
+Use FastAPI ownership checks, revocable invite sessions, recovery, idempotent writes and migration rehearsals on SQLite copies. Reconcile the AI Studio export separately. Test 199/200/201-record imports and replay. Preserve original hashes, rights and durable receipts. Convert liters to mL explicitly. Separate observations, projections and synthetic fixtures. Group independent plants across splits, lock evaluation data and test abstention. Keep Lens manual and forecasts research-only until measured evidence passes review.
+
+Extend CI for typechecks, build, contrast, interaction checks, pytest, contracts, migrations, Playwright, all authored assets and Lab fixtures. Reproduce the Monstera turn failure after settling and verify reset. Run expensive renders locally. Use n8n for verification summaries, design findings, approved Lab ingestion, read-only forecast status, beta health and manual readiness. Deduplicate events, bound retries, redact logs and test failures. Never auto-promote artwork, research or releases.
 
 The decision this week is whether an owner can return to one pot and confidently choose to inspect or wait. [Four-week roadmap](../docs/connect/MASTER_PLAN.md) · [Execution checklist](todo.md)
 
@@ -46,3 +74,9 @@ The owner selected the existing household cohort and public originals plus opt-i
 | PP-20/22/24 · Draft readiness | Start both services, verify normal and failure paths, rehearse Garden migration and rollback using disposable data, and review the complete change. | Existing suites, disposable v2 backup and v3 upgrade, review and handoff |
 
 Household outcomes, physical measurements, approved Lens photos and holdout assignment, and owner art and device evidence need their existing owners. Finish independent software evidence while those inputs are pending.
+
+### Fishbone pilot visual direction
+
+![Fishbone concept sheet with four angles and six expressions](../assets/characters/review/fishbone-reboot-concept.png)
+
+Concept only. Compare gaze, lid closure and asymmetric brows at thumbnail size before approving the Blender sculpt. Keep the six expressions readable without relying on motion.

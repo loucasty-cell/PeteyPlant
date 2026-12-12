@@ -87,106 +87,6 @@
   padding-bottom: calc(68px + env(safe-area-inset-bottom));
 }
 
-/* ---------- Mobile Bottom Navigation (5 Destinations) ---------- */
-.petey-bottom-nav {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: end;
-  gap: 2px;
-  background: var(--petey-white);
-  border-top: 1px solid var(--petey-border);
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
-  box-shadow: 0 -4px 16px rgba(32, 42, 35, 0.06);
-}
-
-.petey-nav-tab {
-  min-height: 48px;
-  padding: 4px 2px;
-  border-radius: var(--petey-radius-sm);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--petey-ink-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-  position: relative;
-}
-
-.petey-nav-tab[aria-current='page'] {
-  color: var(--petey-forest);
-  font-weight: 700;
-}
-
-.petey-nav-tab[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 24px;
-  height: 2.5px;
-  border-radius: 2px;
-  background: var(--petey-forest);
-}
-
-/* Distinctive Center Petey Lens Action */
-.petey-nav-lens-tab {
-  min-height: 54px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  color: var(--petey-forest);
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.petey-nav-lens-disc {
-  width: 44px;
-  height: 44px;
-  margin-top: -16px;
-  border-radius: 14px;
-  background: var(--petey-forest);
-  color: var(--petey-white);
-  display: grid;
-  place-items: center;
-  border: 2.5px solid var(--petey-white);
-  box-shadow: 0 4px 12px rgba(35, 77, 54, 0.28);
-  transition: transform var(--petey-duration-fast) var(--petey-ease-out), background-color var(--petey-duration-fast) ease;
-}
-
-.petey-nav-lens-tab[aria-current='page'] .petey-nav-lens-disc {
-  background: var(--petey-forest-deep);
-}
-
-.petey-nav-lens-tab:active .petey-nav-lens-disc {
-  transform: scale(0.95);
-}
-
-.petey-nav-badge {
-  position: absolute;
-  top: 0.125rem;
-  right: calc(50% - 1.25rem);
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: 999px;
-  background: var(--petey-warning);
-  color: var(--petey-white);
-  font-size: 0.65rem;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
 /* ==========================================================================
    HOME VIEW: 60/40 Interactive Companion World + Care Dock
    Mobile:  Top 60dvh stage + Bottom 40% care dock (above bottom nav)
@@ -250,22 +150,6 @@
   background: linear-gradient(180deg, rgba(16, 28, 22, 0.34) 0%, rgba(16, 28, 22, 0) 100%);
 }
 
-.weather-stars {
-  position: absolute;
-  inset: 0 0 auto 0;
-  width: 100%;
-  height: 62%;
-}
-
-.weather-star {
-  animation: weather-twinkle 4.5s ease-in-out infinite;
-}
-
-@keyframes weather-twinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.95; }
-}
-
 .weather-sun {
   position: absolute;
   top: 10%;
@@ -308,26 +192,6 @@
   background: radial-gradient(circle at 40% 40%, #fff6d6 0%, #ffc06e 72%, #ef8752 100%);
 }
 
-.weather-sunbeams {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 400px;
-  height: 400px;
-  transform: translate(-50%, -50%) rotate(-18deg);
-  background: conic-gradient(
-    from 200deg,
-    transparent 0deg,
-    rgba(255, 248, 214, 0.12) 14deg,
-    transparent 30deg,
-    rgba(255, 248, 214, 0.09) 48deg,
-    transparent 68deg,
-    rgba(255, 248, 214, 0.07) 88deg,
-    transparent 110deg
-  );
-  opacity: 0.7;
-}
-
 .weather-moon {
   position: absolute;
   top: 11%;
@@ -362,9 +226,8 @@
 .weather-clouds-storm { color: rgba(45, 62, 82, 0.78); }
 
 .weather-cloud { position: absolute; will-change: transform; }
-.weather-cloud.cloud-a { top: 10%; left: -8%; width: clamp(160px, 34vw, 300px); opacity: 0.85; animation: weather-drift 42s linear infinite; }
-.weather-cloud.cloud-b { top: 24%; right: -10%; width: clamp(140px, 28vw, 250px); opacity: 0.68; animation: weather-drift-reverse 54s linear infinite; }
-.weather-cloud.cloud-c { top: 16%; left: 28%; width: clamp(190px, 40vw, 340px); opacity: 0.62; animation: weather-drift 64s linear infinite; }
+.weather-cloud.cloud-a { top: 10%; left: -8%; width: clamp(160px, 34vw, 300px); opacity: 0.85; animation: weather-drift 42s ease-in-out infinite; }
+.weather-cloud.cloud-b { top: 24%; right: -10%; width: clamp(140px, 28vw, 250px); opacity: 0.68; animation: weather-drift-reverse 54s ease-in-out infinite; }
 
 @keyframes weather-drift {
   0% { transform: translateX(-12%); }
@@ -389,19 +252,6 @@
 .weather-mist-1 { bottom: 26%; }
 .weather-mist-2 { bottom: 4%; opacity: 0.72; animation-duration: 48s; animation-direction: reverse; }
 
-.weather-storm-flash {
-  position: absolute;
-  inset: 0;
-  background: rgba(226, 240, 255, 0.22);
-  opacity: 0;
-  animation: storm-flash 9s infinite;
-}
-@keyframes storm-flash {
-  0%, 88%, 92%, 95%, 100% { opacity: 0; }
-  89% { opacity: 0.52; }
-  93% { opacity: 0.26; }
-}
-
 .weather-phenomenon-svg {
   position: absolute;
   inset: 0 0 auto 0;
@@ -423,6 +273,56 @@
     transform: translateY(-6px) scaleY(1.05);
     opacity: 1;
   }
+}
+
+.weather-glass-ribs,
+.weather-window-rain {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.weather-glass-ribs {
+  stroke: var(--weather-light);
+  stroke-width: 2;
+  opacity: 0.23;
+}
+
+.weather-ambient-light {
+  position: absolute;
+  inset: -8%;
+  background: radial-gradient(ellipse at 32% 8%,
+    color-mix(in srgb, var(--weather-light) 47%, transparent), transparent 63%);
+  opacity: 0.55;
+  animation: greenhouse-light 16s ease-in-out infinite alternate;
+}
+
+@keyframes greenhouse-light {
+  from { transform: translateX(-5%); opacity: 0.38; }
+  to { transform: translate(8%, 5%); opacity: 0.69; }
+}
+
+.weather-window-rain {
+  stroke: var(--petey-white);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  opacity: 0.32;
+  animation: rain-across-glass 3.8s ease-in infinite;
+}
+
+@keyframes rain-across-glass {
+  0% { transform: translateY(-7%); opacity: 0; }
+  24% { opacity: 0.44; }
+  82% { opacity: 0.3; }
+  100% { transform: translateY(13%); opacity: 0; }
+}
+
+.companion-stage[data-scene-motion='paused'] :is(
+  .weather-ambient-light, .weather-window-rain, .weather-cloud, .weather-bough,
+  .weather-mist, .weather-aurora-svg, .monstera-room-curtain
+) {
+  animation-play-state: paused;
 }
 
 .weather-landscape {
@@ -1879,6 +1779,8 @@
    compact mobile stage (236–300px) so primary decision fits above the fold.
    ========================================================================== */
 
+.hs-home-workspace[hidden] { display: none; }
+
 .hs-home-workspace {
   display: flex;
   flex-direction: column;
@@ -1932,9 +1834,24 @@
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--petey-ink);
-  overflow-wrap: anywhere;
   line-height: 1.2;
   text-align: left;
+}
+
+.hs-toolbar-left > .hs-toolbar-plant-name,
+.lv-plant-switcher-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .hs-toolbar {
+    padding-inline: var(--petey-space-2);
+    gap: var(--petey-space-2);
+  }
+
+  .hs-toolbar .hs-toolbar-brand-mobile { display: none; }
 }
 
 .hs-toolbar-species {
@@ -2154,12 +2071,12 @@
   z-index: 1;
 }
 
-/* Calm Companion Speech Bubble + Interactive Biome Chip on Stage (NO backdrop-filter over active WebGL canvas) */
+/* Companion note and stage actions */
 .lv-stage-speech-wrap {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: var(--petey-space-3);
+  right: var(--petey-space-3);
+  bottom: var(--petey-space-3);
   z-index: 12;
   display: flex;
   align-items: center;
@@ -2168,92 +2085,118 @@
   pointer-events: none;
 }
 
-.lv-speech-bubble {
-  pointer-events: auto;
-  max-width: min(36rem, calc(100% - 4.75rem));
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.75rem;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1.5px solid #D4DFD0;
-  box-shadow: 0 3px 0 #BCC9B7, 0 10px 22px rgba(16, 28, 21, 0.16);
-  color: #1B2920;
-  font-size: 0.75rem;
+.lv-stage-portrait {
+  display: contents;
+}
+
+.lv-stage-weather {
+  position: absolute;
+  inset: calc(-1 * var(--petey-space-4)) 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hs-toolbar-scroll-edge {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--control-outline);
+  pointer-events: none;
+}
+
+.companion-stage-with-note {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.companion-stage-with-note .lv-stage-portrait {
+  display: block;
+  position: relative;
+  overflow: clip;
+  min-height: 0;
+}
+
+.companion-stage-with-note .lv-stage-portrait canvas {
+  max-block-size: 100%;
+  max-inline-size: 100%;
+}
+
+.lv-companion-note {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--petey-space-3);
+  inline-size: min(34rem, calc(100% - var(--petey-space-6)));
+  justify-self: center;
+  margin: 0 0 var(--petey-radius-stage);
+  padding: 0.8125rem 0.875rem 0.875rem var(--petey-space-4);
+  color: var(--control-ink);
+  background: var(--control-paper);
+  border: 1px solid var(--control-outline);
+  border-radius: var(--petey-radius-lg);
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.lv-companion-note-name,
+.lv-companion-note-copy {
+  margin: 0;
+}
+
+.lv-companion-note-name {
+  margin-bottom: 3px;
+  font-size: 0.8125rem;
   font-weight: 650;
-  line-height: 1.25;
-  text-align: left;
-  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms ease, box-shadow 130ms ease;
 }
 
-.lv-speech-bubble:hover {
-  background: #FFFFFF;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 0 #BCC9B7, 0 12px 24px rgba(16, 28, 21, 0.2);
+.lv-companion-note-copy {
+  font-size: 0.9375rem;
+  line-height: 1.45;
 }
 
-.lv-speech-bubble:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #BCC9B7;
+.lv-companion-note .petey-instrument {
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
 
-.lv-speech-copy {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
+@media (max-width: 1023px) {
+  .petey-frame .hs-home-workspace[data-companion-note] {
+    height: auto;
+    min-height: 0;
+  }
 
-.lv-speech-biome-tag {
-  display: none;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 9px;
-  background: #EBF4EE;
-  border: 1px solid #C5DBCC;
-  color: #1F4E35;
-  font-size: 0.69rem;
-  font-weight: 750;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
+  .hs-home-workspace[data-companion-note] .companion-shell {
+    display: flex;
+    flex: none;
+    overflow: visible;
+  }
 
-@media (min-width: 560px) {
-  .lv-speech-biome-tag {
-    display: inline-flex;
+  .hs-home-workspace .companion-stage-with-note {
+    flex: none;
+    height: auto;
+    grid-template-rows: minmax(clamp(14.375rem, 40dvh, 25.625rem), 1fr) auto;
+  }
+
+  .hs-home-workspace[data-companion-note] .companion-dock {
+    overflow: visible;
   }
 }
 
 .lv-biome-cycle-btn {
+  position: absolute;
+  inset: var(--petey-space-3) var(--petey-space-3) auto auto;
+  z-index: 4;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 33px;
-  padding: 5px 11px;
-  border-radius: 13px;
-  background: #234D36;
-  color: #FFFFFF;
-  border: 1.5px solid #1A3C29;
-  box-shadow: 0 3px 0 #132C1E, 0 8px 18px rgba(16, 28, 21, 0.18);
-  font-size: 0.72rem;
+  gap: var(--petey-space-1);
+  padding: var(--petey-space-1) var(--petey-space-3);
+  font-size: 0.8125rem;
   font-weight: 750;
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), background-color 130ms ease, box-shadow 130ms ease;
-}
-
-.lv-biome-cycle-btn:hover {
-  background: #2B5D42;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 0 #132C1E, 0 10px 20px rgba(16, 28, 21, 0.22);
-}
-
-.lv-biome-cycle-btn:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #132C1E;
 }
 
 .hs-home-workspace .companion-dock {
@@ -2398,26 +2341,6 @@
   gap: 6px;
 }
 
-.lv-care-card[data-tone='ready'] {
-  border-color: #A7D4EE;
-  box-shadow: 0 4px 0 #89C2E3;
-}
-
-.lv-care-card[data-tone='wait'] {
-  border-color: #E3C790;
-  box-shadow: 0 4px 0 #D2AE6B;
-}
-
-.lv-care-card[data-tone='urgent'] {
-  border-color: #E3B5AF;
-  box-shadow: 0 4px 0 #D2968E;
-}
-
-.lv-care-card[data-tone='check'] {
-  border-color: #C9D8C7;
-  box-shadow: 0 4px 0 #B6C9B4;
-}
-
 .lv-care-card-head {
   display: flex;
   align-items: center;
@@ -2434,25 +2357,6 @@
   min-width: 0;
 }
 
-.lv-status-pill {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: 12px;
-  border: 1.5px solid transparent;
-  font-size: 1.15rem;
-  font-weight: 750;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  background: #EDF4EE;
-  color: #1F4E35;
-  isolation: isolate;
-}
-
 .lv-status-pill-icon {
   display: inline-flex;
   align-items: center;
@@ -2460,103 +2364,7 @@
   flex-shrink: 0;
 }
 
-.lv-status-pill-label {
-  position: relative;
-  z-index: 1;
-}
 
-/* Watering-aligned cerulean hydration pill with bespoke ripple, sheen & droplet animations */
-.lv-status-pill[data-tone='ready'] {
-  background: linear-gradient(135deg, #E3F4FD 0%, #CEEAFB 100%);
-  border-color: #8FC8EA;
-  color: #0D4F78;
-  box-shadow: 0 2px 0 #7BBCE3, 0 0 0 0 rgba(22, 134, 201, 0.28);
-  animation: lv-water-pill-pulse 3.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.lv-status-pill[data-tone='ready']::after {
-  content: '';
-  position: absolute;
-  inset: -40% auto -40% -70%;
-  width: 56%;
-  background: linear-gradient(
-    110deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.62) 48%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-20deg);
-  pointer-events: none;
-  animation: lv-water-sheen 3.8s ease-in-out infinite;
-}
-
-.lv-status-pill[data-tone='ready'] .lv-status-pill-icon {
-  color: #1477B5;
-  animation: lv-water-droplet-bob 2.3s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-@keyframes lv-water-pill-pulse {
-  0%, 100% {
-    box-shadow: 0 2px 0 #7BBCE3, 0 0 0 0 rgba(22, 134, 201, 0.26);
-  }
-  55% {
-    box-shadow: 0 2px 0 #7BBCE3, 0 0 0 5px rgba(22, 134, 201, 0);
-  }
-}
-
-@keyframes lv-water-sheen {
-  0%, 42% {
-    transform: translateX(0) skewX(-20deg);
-    opacity: 0;
-  }
-  54% {
-    opacity: 1;
-  }
-  82%, 100% {
-    transform: translateX(460%) skewX(-20deg);
-    opacity: 0;
-  }
-}
-
-@keyframes lv-water-droplet-bob {
-  0%, 100% {
-    transform: translateY(0) scale(1, 1);
-  }
-  28% {
-    transform: translateY(-2px) scale(0.95, 1.07);
-  }
-  54% {
-    transform: translateY(1.2px) scale(1.07, 0.93);
-  }
-  74% {
-    transform: translateY(-0.5px) scale(0.99, 1.01);
-  }
-}
-
-.lv-status-pill[data-tone='wait'] {
-  background: #FFF3DA;
-  border-color: #E7CE9B;
-  color: #794D0E;
-}
-
-.lv-status-pill[data-tone='urgent'] {
-  background: #FCEAE7;
-  border-color: #E5BCB5;
-  color: #9A2F26;
-}
-
-.lv-status-pill[data-tone='details'] {
-  background: #F4F1E7;
-  border-color: #DCD5C0;
-  color: #5D4A1F;
-}
-
-.lv-status-pill[data-tone='rest'] {
-  background: #EEF4EF;
-  border-color: #C7DACA;
-  color: #29523B;
-}
 
 .lv-volume-badge {
   display: inline-flex;
@@ -2788,11 +2596,18 @@
 }
 
 /* ---------- Level 2: Focused Watering Guidance Sheet ---------- */
-.lv-sheet-backdrop {
+.lv-guide-modal {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background: rgba(18, 29, 22, 0.44);
+  background: transparent;
+  color: inherit;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -2800,11 +2615,13 @@
 }
 
 @media (min-width: 640px) {
-  .lv-sheet-backdrop {
+  .lv-guide-modal[open] {
     align-items: center;
     padding: 24px;
   }
 }
+
+.lv-guide-modal::backdrop { background: rgba(18, 29, 22, 0.44); }
 
 .lv-sheet-dialog {
   width: min(440px, 100%);
@@ -2815,6 +2632,16 @@
   border-radius: 24px;
   box-shadow: 0 5px 0 #C7D2C3, 0 24px 48px rgba(15, 25, 19, 0.24);
   padding: 18px 18px 20px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lv-guide-modal[open] .lv-sheet-dialog {
+    animation: lv-guide-enter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes lv-guide-enter {
+  from { transform: translateY(18px); }
 }
 
 .lv-sheet-head {
@@ -3827,12 +3654,12 @@
     display: none;
   }
 
-  .petey-shell:has(.hs-home-workspace) {
+  .petey-shell:has(.is-home-view) {
     height: 100dvh;
     overflow: hidden;
   }
 
-  .petey-shell:has(.hs-home-workspace) .petey-frame {
+  .petey-shell:has(.is-home-view) .petey-frame {
     flex: 1 1 0;
     min-height: 0;
     overflow: hidden;
@@ -3853,7 +3680,7 @@
     z-index: 30;
   }
 
-  .petey-shell:has(.hs-home-workspace) .petey-sidebar {
+  .petey-shell:has(.is-home-view) .petey-sidebar {
     height: 100%;
     position: relative;
   }
@@ -3959,11 +3786,6 @@
 
   .lv-stage-speech-wrap {
     bottom: 20px;
-  }
-
-  .lv-speech-bubble {
-    font-size: 0.8rem;
-    padding: 7px 13px;
   }
 
   .hs-home-workspace .companion-dock {
@@ -4087,23 +3909,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .weather-backdrop,
-  .petey-nav-lens-disc,
   .hs-other-plant-row,
   .care-action,
   .care-soil-choice,
-  .lv-speech-bubble,
   .lv-biome-cycle-btn,
   .lv-footer-chip {
     transition: none;
   }
-  .weather-star,
+  .weather-ambient-light,
+  .weather-window-rain,
+  .weather-bough,
   .weather-cloud,
   .weather-mist,
-  .weather-storm-flash,
-  .weather-aurora-svg,
-  .lv-status-pill[data-tone='ready'],
-  .lv-status-pill[data-tone='ready']::after,
-  .lv-status-pill[data-tone='ready'] .lv-status-pill-icon {
+  .weather-aurora-svg {
     animation: none;
   }
 }

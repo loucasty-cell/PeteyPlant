@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="pearl" x2=".15" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".44" stop-color="#fafaff"/>
+      <stop offset=".77" stop-color="#f1f4fd"/>
+      <stop offset=".94" stop-color="#d5e5f8"/>
+      <stop offset="1" stop-color="#b8d5f0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#pearl)" d="M3 94C2 67 17 49 40 49C49 32 64 27 83 30C86 14 105 8 119 16C137 31 143 31 160 22C206 -4 237 -2 266 8C286 14 302 26 312 37C341 20 375 23 393 48C423 39 447 54 452 73C471 80 479 93 477 111C475 133 457 145 431 141C410 156 391 157 375 149C352 158 328 159 305 150C280 163 250 159 231 152C208 160 181 158 162 151C134 161 111 156 95 146C65 155 42 147 33 134C14 132 3 117 3 94Z"/>
+  <path fill="#ffe5a1" d="M408 10Q409 19 418 20Q409 22 408 31Q406 22 397 20Q406 18 408 10Z"/>
+  <path fill="#f1f4fd" d="M431 25Q432 30 437 31Q432 32 431 37Q430 32 425 31Q430 30 431 25Z"/>
+</svg>

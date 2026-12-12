@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { PlantDetailProfile } from './PlantDetailProfile';
 import { CareAlertCenter } from './CareAlertCenter';
@@ -18,6 +18,11 @@ const PlantLab = lazy(() => import('../lab/PlantLab'));
 
 export default function GardenApp() {
   const ws = useGardenWorkspace();
+  const isHome = ws.view === 'home';
+  const [hasOpenedHome, setHasOpenedHome] = useState(isHome);
+  useEffect(() => {
+    if (ws.view === 'home' || ws.view === 'lab') setHasOpenedHome(ws.view === 'home');
+  }, [ws.view]);
 
   const quotaBanner = ws.gmpQuotaExceeded && (
     <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-caption md:text-body text-center sticky top-0 z-50">
@@ -92,10 +97,10 @@ export default function GardenApp() {
 
         <main
           id="petey-main"
-          className={`petey-main-area ${ws.view === 'home' ? 'is-home-view' : ''}`}
+          className={`petey-main-area ${isHome ? 'is-home-view' : ''}`}
           tabIndex={-1}
         >
-          {ws.view === 'home' && <GardenHomeView ws={ws} />}
+          {(isHome || hasOpenedHome) && <GardenHomeView ws={ws} />}
 
           {ws.view === 'detail' && !ws.profilePlant && (
             <section className="petey-page-container" aria-labelledby="plant-link-heading">
@@ -124,11 +129,15 @@ export default function GardenApp() {
             </section>
           )}
 
-          {ws.view === 'detail' && ws.profilePlant && ws.activeIntel && (
+          {ws.view === 'detail' && ws.profilePlant && ws.profileIntel && (
             <PlantDetailProfile
               plant={ws.profilePlant}
+              showJournal={ws.showJournal}
+              showMilestones={!ws.previewActive}
+              canRecordMilestone={ws.profilePlant.species_id === 'Monstera deliciosa'}
+              canSaveMilestone={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
               canExportSoilCheck={ws.connection === 'ready' && ws.refreshState === 'current' && !ws.previewActive}
-              intel={ws.activeIntel}
+              intel={ws.profileIntel}
               weather={ws.weather}
               unit={ws.waterUnit}
               onUnitChange={ws.handleUnitChange}
@@ -171,6 +180,7 @@ export default function GardenApp() {
             <CareAlertCenter
               connection={ws.connection}
               connectionError={ws.connectionError}
+              activePlant={ws.activePlant}
               plants={ws.prioritizedPlants}
               activeAlerts={ws.activeAlerts}
               ackedAlerts={ws.ackedAlerts}
@@ -237,7 +247,7 @@ export default function GardenApp() {
             key={ws.checkupPlant.id}
             plant={ws.checkupPlant}
             gardenUnavailable={ws.refreshState === 'unavailable' || ws.connection === 'offline'}
-            onClose={() => ws.setCheckupPlantId(null)}
+            onClose={ws.closeCheckup}
             onConfirm={ws.confirmCheckup}
             onRefreshGarden={ws.retryBackendConnection}
           />

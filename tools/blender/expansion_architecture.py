@@ -357,7 +357,7 @@ def ctenanthe_face(root):
     eyes = []
     for side in (-1, 1):
         x = side * .207
-        eye = empty(f"Shy gaze {side:+}", root)
+        eye = empty(f"Eye {side:+}", root)
         eye.location = (x, -.717, .654 + side * .021)
         eyes.append(eye)
         sphere("Warm white", (0, -.008, 0), (.141, .049, .119), porcelain, eye)

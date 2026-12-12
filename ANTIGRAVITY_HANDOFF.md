@@ -1,5 +1,11 @@
 # Petey Plant handoff for Antigravity
 
+## December 12 reboot handoff
+
+Start at the [30-day checklist](tasks/todo.md) and [current roadmap](docs/connect/MASTER_PLAN.md#december-reboot). Downloads was at 8d759ba with local Lucky Bamboo and Spider Plant masters and backups. Protect those files. Reconcile the newer review checkout and remote CI before integration. No beta release authorized by this checklist.
+
+## Earlier handoff
+
 Resume this week from the [combined plan](tasks/plan.md) and [checked tasks](tasks/todo.md). See [project memory](memory.md) for failure modes discovered in review.
 
 Start each resumed or delegated work package with the [repo instructions](AGENTS.md) and the [engineering improvement playbook](docs/connect/SELF_IMPROVEMENT.md). Give the next agent the affected journey, owned files, current evidence, and the acceptance check. Return the tested revision, exact commands and remaining blocker to the integration owner.
@@ -23,6 +29,16 @@ Use the [companion visual review](docs/connect/COMPANION_VISUAL_REVIEW.md) for t
 The Garden orchid is reachable by real Tab navigation and survives save/reload. The wet-soil check has failure diagnostics; the earlier failure remains unexplained. The [milestone log](PLANS.md) records exact suites and the concurrent-run limitation.
 
 Open the [Lucky Bamboo runtime master](assets/characters/lucky-bamboo-pilot/source/lucky-bamboo-runtime.blend) and compare the [375 px Garden capture](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-stage-rest-375.png) with the [pot face close-up](assets/characters/lucky-bamboo-pilot/review/lucky-bamboo-roots.png). The stage fixture injects the candidate into an isolated Garden. Physical-phone and owner review precede catalog registration. Run the consented two-pot comparison and obtain the independent Lens corpus before claiming those weekly outcomes.
+
+## December 6 living companion follow-up
+
+Read the [living companion review](docs/connect/LIVING_COMPANION_REVIEW.md) for the local Monstera worktree, reproducible route captures and design priorities. Review the slice on physical phones before extending it to the other species. Back up original Garden records before using the v4 milestone schema with them.
+
+## December 8 Home follow-up
+
+The [Home refinement entry](PLANS.md#december-78--companion-closeups-and-home-care-hierarchy) records the two zoom controls, automatic expressions, foliage movement and care UI on the combined local main checkout. Use the browser and asset checks in the [verification map](docs/connect/ENGINEERING_INTEGRITY.md#journey-and-release-verification) to repeat the review with a disposable Garden. The latest hosted baseline is [`816fb9f`](https://github.com/loucasty-cell/PeteyPlant/actions/runs/47736333031). Physical-phone measurements and a hosted run of the Home revision remain open.
+
+The [saved companion and cloud cards entry](PLANS.md#december-8--saved-companion-and-home-cloud-cards) records the reproduced preview selection overwrite and Home's updated selection, recovery and zoom behavior. Verify the existing Home selection through profile visits, preview entry and exit, and incomplete reads before promotion.
 
 ## Blender assets
 
@@ -117,3 +133,7 @@ Fishbone is ready for draft art review after independent Blender, clip and brows
 ## Reviewed draft for main
 
 Use the [December 6 differential review](PETEYPLANT_DIFFERENTIAL_REVIEW_2026-12-06.md) for the reviewed code and test evidence. The Lens scorer now requires a fresh embedding export with audited provenance for the full snapshot. Follow the [intake runbook](docs/connect/EVIDENCE_INTAKE.md#lens-photos) to regenerate older inputs before qualification. [Hosted software checks](https://github.com/loucasty-cell/PeteyPlant/actions/workflows/project-connect.yml)
+
+## Integration checkpoint
+
+The reboot package integrates GitHub main through a998bb9. Keep the separate local Lab checkout at d82b87d and its unfinished automation edits intact. Its last recorded n8n batch passed four workflows, but measured forecasting returned awaiting_export. Verify live services, reviewed observations and the approval ledger before claiming measured results. The AI triage draft remains inactive. Reconcile that checkout with the reboot commit before future publication.

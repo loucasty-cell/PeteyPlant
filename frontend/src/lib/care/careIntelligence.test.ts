@@ -101,7 +101,7 @@ test('watering intelligence never manufactures mL precision when backend lacks v
   const readyPlant = makePlant({ status: 'ready', next_check_at: null });
   const intel = buildWateringIntelligence(readyPlant);
   assert.equal(intel.needsAttention, true);
-  assert.equal(intel.actionHeadline, 'Water now');
+  assert.equal(intel.actionHeadline, 'Water only if still dry');
   assert.equal(intel.volumeGuidance.hasQuantitativeVolume, false);
   assert.equal(intel.volumeGuidance.formattedAmount, null);
   assert.ok(intel.volumeGuidance.limitationNote?.includes('milliliter'));

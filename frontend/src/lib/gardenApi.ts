@@ -371,7 +371,7 @@ function buildPreviewStarterPlants(): GardenPlant[] {
   ];
 }
 
-function readPreviewPlants(): GardenPlant[] {
+function readStoredPreviewPlants(): GardenPlant[] | null {
   try {
     const raw = sessionStorage.getItem(previewStoreKey);
     if (raw) {
@@ -381,6 +381,16 @@ function readPreviewPlants(): GardenPlant[] {
   } catch {
     // Ignore storage read errors
   }
+  return null;
+}
+
+export function isStoredPreviewPlant(id: string): boolean {
+  return id.startsWith('preview-') || Boolean(readStoredPreviewPlants()?.some(plant => plant?.id === id));
+}
+
+function readPreviewPlants(): GardenPlant[] {
+  const stored = readStoredPreviewPlants();
+  if (stored) return stored;
   const seeded = buildPreviewStarterPlants();
   writePreviewPlants(seeded);
   return seeded;
@@ -522,7 +532,17 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 
+export interface PlantMilestone {
+  id: string;
+  kind: 'new_leaf';
+  occurred_at: string;
+}
+
 export const gardenApi = {
+  milestones: (plantId: string, signal?: AbortSignal) =>
+    request<PlantMilestone[]>(`/plants/${plantId}/milestones`, undefined, signal),
+  recordMilestone: (plantId: string, id: string, signal?: AbortSignal) =>
+    request<PlantMilestone>(`/plants/${plantId}/milestones`, { id, kind: 'new_leaf' }, signal),
   checkup: (plantId: string, signal?: AbortSignal) => request<CheckupContext>(`/plants/${plantId}/checkup`, undefined, signal),
   assess: (plantId: string, input: CheckupInput, signal?: AbortSignal) => request<CheckupResult>(`/plants/${plantId}/assessments`, input, signal),
   confirm: (plantId: string, assessmentId: string, input: CheckupInput, signal?: AbortSignal) =>
